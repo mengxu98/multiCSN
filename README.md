@@ -2,7 +2,7 @@
 
 <!-- badges: start -->
 
-[![version](https://img.shields.io/github/r-package/v/mengxu98/multiCSN?label=version&color=blue)](https://github.com/mengxu98/multiCSN/blob/main/DESCRIPTION) [![R-CMD-check](https://github.com/mengxu98/multiCSN/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/mengxu98/multiCSN/actions/workflows/R-CMD-check.yaml) [![test-coverage](https://github.com/mengxu98/multiCSN/actions/workflows/test-coverage.yaml/badge.svg)](https://github.com/mengxu98/multiCSN/actions/workflows/test-coverage.yaml) [![pkgdown](https://github.com/mengxu98/multiCSN/actions/workflows/pkgdown.yaml/badge.svg)](https://mengxu98.github.io/multiCSN/reference/index.html)
+[![version](https://img.shields.io/github/r-package/v/mengxu98/multiCSN?label=version&color=blue)](https://github.com/mengxu98/multiCSN/blob/main/DESCRIPTION) [![R-CMD-check](https://github.com/mengxu98/multiCSN/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/mengxu98/multiCSN/actions/workflows/R-CMD-check.yaml) [![Code coverage](https://codecov.io/gh/mengxu98/multiCSN/branch/main/graph/badge.svg)](https://app.codecov.io/gh/mengxu98/multiCSN) [![pkgdown](https://github.com/mengxu98/multiCSN/actions/workflows/pkgdown.yaml/badge.svg)](https://mengxu98.github.io/multiCSN/reference/index.html)
 
 <!-- badges: end -->
 
