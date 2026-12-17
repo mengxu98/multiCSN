@@ -237,9 +237,9 @@ data("example_matrix", package = "inferCSN")
 network_table_1 <- inferCSN(
   example_matrix
 )
-#> ℹ [2026-11-25 02:22:53] Inferring network for <matrix/array>...
-#> ✔ [2026-11-25 02:22:53] Inferring network done
-#> ℹ [2026-11-25 02:22:53] Network information:
+#> ℹ [2026-12-17 05:39:04] Inferring network for <matrix/array>...
+#> ✔ [2026-12-17 05:39:04] Inferring network done
+#> ℹ [2026-12-17 05:39:04] Network information:
 #> ℹ                         Edges Regulators Targets
 #> ℹ                       1    12          6       6
 
@@ -247,9 +247,9 @@ network_table_2 <- inferCSN(
   example_matrix,
   cores = 2
 )
-#> ℹ [2026-11-25 02:22:53] Inferring network for <matrix/array>...
-#> ✔ [2026-11-25 02:22:53] Inferring network done
-#> ℹ [2026-11-25 02:22:53] Network information:
+#> ℹ [2026-12-17 05:39:04] Inferring network for <matrix/array>...
+#> ✔ [2026-12-17 05:39:04] Inferring network done
+#> ℹ [2026-12-17 05:39:04] Network information:
 #> ℹ                         Edges Regulators Targets
 #> ℹ                       1    12          6       6
 
@@ -273,9 +273,9 @@ inferCSN(
   regulators = c("g1", "g2"),
   targets = c("g3", "g4")
 )
-#> ℹ [2026-11-25 02:22:53] Inferring network for <matrix/array>...
-#> ✔ [2026-11-25 02:22:53] Inferring network done
-#> ℹ [2026-11-25 02:22:53] Network information:
+#> ℹ [2026-12-17 05:39:04] Inferring network for <matrix/array>...
+#> ✔ [2026-12-17 05:39:04] Inferring network done
+#> ℹ [2026-12-17 05:39:04] Network information:
 #> ℹ                         Edges Regulators Targets
 #> ℹ                       1     4          2       2
 #>   regulator target weight
@@ -288,11 +288,11 @@ inferCSN(
   regulators = c("g1", "g2"),
   targets = c("g3", "g0")
 )
-#> ℹ [2026-11-25 02:22:53] Inferring network for <matrix/array>...
-#> ! [2026-11-25 02:22:53] Ignoring 1 requested targets absent from `object`: g0
+#> ℹ [2026-12-17 05:39:04] Inferring network for <matrix/array>...
+#> ! [2026-12-17 05:39:04] Ignoring 1 requested targets absent from `object`: g0
 #> Warning: Ignoring 1 requested targets absent from `object`: g0
-#> ✔ [2026-11-25 02:22:53] Inferring network done
-#> ℹ [2026-11-25 02:22:53] Network information:
+#> ✔ [2026-12-17 05:39:04] Inferring network done
+#> ℹ [2026-12-17 05:39:04] Network information:
 #> ℹ                         Edges Regulators Targets
 #> ℹ                       1     2          2       1
 #>   regulator target weight
