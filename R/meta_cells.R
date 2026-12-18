@@ -138,7 +138,7 @@ meta_cells <- function(
 
   if (ncol(pca_results$x) < max(pc_num)) {
     thisutils::log_message(
-      "number of PCs of PCA result is less than the desired number, using all PCs.",
+      "Number of PCs of PCA result is less than the desired number; using all PCs",
       message_type = "warning"
     )
     pc_num <- 1:ncol(pca_results$x)
@@ -462,7 +462,7 @@ build_nn2 <- function(
   mode = "all",
   ...
 ) {
-  knn <- thisutils::run_biocneighbors_knn(
+  knn <- thisutils::find_knn(
     reference = matrix,
     k = k,
     metric = "euclidean",

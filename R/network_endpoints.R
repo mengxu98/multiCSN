@@ -143,7 +143,7 @@ read_network_endpoints <- function(root, endpoints = NULL, direction = FALSE,
 #' @return \code{TRUE} (invisibly) for a complete result.
 #' @export
 validate_network_endpoints <- function(root, format = NULL, error = TRUE) {
-  tryCatch(withCallingHandlers({
+  tryCatch({
     if (!dir.exists(root)) {
       stop("Result directory does not exist: ", root, call. = FALSE)
     }
@@ -163,24 +163,19 @@ validate_network_endpoints <- function(root, format = NULL, error = TRUE) {
       any(summary$selected < 0 | summary$selected != floor(summary$selected))) {
       stop("Invalid endpoint summary: ", root, call. = FALSE)
     }
-    tables <- read_network_endpoints(root, format = format)
-    for (endpoint in spec$endpoint) {
-      table <- tables[[endpoint]]
+    accounting_paths <- paths[seq.int(nrow(spec) + 1L, length(paths) - 1L)]
+    for (index in seq_len(nrow(spec))) {
+      endpoint <- spec$endpoint[[index]]
+      table <- read_network_endpoints(root, endpoints = endpoint, format = format, simplify = TRUE)
       if (anyDuplicated(names(table))) {
         stop(endpoint, " endpoint has duplicated column names.", call. = FALSE)
       }
       if (nrow(table) != summary$selected[match(endpoint, summary$endpoint)]) {
         stop("Endpoint count mismatch: ", endpoint, " in ", root, call. = FALSE)
       }
-    }
-    accounting_paths <- paths[seq.int(nrow(spec) + 1L, length(paths) - 1L)]
-    for (index in seq_along(accounting_paths)) {
-      endpoint <- spec$endpoint[[index]]
+      if (index > length(accounting_paths)) next
       accounting <- tryCatch(
         read_endpoint_table(accounting_paths[[index]], c("endpoint", "target")),
-        warning = function(problem) {
-          stop("Invalid ", endpoint, " accounting table: ", conditionMessage(problem), call. = FALSE)
-        },
         error = function(problem) {
           stop("Invalid ", endpoint, " accounting table: ", conditionMessage(problem), call. = FALSE)
         }
@@ -188,17 +183,20 @@ validate_network_endpoints <- function(root, format = NULL, error = TRUE) {
       if (anyDuplicated(names(accounting)) ||
         !all(c("endpoint", "target", "n_selected") %in% names(accounting)) ||
         anyNA(accounting$endpoint) || any(accounting$endpoint != endpoint) ||
-        anyNA(accounting$target) || anyDuplicated(accounting$target) ||
+        anyNA(accounting$target) || any(!nzchar(accounting$target)) || anyDuplicated(accounting$target) ||
         (nrow(accounting) > 0L && (!is.numeric(accounting$n_selected) ||
           any(!is.finite(accounting$n_selected)) ||
           any(accounting$n_selected < 0 | accounting$n_selected != floor(accounting$n_selected))))) {
         stop("Invalid ", endpoint, " accounting table: ", root, call. = FALSE)
       }
+      target_key <- spec$keys[[index]][[2L]]
+      positions <- match(table[[target_key]], accounting$target)
+      if (anyNA(positions) || any(tabulate(positions, nbins = nrow(accounting)) != accounting$n_selected)) {
+        stop("Invalid ", endpoint, " accounting counts: ", root, call. = FALSE)
+      }
     }
     invisible(TRUE)
-  }, warning = function(warning) {
-    stop(conditionMessage(warning), call. = FALSE)
-  }), error = function(problem) {
+  }, error = function(problem) {
     if (isTRUE(error)) {
       stop(conditionMessage(problem), call. = FALSE)
     }
@@ -224,18 +222,27 @@ check_endpoint_keys <- function(table, keys, endpoint, columns = keys, validate 
     stop(endpoint, " endpoint lacks column(s): ", paste(missing, collapse = ", "), call. = FALSE)
   }
   if (isTRUE(validate)) {
-    key_table <- as.data.frame(table)[, keys, drop = FALSE]
-    if (anyNA(key_table) || anyDuplicated(key_table)) {
+    key_list <- stats::setNames(lapply(keys, function(k) table[[k]]), keys)
+    has_na <- any(vapply(key_list, anyNA, logical(1)))
+    if (has_na || any(vapply(key_list, function(x) any(!nzchar(x)), logical(1)))) {
       stop(endpoint, " endpoint has missing or duplicated keys.", call. = FALSE)
+    }
+    if (length(key_list[[1L]]) > 1L) {
+      dt <- data.table::setDT(key_list)
+      if (anyDuplicated(dt, by = keys) > 0L) {
+        stop(endpoint, " endpoint has missing or duplicated keys.", call. = FALSE)
+      }
     }
   }
   invisible(NULL)
 }
 
-write_endpoint_table <- function(table, path, format) {
+write_endpoint_table <- function(table, path, format, nThread = NULL) {
   sep <- if (startsWith(format, "csv")) "," else "\t"
+  threads <- if (is.null(nThread)) data.table::getDTthreads() else as.integer(nThread)
   data.table::fwrite(table, path,
     sep = sep, quote = "auto", na = "NA",
+    nThread = max(1L, threads),
     compress = if (endsWith(format, ".gz")) "gzip" else "none"
   )
   invisible(path)
@@ -246,9 +253,20 @@ read_endpoint_table <- function(path, keys = character()) {
     stop("Endpoint file does not exist: ", path, call. = FALSE)
   }
   sep <- if (grepl("[.]csv([.]gz)?$", path)) "," else "\t"
-  data.table::as.data.table(utils::read.delim(
-    path,
-    sep = sep, check.names = FALSE, stringsAsFactors = FALSE,
-    colClasses = stats::setNames(rep("character", length(keys)), keys)
-  ))
+  col_classes <- if (length(keys)) stats::setNames(rep("character", length(keys)), keys) else NULL
+  problem <- NULL
+  result <- withCallingHandlers(data.table::fread(
+    file = path,
+    sep = sep,
+    colClasses = col_classes,
+    data.table = TRUE,
+    showProgress = FALSE
+  ), warning = function(w) {
+    problem <<- conditionMessage(w)
+    invokeRestart("muffleWarning")
+  })
+  if (!is.null(problem)) {
+    stop("Invalid table ", basename(path), ": ", problem, call. = FALSE)
+  }
+  result
 }
