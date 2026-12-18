@@ -27,6 +27,7 @@ Imports:
     Matrix,
     methods,
     parallel,
+    R.utils (>= 2.13.0),
     Rcpp,
     S4Vectors,
     Seurat,

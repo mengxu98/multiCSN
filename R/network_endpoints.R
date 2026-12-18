@@ -253,6 +253,9 @@ read_endpoint_table <- function(path, keys = character()) {
     stop("Endpoint file does not exist: ", path, call. = FALSE)
   }
   sep <- if (grepl("[.]csv([.]gz)?$", path)) "," else "\t"
+  if (endsWith(path, ".gz") && !R.utils::isGzipped(path, method = "content")) {
+    stop("Invalid gzip file: ", path, call. = FALSE)
+  }
   col_classes <- if (length(keys)) stats::setNames(rep("character", length(keys)), keys) else NULL
   problem <- NULL
   result <- withCallingHandlers(data.table::fread(
