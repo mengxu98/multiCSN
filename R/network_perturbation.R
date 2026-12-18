@@ -125,7 +125,7 @@ setMethod(
         predictPerturbation(net, perturb_tfs, use_weight, n_iter, scale_factor, verbose)
       }
     )
-    multicsn_set_networks(object, network_name, nets)
+    csn_set_networks(object, network_name, nets)
   }
 )
 
@@ -171,7 +171,7 @@ setMethod(
         embedPerturbation(net, reduction_method = reduction_method, dims = dims, scale = scale, cores = cores, seed = seed)
       }
     )
-    multicsn_set_networks(object, network_name, nets)
+    csn_set_networks(object, network_name, nets)
   }
 )
 

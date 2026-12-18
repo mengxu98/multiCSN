@@ -29,7 +29,8 @@ fit_layered_network(
   verbose = TRUE,
   preset = NULL,
   output_dir = NULL,
-  format = c("tsv", "csv", "tsv.gz", "csv.gz")
+  format = c("tsv", "csv", "tsv.gz", "csv.gz"),
+  ebic_gamma = 0
 )
 }
 \arguments{
@@ -99,6 +100,8 @@ temporary sibling directory and published only after the fit completes. Use
 \code{output_dir} is never overwritten.}
 
 \item{format}{File format of \code{output_dir}.}
+
+\item{ebic_gamma}{Extended BIC penalty parameter.}
 
 \item{verbose}{Print progress messages.}
 }

@@ -43,7 +43,7 @@ get_attribute_impl <- function(
   }
 
   attribute <- match.arg(attribute)
-  attrs_state <- multicsn_get_attributes(object)
+  attrs_state <- csn_get_attributes(object)
   attributes <- switch(
     EXPR = attribute,
     "genes" = lapply(
@@ -108,7 +108,7 @@ get_attribute_impl <- function(
     )
   )
   if (attribute == "tfs") {
-    return(multicsn_get_tfs(object))
+    return(csn_get_tfs(object))
   }
   if (attribute == "celltypes") {
     if (is_dynamic_network && !is.null(nets_active) && length(nets_active) > 0) {

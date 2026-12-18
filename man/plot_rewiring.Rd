@@ -30,7 +30,7 @@ or target-gene sets.}
 \item{weight.by}{Weight column used when exporting networks.}
 
 \item{palette}{Palette name passed to
-\code{thisplot::palette_colors()} via \code{multicsn_palette_colors()}.}
+\code{thisplot::palette_colors()} via \code{csn_palette_colors()}.}
 
 \item{palcolor}{Optional named color vector overriding state/group colors.}
 }

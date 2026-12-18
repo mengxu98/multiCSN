@@ -5,6 +5,10 @@ prepare_calculate_metrics <- function(network_table, ground_truth) {
     .Call(`_multiCSN_prepare_calculate_metrics`, network_table, ground_truth)
 }
 
+sparse_candidate_crossprod <- function(design, pointers, rows, values, columns, candidates, scales, variable, design_t = NULL) {
+    .Call(`_multiCSN_sparse_candidate_crossprod`, design, pointers, rows, values, columns, candidates, scales, variable, design_t)
+}
+
 gather_sparse_block <- function(pointers, indices, values, selected, n_rows) {
     .Call(`_multiCSN_gather_sparse_block`, pointers, indices, values, selected, n_rows)
 }
@@ -13,7 +17,35 @@ positive_sparse_row <- function(pointers, indices, values, row) {
     .Call(`_multiCSN_positive_sparse_row`, pointers, indices, values, row)
 }
 
+batch_positive_sparse_rows <- function(pointers, indices, values, rows) {
+    .Call(`_multiCSN_batch_positive_sparse_rows`, pointers, indices, values, rows)
+}
+
 sparse_candidate_union <- function(domain_p, domain_j, domain_x, gate_p, gate_j, gate_x, gate_row, row, n_regulators) {
     .Call(`_multiCSN_sparse_candidate_union`, domain_p, domain_j, domain_x, gate_p, gate_j, gate_x, gate_row, row, n_regulators)
+}
+
+batch_sparse_candidate_unions <- function(domain_p, domain_j, domain_x, gate_p, gate_j, gate_x, gate_row, gene_positions, self_of, target_detected, tf_detected, min_detected, indices, n_regulators) {
+    .Call(`_multiCSN_batch_sparse_candidate_unions`, domain_p, domain_j, domain_x, gate_p, gate_j, gate_x, gate_row, gene_positions, self_of, target_detected, tf_detected, min_detected, indices, n_regulators)
+}
+
+filter_affine_aliases_cpp <- function(xty, candidates, n_obs, tolerance = 1e-10) {
+    .Call(`_multiCSN_filter_affine_aliases_cpp`, xty, candidates, n_obs, tolerance)
+}
+
+batch_region_gene_candidates <- function(domain_p, domain_j, domain_x, domain_to_peak_row, genes_to_domain_row, peak_variable) {
+    .Call(`_multiCSN_batch_region_gene_candidates`, domain_p, domain_j, domain_x, domain_to_peak_row, genes_to_domain_row, peak_variable)
+}
+
+csr_row_stats <- function(pointers, values, rows, n_obs) {
+    .Call(`_multiCSN_csr_row_stats`, pointers, values, rows, n_obs)
+}
+
+sparse_region_gene_gram_xty <- function(peak_p, peak_j, peak_x, gene_p, gene_j, gene_x, u_peaks, y_rows, u_means, u_scales, y_means, y_scales, n_obs) {
+    .Call(`_multiCSN_sparse_region_gene_gram_xty`, peak_p, peak_j, peak_x, gene_p, gene_j, gene_x, u_peaks, y_rows, u_means, u_scales, y_means, y_scales, n_obs)
+}
+
+within_state_dynamics_block_cpp <- function(predictors, response, regulators, targets, offsets, basis, grid_basis, rows = NULL, tolerance = 0.0) {
+    .Call(`_multiCSN_within_state_dynamics_block_cpp`, predictors, response, regulators, targets, offsets, basis, grid_basis, rows, tolerance)
 }
 

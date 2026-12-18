@@ -54,6 +54,7 @@ reference:
   - plot_dynamic_networks
   - plot_static_networks
   - plot_contrast_networks
+  - plot_circular_network
   - plot_network_heatmap
   - plot_detail_network
   - plot_diffnet_detail
@@ -82,6 +83,9 @@ reference:
 - contents:
   - evaluate_network
   - ranking_metrics
+  - expected_precision_at_k
+  - tie_aware_auroc
+  - tie_aware_average_precision
   - signed_ordinal_weight
   - as_edge_table
   - weight_matrix_to_edges
@@ -112,6 +116,10 @@ reference:
   - read_network_endpoints
   - validate_network_endpoints
   - classify_edge_transitions
+  - build_spline_design
+  - fit_within_state_dynamics
+  - stratified_bootstrap_rows
+  - plot_within_state_curves
 
 - subtitle: "Consensus peaks and perturbation truth"
 - contents:
@@ -153,6 +161,7 @@ reference:
   - add_interaction_type
   - add_type
   - DefaultNetwork
+  - 'DefaultNetwork<-'
   - GetAssaySummary
   - GetNetwork
   - NetworkGraph
@@ -218,7 +227,6 @@ reference:
   - pre_pseudotime_matrix
   - rough_hierarchy
   - score_targets
-  - SetNetwork
 
 - subtitle: "Example data and datasets"
 - contents:
@@ -241,6 +249,7 @@ reference:
   - summarize_transition_analysis
   - strongest_mediated_projection
   - prioritize_features
+  - prioritize_regulons
   - rank_features
   - select_key_targets
   - select_key_tfs
@@ -259,9 +268,12 @@ reference:
 
 - subtitle: "Multiome locus and motif plots"
 - contents:
+  - peak_detection_tracks
   - plot_key_target_multiome
   - plot_key_tf_multiome
   - plot_key_tf_summary_figure
+  - plot_regulatory_locus
+  - plot_peak_metaprofile
   - plot_target_locus_signac
   - plot_tf_case_study
   - plot_tf_peak_overlap_scenic_style
@@ -273,6 +285,7 @@ reference:
   - get_layer_data
   - get_peak_annotation
   - map_peak_ranges_to_genome
+  - network_ordinal_weight
   - normalize_chromatin_assay
   - parse_peak_ranges
   - parse_regulators_targets
@@ -286,6 +299,5 @@ reference:
   - ShortestPaths
   - print.CSNObject
   - print.Modules
-  - print.Network
   - print.Regions
   - print.multicsn_logo

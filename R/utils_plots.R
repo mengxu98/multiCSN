@@ -21,7 +21,7 @@ setMethod(
                         point_size = 0.5,
                         ...) {
     check_r(c("patchwork", "thisplot"), strict = TRUE, verbose = FALSE)
-    network <- multicsn_resolve_network(
+    network <- csn_resolve_network(
       object,
       network = network,
       celltypes = celltypes,
@@ -151,7 +151,7 @@ setMethod(
                         celltypes = NULL,
                         ...) {
     check_r(c("thisplot"), strict = TRUE, verbose = FALSE)
-    network <- multicsn_resolve_network(
+    network <- csn_resolve_network(
       object,
       network = network,
       celltypes = celltypes,
@@ -338,7 +338,7 @@ setMethod(
                         verbose = TRUE,
                         ...) {
     check_r(c("tidygraph"), strict = TRUE, verbose = FALSE)
-    network <- multicsn_resolve_network(
+    network <- csn_resolve_network(
       object,
       network = network,
       celltypes = celltypes,
@@ -545,7 +545,7 @@ setMethod(
       net@graphs[[graph_name]] <- gene_graph_list[[celltype]]
       nets[[celltype]] <- net
     }
-    object <- multicsn_set_networks(object, network, nets)
+    object <- csn_set_networks(object, network, nets)
 
     return(object)
   }
@@ -607,7 +607,7 @@ setMethod(
                         byrow = TRUE,
                         ...) {
     check_r(c("ggraph", "patchwork", "thisplot", "tidygraph"), strict = TRUE, verbose = FALSE)
-    network <- multicsn_resolve_network(
+    network <- csn_resolve_network(
       object,
       network = network,
       celltypes = celltypes,
@@ -739,7 +739,7 @@ setMethod(
                         cores = 1,
                         ...) {
     check_r(c("tidygraph"), strict = TRUE, verbose = FALSE)
-    network <- multicsn_resolve_network(
+    network <- csn_resolve_network(
       object,
       network = network,
       celltypes = celltypes,
@@ -795,7 +795,7 @@ setMethod(
 
             if (length(spaths) < 3) {
               thisutils::log_message(
-                "Selected TF has fewer than 3 targets.",
+                "Selected TF has fewer than 3 targets",
                 message_type = "warning",
                 verbose = verbose
               )
@@ -925,7 +925,7 @@ setMethod(
     for (celltype in celltypes) {
       net <- GetNetwork(object, network = network, celltypes = celltype)[[1]]
       net@graphs$tf_graphs <- tfs_celltype_graph_list[[celltype]]
-      object <- multicsn_set_network_entry(object, network, celltype, net)
+      object <- csn_set_network_entry(object, network, celltype, net)
     }
     return(object)
   }
@@ -980,7 +980,7 @@ setMethod(
                         color_edges = TRUE,
                         ...) {
     check_r(c("ggraph", "thisplot", "tidygraph"), strict = TRUE, verbose = FALSE)
-    network <- multicsn_resolve_network(
+    network <- csn_resolve_network(
       object,
       network = network,
       celltypes = celltypes,
@@ -1017,7 +1017,7 @@ setMethod(
         stop(gene_graph_list)
       }
       thisutils::log_message(
-        "plot_tf_network: tf_graphs not found, running get_tf_network() automatically.",
+        "{.fn plot_tf_network}: {.arg tf_graphs} not found, running {.fn get_tf_network} automatically",
         verbose = TRUE,
         message_type = "info"
       )

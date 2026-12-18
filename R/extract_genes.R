@@ -219,7 +219,7 @@ setMethod(
            top_targets_num = 5,
            common_regulators = TRUE,
            common_targets = TRUE) {
-    network <- multicsn_resolve_network(
+    network <- csn_resolve_network(
       object,
       network = network,
       celltypes = celltypes,
@@ -254,7 +254,7 @@ setMethod(
       common_targets
     )
 
-    state <- read_multicsn_state(object, init = TRUE)
+    state <- read_csn_state(object, init = TRUE)
     extract_res <- state$extract_genes_transition %ss% list()
     extract_res[[network]] <- list(
       method = "extract_genes_transition",
@@ -267,7 +267,7 @@ setMethod(
       result = res
     )
     state$extract_genes_transition <- extract_res
-    write_multicsn_state(object, state)
+    write_csn_state(object, state)
   }
 )
 

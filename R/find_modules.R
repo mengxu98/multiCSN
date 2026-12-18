@@ -181,7 +181,7 @@ setMethod(
                         min_genes_per_module = 5,
                         verbose = TRUE,
                         ...) {
-    network <- multicsn_resolve_network(
+    network <- csn_resolve_network(
       object,
       network = network,
       preferred = "active",
@@ -205,7 +205,7 @@ setMethod(
     if (is_dynamic && length(nets_active) > 0) {
       cell_types <- names(nets_active)
     } else {
-      cell_types <- tryCatch(names(multicsn_get_attributes(object)), error = function(e) NULL)
+      cell_types <- tryCatch(names(csn_get_attributes(object)), error = function(e) NULL)
       if (is.null(cell_types) || length(cell_types) == 0) {
         cell_types <- csn_celltypes(object)
       }
@@ -280,7 +280,7 @@ setMethod(
       net <- GetNetwork(object, network = network, celltypes = celltype)[[1]]
       if (is.null(mod) || is.null(net)) next
       net@modules <- mod
-      object <- multicsn_set_network_entry(object, network, celltype, net)
+      object <- csn_set_network_entry(object, network, celltype, net)
     }
 
     return(object)

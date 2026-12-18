@@ -16,7 +16,9 @@ prepare_candidates(
   backend = c("motifmatchr", "signac"),
   exclude_exons = TRUE,
   align_annotation = TRUE,
-  verbose = TRUE
+  verbose = TRUE,
+  motif_cores = 1L,
+  motif_batch_size = 80L
 )
 }
 \arguments{
@@ -42,6 +44,12 @@ bundled \code{\link{motifs}} and \code{\link{motif2tf}}.}
 annotation to its sequence levels.}
 
 \item{verbose}{Print progress messages.}
+
+\item{motif_cores}{Number of parallel worker processes for batched
+\code{"motifmatchr"} scanning.}
+
+\item{motif_batch_size}{Number of motifs per batch when
+\code{motif_cores > 1}.}
 }
 \value{
 The object with candidate genes, peaks, transcription factors and
@@ -52,18 +60,6 @@ Builds the candidate catalogue used by \code{\link{fit_layered_network}}:
 it initializes the multiCSN state without marker filtering (every RNA gene
 is a candidate target), aligns the gene annotation with the peak chromosome
 names and scans the selected peaks for motifs.
-}
-\details{
-Both assays require a single normalized layer named \code{data}. Join split
-layers with \code{SeuratObject::JoinLayers()} before preparing candidates.
-RNA values must use the normalization intended for the fit; chromatin values
-must be TF-IDF normalized. This function does not normalize either assay.
-
-Every call rebuilds the multiCSN candidate catalogue and clears networks from
-the previous catalogue on the returned object. It sets active identities from
-\code{group.by}, selects the RNA default assay and, when requested, extends
-annotation sequence levels. Other assays and metadata are retained.
-Keep the returned object and reuse it for fits of the same catalogue.
 }
 \examples{
 \dontrun{

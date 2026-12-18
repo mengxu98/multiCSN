@@ -1,10 +1,10 @@
-#' @title Inferring Cell-Specific Gene Regulatory Network
+#' @title Inferring Multilayer Cell-State-Specific Gene Regulatory Networks
 #'
 #' @useDynLib multiCSN, .registration = TRUE
 #' @importFrom Rcpp evalCpp
 #'
 #' @description
-#' Inferring cell-specific gene regulatory networks from single-cell multiome data.
+#' Infers multilayer cell-state-specific gene regulatory networks and within-state regulatory dynamics from single-cell RNA and paired multiome data.
 #'
 #' @author Meng Xu (Maintainer), \email{mengxu98@qq.com}
 #'
@@ -14,6 +14,8 @@
 #' @docType package
 #' @name multiCSN-package
 "_PACKAGE"
+
+.datatable.aware <- TRUE
 
 utils::globalVariables(
   c(
@@ -53,7 +55,53 @@ utils::globalVariables(
     "target_label",
     "target_score",
     "tf_label",
-    "value"
+    "value",
+    ".N",
+    ".beta",
+    ".grp",
+    ".hi",
+    ".lo",
+    ".pt",
+    ".state",
+    ".x",
+    ".y",
+    ".ymax",
+    ".ymin",
+    "abs_w",
+    "ang",
+    "arc_id",
+    "change_time",
+    "change_time_index",
+    "cpm",
+    "deg",
+    "direction",
+    "dist_lbl",
+    "edge_id",
+    "estimable",
+    "group",
+    "hjust_v",
+    "is_tf",
+    "kind",
+    "local_fraction",
+    "lx",
+    "ly",
+    "name",
+    "on_left",
+    "selected",
+    "sign_lbl",
+    "signal",
+    "size",
+    "state",
+    "static_beta",
+    "static_estimable",
+    "static_fraction",
+    "status",
+    "text_ang",
+    "weight",
+    "x",
+    "y",
+    "ymax",
+    "ymin"
   )
 )
 

@@ -1,5 +1,15 @@
-#' @importFrom inferCSN deletion_rank_weight
-NULL
+#' Rank signed network edges by deletion evidence
+#' @param coefficient Signed coefficients.
+#' @param deletion_delta_bic Nonnegative deletion delta-BIC values, one per coefficient.
+#' @details Uses \code{\link[inferCSN:deletion_rank_weight]{inferCSN::deletion_rank_weight()}}:
+#'   descending evidence is grouped against each group's maximum using
+#'   absolute difference <= 1e-12 * (1 + abs(maximum)). This numerical rule does
+#'   not change fitted support, coefficients or raw deletion evidence.
+#' @return Signed ordinal weights; invalid or zero coefficients receive zero.
+#' @export
+network_ordinal_weight <- function(coefficient, deletion_delta_bic) {
+  inferCSN::deletion_rank_weight(coefficient, deletion_delta_bic)
+}
 
 empty_factorized_chain_table <-
   function() {
@@ -22,7 +32,7 @@ signed_ordinal_from_evidence <-
     if (!length(direction)) {
       return(numeric())
     }
-    inferCSN::deletion_rank_weight(direction, evidence)
+    network_ordinal_weight(direction, evidence)
   }
 
 validate_factorized_endpoint <-

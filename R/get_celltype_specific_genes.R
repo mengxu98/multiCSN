@@ -109,15 +109,15 @@ get_celltype_specific_genes <- function(
       next
     }
 
-    sd_expr_ct <- sparseMatrixStats::rowSds(
+    sd_expr_ct <- sqrt(thisutils::fast_row_vars(
       expr_ct[genes_mean_keep_idx, , drop = FALSE]
-    )
+    ))
 
     genes_sd_keep_idx <- genes_mean_keep_idx[sd_expr_ct >= min_sd_expr]
 
     if (length(genes_sd_keep_idx) == 0) {
       log_message(
-        "  No genes passed SD filter for {.val {ct}}, skip.",
+        "  No genes passed SD filter for {.val {ct}}, skip",
         message_type = "warning",
         verbose = verbose
       )

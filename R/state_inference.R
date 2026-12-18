@@ -224,13 +224,13 @@ state_dynamic <- function(
 ) {
   method <- match.arg(method, "greedy_l0")
 
-  seurat_obj <- get_multicsn_seurat(object, require_state = TRUE)
+  seurat_obj <- get_csn_seurat(object, require_state = TRUE)
   meta <- seurat_obj@meta.data
   require_meta_column(meta, pseudotime_column, what = "pseudotime_column")
 
   if (!is.null(min_cells) && isTRUE(verbose)) {
     thisutils::log_message(
-      "Argument `min_cells` is ignored in density-based dynamic state inference; transition states are determined automatically.",
+      "Argument {.arg min_cells} is ignored in density-based dynamic state inference; transition states are determined automatically",
       verbose = verbose,
       message_type = "warning"
     )
@@ -310,7 +310,7 @@ state_dynamic <- function(
 
   regulators_use <- regulators
   if (is.null(regulators_use)) {
-    regulators_use <- multicsn_get_tfs(object)
+    regulators_use <- csn_get_tfs(object)
   }
   if (is.null(regulators_use)) {
     regulators_use <- character(0)
@@ -323,7 +323,7 @@ state_dynamic <- function(
   }
 
   networks <- list()
-  attrs <- multicsn_get_attributes(object)
+  attrs <- csn_get_attributes(object)
 
   for (sid in sort_state_ids(windows_keep$state_id)) {
     cells <- intersect(density_result$cells[[sid]], colnames(expr))
@@ -381,12 +381,12 @@ state_dynamic <- function(
   }
 
   dyn_name <- paste0(method, "_network")
-  dyn_networks <- multicsn_get_networks(object, network = dyn_name) %ss% list()
+  dyn_networks <- csn_get_networks(object, network = dyn_name) %ss% list()
   for (sid in names(networks)) {
     dyn_networks[[sid]] <- networks[[sid]]
   }
 
-  object <- multicsn_set_networks(object, dyn_name, dyn_networks)
-  object <- multicsn_set_attributes(object, attrs)
+  object <- csn_set_networks(object, dyn_name, dyn_networks)
+  object <- csn_set_attributes(object, attrs)
   object
 }

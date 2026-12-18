@@ -210,7 +210,7 @@ setMethod(
 
     if (use_custom_targets) {
       thisutils::log_message(
-        "Using user-specified targets; skipping gene marker detection.",
+        "Using user-specified targets; skipping gene marker detection",
         verbose = verbose
       )
       targets_list <- parse_regulators_targets(
@@ -262,7 +262,7 @@ setMethod(
 
     if (is.null(peak_assay)) {
       thisutils::log_message(
-        "No peak assay found. Specify 'peak_assay' in 'initiate_object'.",
+        "No peak assay found; specify {.arg peak_assay} in {.fn initiate_object}",
         verbose = verbose,
         message_type = "warning"
       )
@@ -273,7 +273,7 @@ setMethod(
       if (identical(filter_mode, "celltype_specific")) {
         peak_filter_mode <- "variable"
         thisutils::log_message(
-          "Using variable peak filtering when `filter_mode = 'celltype_specific'`.",
+          "Using variable peak filtering when {.arg filter_mode} = {.val celltype_specific}",
           verbose = verbose
         )
       }
@@ -340,7 +340,7 @@ setMethod(
     thisutils::log_message("Summary of cell-type specific features:", verbose = verbose)
     thisutils::log_message(summary_df, verbose = verbose)
 
-    object <- write_multicsn_state(
+    object <- write_csn_state(
       object,
       list(
         schema_version = .MULTICSN_SCHEMA_VERSION,
@@ -750,7 +750,7 @@ process_regions <- function(
     }
     if (!inherits(regions, "GRanges")) {
       thisutils::log_message(
-        "Regions must be a GRanges object or a data frame with three columns: chrom, start, end.",
+        "{.arg regions} must be a {.cls GRanges} object or a {.cls data.frame} with three columns: {.val chrom}, {.val start}, {.val end}",
         message_type = "error"
       )
     }

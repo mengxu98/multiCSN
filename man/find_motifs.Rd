@@ -15,6 +15,8 @@ find_motifs(object, ...)
   motif_tfs = NULL,
   backend = c("signac", "motifmatchr"),
   verbose = TRUE,
+  motif_cores = 1L,
+  motif_batch_size = 80L,
   ...
 )
 
@@ -38,9 +40,14 @@ second TF. Defaults to the bundled \code{\link{motif2tf}}.}
 result into a Signac `Motif` object.}
 
 \item{verbose}{Display messages.}
+
+\item{motif_cores}{Number of parallel worker processes for batched
+`"motifmatchr"` scanning (ignored on Windows or for `"signac"`).}
+
+\item{motif_batch_size}{Number of motifs per batch when `motif_cores > 1`.}
 }
 \value{
-A CSNObject object with updated motif info.
+A Seurat object with updated motif info.
 }
 \description{
 Scan for motifs in candidate regions
@@ -60,7 +67,7 @@ object <- initiate_object(
   verbose = FALSE
 )
 
-genome <- getExportedValue("BSgenome.Hsapiens.UCSC.hg38", "BSgenome.Hsapiens.UCSC.hg38")
+genome <- BSgenome.Hsapiens.UCSC.hg38::BSgenome.Hsapiens.UCSC.hg38
 object <- find_motifs(
   object,
   pfm = motifs,

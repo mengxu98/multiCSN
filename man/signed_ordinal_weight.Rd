@@ -18,7 +18,7 @@ Numeric vector of signed ordinal weights.
 Converts signed coefficients into signed ranks in (0, 1]: magnitudes are
 ranked from strongest to weakest, magnitudes within \code{tolerance} share
 one rank, and the sign of the coefficient is kept. Zero and non-finite
-coefficients receive weight 0. Use \code{\link[inferCSN:deletion_rank_weight]{inferCSN::deletion_rank_weight()}} when
+coefficients receive weight 0. Use \code{\link{network_ordinal_weight}} when
 the rank should follow deletion evidence rather than the coefficient size.
 }
 \examples{
