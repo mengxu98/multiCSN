@@ -1,3 +1,79 @@
+collapse_gene_bodies <- function(genes) {
+  if (!length(genes)) {
+    return(genes)
+  }
+  gene_names <- as.character(S4Vectors::mcols(genes)$gene_name)
+  if (is.null(gene_names) || length(gene_names) != length(genes)) {
+    stop("genes must carry a non-empty gene_name metadata column.", call. = FALSE)
+  }
+  seq_chr <- as.character(GenomicRanges::seqnames(genes))
+  str_chr <- as.character(GenomicRanges::strand(genes))
+  starts <- as.integer(IRanges::start(genes))
+  ends <- as.integer(IRanges::end(genes))
+  valid <- !is.na(gene_names) & nzchar(gene_names) & !is.na(seq_chr) & nzchar(seq_chr)
+  if (!all(valid)) {
+    gene_names <- gene_names[valid]
+    seq_chr <- seq_chr[valid]
+    str_chr <- str_chr[valid]
+    starts <- starts[valid]
+    ends <- ends[valid]
+  }
+  if (!length(gene_names)) {
+    return(genes[0])
+  }
+  is_dir <- str_chr %in% c("+", "-")
+  pair_key <- paste(gene_names, seq_chr, sep = "\r")
+  dir_pairs <- unique(pair_key[is_dir])
+  keep <- is_dir | !(pair_key %in% dir_pairs)
+  gene_names <- gene_names[keep]
+  seq_chr <- seq_chr[keep]
+  str_chr <- str_chr[keep]
+  starts <- starts[keep]
+  ends <- ends[keep]
+
+  group_key <- paste(gene_names, seq_chr, str_chr, sep = "\r")
+  ord <- order(group_key)
+  gk <- group_key[ord]
+  gn <- gene_names[ord]
+  sc <- seq_chr[ord]
+  st <- str_chr[ord]
+  s0 <- starts[ord]
+  e0 <- ends[ord]
+  runs <- rle(gk)
+  n_grp <- length(runs$lengths)
+  idx_end <- cumsum(runs$lengths)
+  idx_start <- idx_end - runs$lengths + 1L
+
+  out_start <- integer(n_grp)
+  out_end <- integer(n_grp)
+  for (k in seq_len(n_grp)) {
+    a <- idx_start[k]
+    b <- idx_end[k]
+    if (a == b) {
+      out_start[k] <- s0[a]
+      out_end[k] <- e0[a]
+    } else {
+      out_start[k] <- min(s0[a:b])
+      out_end[k] <- max(e0[a:b])
+    }
+  }
+
+  collapsed <- GenomicRanges::GRanges(
+    seqnames = sc[idx_start],
+    ranges = IRanges::IRanges(start = out_start, end = out_end),
+    strand = st[idx_start],
+    gene_name = gn[idx_start]
+  )
+  si <- GenomeInfoDb::seqinfo(genes)
+  if (length(si) > 0L) {
+    common_lv <- intersect(GenomeInfoDb::seqlevels(collapsed), GenomeInfoDb::seqlevels(si))
+    if (length(common_lv) == length(GenomeInfoDb::seqlevels(collapsed))) {
+      GenomeInfoDb::seqinfo(collapsed) <- si[GenomeInfoDb::seqlevels(collapsed)]
+    }
+  }
+  collapsed
+}
+
 #' Find peaks or regions near gene body or TSS
 #'
 #' @param peaks A \code{GRanges} object with peak regions.
@@ -28,6 +104,7 @@ find_peaks_near_genes <- function(
   method <- match.arg(method)
 
   if (method == "Signac") {
+    genes <- collapse_gene_bodies(genes)
     if (only_tss) {
       genes <- IRanges::resize(x = genes, width = 1, fix = "start")
     }
@@ -42,7 +119,8 @@ find_peaks_near_genes <- function(
       query = peaks,
       subject = genes_extended,
       type = "any",
-      select = "all"
+      select = "all",
+      ignore.strand = TRUE
     )
     hit_matrix <- Matrix::sparseMatrix(
       i = S4Vectors::queryHits(overlaps),

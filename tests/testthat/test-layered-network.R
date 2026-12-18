@@ -495,3 +495,74 @@ test_that("shared Gram reuse preserves complete shared-design output", {
   )
   expect_identical(reused, reference)
 })
+
+test_that("TF-region fitting preserves output with compatible and fallback kernels", {
+  set.seed(11390)
+  x <- matrix(rnorm(256), ncol = 8)
+  design <- scale(x)
+  colnames(design) <- paste0("tf", seq_len(ncol(design)))
+  responses <- x[, 3, drop = FALSE] + matrix(rnorm(32), ncol = 1)
+  responses[seq(2L, 32L, by = 2L), 1L] <- 0
+  response <- Matrix::Matrix(cbind(x[, 1], 0, responses, 1, x[, 5]), sparse = TRUE)
+  peaks <- paste0("peak", seq_len(ncol(response)))
+  candidates <- list(c(1L, 3L), 2L, c(7L, 3L, 2L), integer(), c(6L, 2L))
+  settings <- list(
+    response_chunk = 2L, cores = 1L, exclude_response_alias = TRUE,
+    max_support_size = NULL, min_improvement = 1e-10
+  )
+  fit <- function(endpoint) multiCSN:::fit_layered_shared_design(
+    design, response, peaks, function(i) candidates[[i]], endpoint, settings
+  )
+  reference <- fit("TF-gene")
+  reference$accounting$endpoint <- rep("TF-region", ncol(response))
+  expect_gt(nrow(reference$edges), 0L)
+  expect_identical(reference$accounting$n_candidates[[1L]], 1L)
+  compatible <- multiCSN:::candidate_crossprod_compatible()
+  native <- multiCSN:::sparse_candidate_crossprod
+  native_calls <- 0L
+  testthat::local_mocked_bindings(
+    sparse_candidate_crossprod = function(...) {
+      native_calls <<- native_calls + 1L
+      native(...)
+    },
+    .package = "multiCSN"
+  )
+  for (exclude_alias in c(TRUE, FALSE)) {
+    settings$exclude_response_alias <- exclude_alias
+    for (chunk_size in c(2L, 3L)) {
+      settings$response_chunk <- chunk_size
+      reference <- fit("TF-gene")
+      reference$accounting$endpoint <- rep("TF-region", ncol(response))
+      expect_identical(fit("TF-region"), reference)
+    }
+  }
+  expect_identical(native_calls > 0L, compatible)
+
+  testthat::local_mocked_bindings(
+    candidate_crossprod_compatible = function() FALSE,
+    .package = "multiCSN"
+  )
+  native_calls <- 0L
+  expect_identical(fit("TF-region"), reference)
+  expect_identical(native_calls, 0L)
+})
+
+test_that("candidate cross-products match Matrix with compatible arithmetic", {
+  skip_if_not(multiCSN:::candidate_crossprod_compatible())
+  set.seed(11391)
+  design <- matrix(rnorm(133), ncol = 7)
+  response <- Matrix::rsparsematrix(nrow(design), 5L, density = 0.35)
+  columns <- c(4L, 2L, 1L, 5L)
+  candidates <- list(c(4L, 1L), 3L, integer(), c(2L, 5L, 3L))
+  scales <- c(0.75, 0, 1.0, 1.5)
+  variable <- c(TRUE, FALSE, TRUE, TRUE)
+  actual <- multiCSN:::sparse_candidate_crossprod(
+    design, response@p, response@i, response@x, columns, candidates, scales, variable
+  )
+  raw <- as.matrix(Matrix::crossprod(design, response[, columns, drop = FALSE]))
+  expected <- matrix(0, nrow = ncol(design), ncol = length(columns))
+  for (j in which(variable)) {
+    expected[candidates[[j]], j] <- raw[candidates[[j]], j] / scales[j]
+  }
+  expect_identical(actual, expected)
+})

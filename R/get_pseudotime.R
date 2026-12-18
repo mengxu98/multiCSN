@@ -56,7 +56,7 @@ get_pseudotime.default <- function(
     )
   }
 
-  thisutils::log_message("Running `slingshot`", verbose = verbose)
+  thisutils::log_message("Running {.pkg slingshot}", verbose = verbose)
   pseudotime_res <- slingshot::slingshot(
     embeddings,
     clusterLabels = meta_data$cluster,

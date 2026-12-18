@@ -157,8 +157,9 @@ plot_static_networks <- function(
   hybrid <- use_tf_shapes || !is.null(state_map)
 
   add_static_labels <- function(plot, data, size, fontface) {
-    if (requireNamespace("ggrepel", quietly = TRUE)) {
-      plot + ggrepel::geom_text_repel(
+    if (isTRUE(thisutils::check_pkg_status("ggrepel"))) {
+      geom_text_repel_fn <- thisutils::get_namespace_fun("ggrepel", "geom_text_repel")
+      plot + geom_text_repel_fn(
         data = data,
         aes(x = x, y = y, label = name),
         size = size,
@@ -242,7 +243,7 @@ plot_static_networks <- function(
     )
     node_rows$label_face <- ifelse(node_rows$is_tf, "bold", "plain")
     node_rows <- node_rows[order(node_rows$is_tf), , drop = FALSE]
-    return(thisplot::NetworkPlot(
+    return(thisplot::plot_network(
       edge = as.data.frame(network_table[, c("regulator", "target", "weight", "Interaction")]),
       node = as.data.frame(node_rows[, c(
         "name", group_col, "node_type", "node_size", "label_size", "label_face"
@@ -444,7 +445,7 @@ setMethod(
            filter_by_ntop = TRUE,
            ...) {
     check_r(c("ggnetwork", "thisplot"), strict = TRUE, verbose = FALSE)
-    network <- multicsn_resolve_network(
+    network <- csn_resolve_network(
       object,
       network = network,
       celltypes = celltypes,
@@ -807,7 +808,7 @@ setMethod(
     node_df_fun <- function(is_reg) {
       function(df) {
         sub_df <- df[df$is_regulator == as.character(is_reg), , drop = FALSE]
-        sub_df[!duplicated(sub_df[, c("x", "y", "label")]), , drop = FALSE]
+        sub_df[!duplicated(sub_df[, c("celltype", "x", "y", "label")]), , drop = FALSE]
       }
     }
     label_df_fun <- function(df) {
@@ -815,7 +816,7 @@ setMethod(
       if (nrow(sub_df) == 0) {
         return(sub_df)
       }
-      sub_df[!duplicated(sub_df[, c("x", "y", "label_genes")]), , drop = FALSE]
+      sub_df[!duplicated(sub_df[, c("celltype", "x", "y", "label_genes")]), , drop = FALSE]
     }
 
     p <- p +
@@ -838,9 +839,10 @@ setMethod(
         alpha = 0.95
       )
 
-    if (requireNamespace("ggrepel", quietly = TRUE)) {
+    if (isTRUE(thisutils::check_pkg_status("ggrepel"))) {
+      geom_text_repel_fn <- thisutils::get_namespace_fun("ggrepel", "geom_text_repel")
       p <- p +
-        ggrepel::geom_text_repel(
+        geom_text_repel_fn(
           data = label_df_fun,
           aes(label = label_genes),
           color = label.fg,
@@ -951,3 +953,262 @@ setMethod(
     return(p)
   }
 )
+
+#' Plot a circular state-sectored signed regulatory network
+#'
+#' Arranges transcription factors and target genes around a circle partitioned
+#' by cell state, connecting regulators to targets with quadratic Bezier chords
+#' colored by interaction sign and weighted by edge magnitude.
+#'
+#' @param edges Data frame or \code{data.table} with columns \code{regulator},
+#'   \code{target}, and \code{weight} (plus optional \code{direction}; when
+#'   omitted, \code{sign(weight)} is used).
+#' @param nodes Optional data frame with columns \code{name} and \code{state}
+#'   (plus optional \code{kind}, \code{is_tf}, and \code{size}). When omitted,
+#'   nodes are inferred from \code{edges} and placed in a single sector.
+#' @param state_order Optional character vector specifying the clockwise order
+#'   of state sectors.
+#' @param tf_nodes Optional character vector of focal transcription factors
+#'   drawn as diamonds (overrides \code{nodes$is_tf} / \code{nodes$kind}).
+#' @param state_colors Optional named vector of colors for states.
+#' @param sign_colors Named length-2 color vector for \code{"Positive"} and
+#'   \code{"Negative"} interactions.
+#' @param gap_angle Angular gap (radians) between adjacent state sectors.
+#' @param start_angle Starting angle (radians) of the first sector.
+#' @param tension Quadratic Bezier pull toward the origin (\code{0} = straight
+#'   chord, \code{1} = through origin).
+#' @param label_size Text size for target gene labels.
+#' @param tf_label_size Text size for TF labels (defaults to
+#'   \code{label_size * 1.1}).
+#' @param point_size Point size for target nodes.
+#' @param tf_point_size Point size for TF diamond nodes.
+#' @param arc_width Line width of outer state sector arcs.
+#' @param linewidth_range Length-2 numeric range for chord line widths.
+#' @param alpha_range Length-2 numeric range for chord alpha transparency.
+#' @param legend_position Legend position passed to \code{ggplot2::theme()}.
+#' @param base_size Base text size in points.
+#' @param base_family Font family.
+#'
+#' @return A \code{ggplot2} object.
+#' @export
+plot_circular_network <- function(
+  edges,
+  nodes = NULL,
+  state_order = NULL,
+  tf_nodes = NULL,
+  state_colors = NULL,
+  sign_colors = c(Positive = "#C85A53", Negative = "#3B75A9"),
+  gap_angle = 0.22,
+  start_angle = pi * 0.72,
+  tension = 0.56,
+  label_size = 1.85,
+  tf_label_size = NULL,
+  point_size = 1.65,
+  tf_point_size = 2.40,
+  arc_width = 1.8,
+  linewidth_range = c(0.16, 0.72),
+  alpha_range = c(0.16, 0.58),
+  legend_position = "bottom",
+  base_size = 6.8,
+  base_family = "sans"
+) {
+  ed <- as.data.frame(edges, stringsAsFactors = FALSE)
+  if (!all(c("regulator", "target", "weight") %in% names(ed))) {
+    stop("`edges` must contain `regulator`, `target`, and `weight` columns.", call. = FALSE)
+  }
+  ed$weight <- as.numeric(ed$weight)
+  ed <- ed[is.finite(ed$weight) & ed$weight != 0, , drop = FALSE]
+  if (nrow(ed) == 0L) {
+    stop("`edges` has no finite non-zero interactions to plot.", call. = FALSE)
+  }
+  if (!"direction" %in% names(ed)) {
+    ed$direction <- sign(ed$weight)
+  }
+
+  if (is.null(nodes)) {
+    all_names <- unique(c(as.character(ed$regulator), as.character(ed$target)))
+    nodes_df <- data.frame(
+      name = all_names,
+      state = "All",
+      is_tf = if (!is.null(tf_nodes)) all_names %in% tf_nodes else all_names %in% unique(as.character(ed$regulator)),
+      size = 1,
+      stringsAsFactors = FALSE
+    )
+  } else {
+    nodes_df <- as.data.frame(nodes, stringsAsFactors = FALSE)
+    if (!"name" %in% names(nodes_df)) {
+      stop("`nodes` must contain a `name` column.", call. = FALSE)
+    }
+    if (!"state" %in% names(nodes_df)) {
+      nodes_df$state <- "All"
+    }
+    if (!is.null(tf_nodes)) {
+      nodes_df$is_tf <- nodes_df$name %in% tf_nodes
+    } else if (!"is_tf" %in% names(nodes_df)) {
+      if ("kind" %in% names(nodes_df)) {
+        nodes_df$is_tf <- grepl("TF", as.character(nodes_df$kind), ignore.case = TRUE)
+      } else {
+        nodes_df$is_tf <- nodes_df$name %in% unique(as.character(ed$regulator))
+      }
+    }
+    nodes_df$is_tf <- !is.na(nodes_df$is_tf) & as.logical(nodes_df$is_tf)
+    if (!"size" %in% names(nodes_df)) {
+      nodes_df$size <- 1
+    }
+  }
+
+  if (is.null(state_order)) {
+    state_order <- if (is.factor(nodes_df$state)) levels(nodes_df$state) else unique(as.character(nodes_df$state))
+  }
+  state_order <- state_order[state_order %in% as.character(nodes_df$state)]
+  nodes_df <- nodes_df[as.character(nodes_df$state) %in% state_order, , drop = FALSE]
+  if (nrow(nodes_df) == 0L) {
+    stop("No nodes match `state_order`.", call. = FALSE)
+  }
+  nodes_df$state <- factor(as.character(nodes_df$state), levels = state_order)
+  ord <- order(nodes_df$state, -as.integer(nodes_df$is_tf), -as.numeric(nodes_df$size), as.character(nodes_df$name))
+  nodes_df <- nodes_df[ord, , drop = FALSE]
+
+  n_states <- length(state_order)
+  gap_use <- if (n_states > 1L) gap_angle else 0
+  avail_ang <- 2 * pi - n_states * gap_use
+  cur <- start_angle
+  sector_arcs <- vector("list", n_states)
+  node_angles <- numeric(nrow(nodes_df))
+  for (k in seq_len(n_states)) {
+    st <- state_order[k]
+    idx <- which(as.character(nodes_df$state) == st)
+    n_k <- length(idx)
+    span <- avail_ang * (n_k / nrow(nodes_df))
+    angs <- if (n_k == 1L) cur - span / 2 else seq(cur - span * 0.04, cur - span * 0.96, length.out = n_k)
+    node_angles[idx] <- angs
+    arc_seq <- seq(cur, cur - span, length.out = 60L)
+    sector_arcs[[k]] <- data.frame(
+      state = factor(st, levels = state_order),
+      x = 1.07 * cos(arc_seq),
+      y = 1.07 * sin(arc_seq),
+      mid_ang = cur - span / 2,
+      stringsAsFactors = FALSE
+    )
+    cur <- cur - span - gap_use
+  }
+
+  nodes_df$ang <- node_angles
+  nodes_df$x <- cos(node_angles)
+  nodes_df$y <- sin(node_angles)
+  nodes_df$deg <- (node_angles * 180 / pi) %% 360
+  nodes_df$on_left <- nodes_df$deg > 90 & nodes_df$deg < 270
+  nodes_df$text_ang <- ifelse(nodes_df$on_left, nodes_df$deg + 180, nodes_df$deg)
+  nodes_df$hjust_v <- ifelse(nodes_df$on_left, 1, 0)
+  nodes_df$lx <- 1.15 * cos(node_angles)
+  nodes_df$ly <- 1.15 * sin(node_angles)
+  arcs_df <- do.call(rbind, sector_arcs)
+
+  reg_idx <- match(as.character(ed$regulator), as.character(nodes_df$name))
+  tgt_idx <- match(as.character(ed$target), as.character(nodes_df$name))
+  keep_ed <- !is.na(reg_idx) & !is.na(tgt_idx)
+  ed_plot <- ed[keep_ed, , drop = FALSE]
+  if (nrow(ed_plot) == 0L) {
+    stop("No edges match node names in `nodes`.", call. = FALSE)
+  }
+  ed_plot$x0 <- nodes_df$x[reg_idx[keep_ed]]
+  ed_plot$y0 <- nodes_df$y[reg_idx[keep_ed]]
+  ed_plot$x1 <- nodes_df$x[tgt_idx[keep_ed]]
+  ed_plot$y1 <- nodes_df$y[tgt_idx[keep_ed]]
+  ed_plot$edge_id <- seq_len(nrow(ed_plot))
+  ed_plot$sign_lbl <- factor(ifelse(ed_plot$direction > 0, "Positive", "Negative"), levels = c("Positive", "Negative"))
+  ed_plot$abs_w <- abs(ed_plot$weight)
+
+  t_seq <- seq(0, 1, length.out = 28L)
+  chords_df <- do.call(rbind, lapply(seq_len(nrow(ed_plot)), function(i) {
+    cx <- (1 - tension) * (ed_plot$x0[i] + ed_plot$x1[i]) / 2
+    cy <- (1 - tension) * (ed_plot$y0[i] + ed_plot$y1[i]) / 2
+    bx <- (1 - t_seq)^2 * ed_plot$x0[i] + 2 * (1 - t_seq) * t_seq * cx + t_seq^2 * ed_plot$x1[i]
+    by <- (1 - t_seq)^2 * ed_plot$y0[i] + 2 * (1 - t_seq) * t_seq * cy + t_seq^2 * ed_plot$y1[i]
+    data.frame(
+      edge_id = ed_plot$edge_id[i],
+      x = bx,
+      y = by,
+      sign_lbl = ed_plot$sign_lbl[i],
+      abs_w = ed_plot$abs_w[i],
+      stringsAsFactors = FALSE
+    )
+  }))
+
+  if (is.null(state_colors)) {
+    default_pal <- c("#3569A8", "#55A07B", "#7966A8", "#DE9036", "#C34B34", "#00887E")
+    state_colors <- stats::setNames(rep(default_pal, length.out = n_states), state_order)
+  }
+  if (is.null(tf_label_size)) {
+    tf_label_size <- label_size * 1.11
+  }
+
+  nodes_tgt <- nodes_df[!nodes_df$is_tf, , drop = FALSE]
+  nodes_tf <- nodes_df[nodes_df$is_tf, , drop = FALSE]
+
+  ggplot2::ggplot() +
+    ggplot2::geom_path(
+      data = chords_df,
+      ggplot2::aes(x = x, y = y, group = edge_id, colour = sign_lbl, linewidth = abs_w, alpha = abs_w)
+    ) +
+    ggplot2::geom_path(
+      data = arcs_df,
+      ggplot2::aes(x = x, y = y, group = state, colour = state),
+      linewidth = arc_width,
+      lineend = "round",
+      show.legend = FALSE
+    ) +
+    ggplot2::geom_point(
+      data = nodes_tgt,
+      ggplot2::aes(x = x, y = y, fill = state),
+      shape = 21,
+      size = point_size,
+      colour = "white",
+      stroke = 0.28,
+      show.legend = FALSE
+    ) +
+    ggplot2::geom_point(
+      data = nodes_tf,
+      ggplot2::aes(x = x, y = y, fill = state),
+      shape = 23,
+      size = tf_point_size,
+      colour = "#182126",
+      stroke = 0.38,
+      show.legend = FALSE
+    ) +
+    ggplot2::geom_text(
+      data = nodes_tgt,
+      ggplot2::aes(x = lx, y = ly, label = name, angle = text_ang, hjust = hjust_v),
+      size = label_size,
+      fontface = "italic",
+      colour = "#334155",
+      family = base_family
+    ) +
+    ggplot2::geom_text(
+      data = nodes_tf,
+      ggplot2::aes(x = lx, y = ly, label = name, angle = text_ang, hjust = hjust_v),
+      size = tf_label_size,
+      fontface = "italic",
+      colour = "#162739",
+      family = base_family
+    ) +
+    ggplot2::scale_colour_manual(
+      values = c(state_colors, sign_colors),
+      breaks = names(sign_colors),
+      name = "Sign"
+    ) +
+    ggplot2::scale_fill_manual(values = state_colors, guide = "none") +
+    ggplot2::scale_linewidth_continuous(range = linewidth_range, guide = "none") +
+    ggplot2::scale_alpha_continuous(range = alpha_range, guide = "none") +
+    ggplot2::coord_equal(xlim = c(-1.60, 1.60), ylim = c(-1.54, 1.56), clip = "off") +
+    ggplot2::theme_void(base_size = base_size, base_family = base_family) +
+    ggplot2::theme(
+      legend.position = legend_position,
+      legend.direction = "horizontal",
+      legend.title = ggplot2::element_text(size = base_size * 0.88, face = "plain"),
+      legend.text = ggplot2::element_text(size = base_size * 0.86),
+      legend.key.width = grid::unit(3.2, "mm"),
+      legend.margin = ggplot2::margin(-7, 0, -1, 0),
+      plot.margin = ggplot2::margin(1, 2, 1, 2)
+    )
+}

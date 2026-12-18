@@ -1,11 +1,9 @@
 {
-  "bioconductor.version": [],
+  "bioconductor.enabled": true,
+  "bioconductor.version": "3.24",
   "external.libraries": [],
-  "ignored.packages": [
-    "thisutils",
-    "inferCSN",
-    "thisplot"
-  ],
+  "ignored.packages": [],
+  "lockfile.sanitize": true,
   "package.dependency.fields": [
     "Imports",
     "Depends",
@@ -13,8 +11,9 @@
   ],
   "ppm.enabled": null,
   "ppm.ignored.urls": [],
-  "r.version": [],
-  "snapshot.type": "explicit",
+  "r.version": null,
+  "snapshot.dev": false,
+  "snapshot.type": "implicit",
   "use.cache": true,
   "vcs.ignore.cellar": true,
   "vcs.ignore.library": true,

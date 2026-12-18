@@ -92,7 +92,7 @@ setMethod(
            tfs = NULL,
            weight_column = "weight",
            weight_cutoff = NULL) {
-    network <- multicsn_resolve_network(
+    network <- csn_resolve_network(
       object,
       network = network,
       celltypes = celltypes,
@@ -124,14 +124,14 @@ setMethod(
     if (length(grnDFs) < 2) stop("Fewer than two non-empty networks after export.")
 
     if (is.null(tfs)) {
-      tfs <- multicsn_get_tfs(object)
+      tfs <- csn_get_tfs(object)
     }
     if (is.null(tfs) || length(tfs) == 0) {
       stop("Supply tfs= or initialize TFs with `find_motifs()`.")
     }
 
     res <- edge_uniqueness_list(grnDFs, tfs, weight_column)
-    state <- read_multicsn_state(object, init = TRUE)
+    state <- read_csn_state(object, init = TRUE)
     edge_uniqueness <- state$edge_uniqueness %ss% list()
     edge_uniqueness[[network]] <- list(
       method = "edge_uniqueness",
@@ -142,7 +142,7 @@ setMethod(
       df = res
     )
     state$edge_uniqueness <- edge_uniqueness
-    write_multicsn_state(object, state)
+    write_csn_state(object, state)
   }
 )
 

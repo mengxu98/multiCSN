@@ -26,3 +26,6 @@ inst/doc
 references/
 
 /.claude/
+/.codex/
+/.codegraph/
+.env

@@ -66,7 +66,7 @@ setMethod(
     model_fits <- model_fits[!map_lgl_list(model_fits, is.null)]
     if (length(model_fits) == 0) {
       thisutils::log_message(
-        "fitting model failed for all genes.",
+        "Fitting model failed for all genes",
         verbose = verbose,
         message_type = "warning"
       )
@@ -274,19 +274,13 @@ setMethod(
       )
       if (!is.null(network)) {
         thisutils::log_message(
-          sprintf(
-            "   %s: %d edges (%d regulators -> %d targets)",
-            celltype,
-            nrow(network),
-            length(unique(network$regulator)),
-            length(unique(network$target))
-          ),
+          "{.val {celltype}}: {.val {nrow(network)}} edges ({.val {length(unique(network$regulator))}} regulators -> {.val {length(unique(network$target))}} targets)",
           verbose = verbose,
-          cli_model = FALSE
+          level = 2
         )
       } else {
         thisutils::log_message(
-          celltype, ": no edges inferred",
+          "{.val {celltype}}: no edges inferred",
           verbose = verbose,
           message_type = "warning"
         )

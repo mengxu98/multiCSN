@@ -16,6 +16,7 @@ inferCSN(
   max_support_size = NULL,
   lag_fraction = 0.05,
   lag_steps = NULL,
+  ebic_gamma = 0,
   cores = 1,
   verbose = TRUE,
   method = c("greedy_l0", "L0", "L0L1", "L0L2"),
@@ -74,6 +75,7 @@ inferCSN(
   max_support_size = NULL,
   lag_fraction = 0.05,
   lag_steps = NULL,
+  ebic_gamma = 0,
   cores = 1,
   verbose = TRUE,
   method = c("greedy_l0", "L0", "L0L1", "L0L2"),
@@ -82,8 +84,7 @@ inferCSN(
 }
 \arguments{
 \item{object}{Expression matrix, \code{Network}, \code{Seurat}, or \code{CSNObject}.
-Matrix input has cells in rows and genes in columns and is handled by
-\code{\link[inferCSN:inferCSN]{inferCSN::inferCSN()}}.}
+Matrix input is handled by \code{\link[inferCSN:inferCSN]{inferCSN::inferCSN()}}.}
 
 \item{pseudotime}{Optional pseudotime vector or branch matrix for matrix input.
 For \code{Seurat} objects, a single column name is treated as \code{pseudotime_column}.}
@@ -215,7 +216,7 @@ object <- initiate_object(
   verbose = FALSE
 )
 
-genome <- getExportedValue("BSgenome.Hsapiens.UCSC.hg38", "BSgenome.Hsapiens.UCSC.hg38")
+genome <- BSgenome.Hsapiens.UCSC.hg38::BSgenome.Hsapiens.UCSC.hg38
 object <- find_motifs(
   object,
   pfm = motifs,

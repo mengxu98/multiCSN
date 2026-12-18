@@ -63,7 +63,7 @@ setMethod(
            directed = FALSE,
            method = c("page_rank", "degree_distribution"),
            ...) {
-    network <- multicsn_resolve_network(
+    network <- csn_resolve_network(
       object,
       network = network,
       celltypes = celltypes,
@@ -82,7 +82,7 @@ setMethod(
       net <- nets[[i]]
       if (is.null(net)) next
       net <- calculate_gene_rank(net, regulators = regulators, targets = targets, directed = directed, method = method, ...)
-      object <- multicsn_set_network_entry(object, network, cell_names[i], net)
+      object <- csn_set_network_entry(object, network, cell_names[i], net)
     }
     return(object)
   }
@@ -540,7 +540,7 @@ setMethod(
            byrow = TRUE,
            ...) {
     check_r(c("patchwork"), strict = TRUE, verbose = FALSE)
-    network <- multicsn_resolve_network(
+    network <- csn_resolve_network(
       object,
       network = network,
       celltypes = celltypes,

@@ -817,3 +817,486 @@ plot_target_locus_signac <- function(
 
   p_cov / p_links / p_annot + patchwork::plot_layout(heights = c(4.2, 1.9, 1.0))
 }
+
+#' Plot a multi-track cis-regulatory locus with peak-to-TSS links
+#'
+#' Draws a compact publication-style genomic locus view combining stacked
+#' accessibility coverage tracks, peak-to-TSS regulatory arcs with signed
+#' distance labels (\eqn{\Delta}TSS in kb), optional external binding
+#' (ChIP-seq/UniBind) and TF motif tracks, and a strand-aware gene exon model.
+#' Implemented in pure \code{ggplot2} without requiring raw fragment files.
+#'
+#' @param coverage Data frame with columns \code{start}, \code{end},
+#'   \code{signal} (or \code{cpm}), and optional \code{group} identifying
+#'   coverage tracks (e.g., cell states or Control vs Perturbed).
+#' @param peaks Data frame with columns \code{start}, \code{end}, and optional
+#'   logical/integer \code{selected} indicating chosen versus alternative peaks.
+#' @param exons Data frame with columns \code{start} and \code{end} defining
+#'   exons of the target gene.
+#' @param tss Numeric genomic coordinate of the target transcription start site.
+#' @param chrom Chromosome label used on the x-axis (e.g., \code{"chr5"} or
+#'   \code{"Chr5"}).
+#' @param gene Optional target gene symbol displayed on the gene model track.
+#' @param strand Gene strand (\code{"+"} or \code{"-"}) used for signed
+#'   \eqn{\Delta}TSS distances and directional gene body arrows.
+#' @param window Optional length-2 numeric genomic window \code{c(start, end)}.
+#'   Defaults to the combined span of \code{coverage}, \code{peaks}, and
+#'   \code{exons}.
+#' @param binding Optional data frame with columns \code{start} and \code{end}
+#'   giving external binding intervals (e.g., ChIP-seq or UniBind).
+#' @param motifs Optional data frame with columns \code{start} and \code{end}
+#'   giving TF motif match positions.
+#' @param show_links Logical; draw peak-to-TSS link arcs above coverage tracks.
+#' @param show_delta_tss Logical; annotate signed peak-to-TSS distances (kb).
+#' @param track_order Optional character vector specifying top-to-bottom order
+#'   of \code{coverage$group}.
+#' @param track_colors Optional named vector of colors for coverage tracks.
+#' @param selected_color Color for selected peaks and arcs.
+#' @param alt_color Color for non-selected alternative peaks and arcs.
+#' @param binding_color Color for external binding track intervals.
+#' @param motif_color Color for motif match ticks.
+#' @param binding_label Track label for \code{binding} (e.g., \code{"ChIP"} or
+#'   \code{"UniBind"}).
+#' @param motif_label Track label for \code{motifs}.
+#' @param unit_label Coverage scale label (default \code{"CPM"}).
+#' @param base_size Base text size in points.
+#' @param base_family Font family.
+#'
+#' @return A \code{ggplot2} object.
+#' @export
+plot_regulatory_locus <- function(
+  coverage,
+  peaks,
+  exons,
+  tss,
+  chrom = "Chr",
+  gene = "Gene",
+  strand = "+",
+  window = NULL,
+  binding = NULL,
+  motifs = NULL,
+  show_links = TRUE,
+  show_delta_tss = TRUE,
+  track_order = NULL,
+  track_colors = NULL,
+  selected_color = "#cd0545",
+  alt_color = "#8494a6",
+  binding_color = "#00887e",
+  motif_color = "#c23e2c",
+  binding_label = "Binding",
+  motif_label = "Motif",
+  unit_label = "CPM",
+  base_size = 7.0,
+  base_family = "sans"
+) {
+  cov_df <- as.data.frame(coverage, stringsAsFactors = FALSE)
+  if (!"signal" %in% names(cov_df) && "cpm" %in% names(cov_df)) {
+    cov_df$signal <- cov_df$cpm
+  }
+  if (!all(c("start", "end", "signal") %in% names(cov_df))) {
+    stop("`coverage` must contain `start`, `end`, and `signal` (or `cpm`).", call. = FALSE)
+  }
+  if (!"group" %in% names(cov_df)) {
+    cov_df$group <- "ATAC"
+  }
+  pk_df <- as.data.frame(peaks, stringsAsFactors = FALSE)
+  if (!all(c("start", "end") %in% names(pk_df))) {
+    stop("`peaks` must contain `start` and `end` columns.", call. = FALSE)
+  }
+  if (nrow(pk_df) == 0L) {
+    pk_df$selected <- logical(0)
+  } else if (!"selected" %in% names(pk_df)) {
+    pk_df$selected <- rep(TRUE, nrow(pk_df))
+  } else {
+    pk_df$selected <- !is.na(pk_df$selected) & as.logical(pk_df$selected)
+  }
+  ex_df <- as.data.frame(exons, stringsAsFactors = FALSE)
+  if (!all(c("start", "end") %in% names(ex_df))) {
+    stop("`exons` must contain `start` and `end` columns.", call. = FALSE)
+  }
+
+  if (is.null(window)) {
+    lo <- min(c(cov_df$start, pk_df$start, ex_df$start, tss), na.rm = TRUE)
+    hi <- max(c(cov_df$end, pk_df$end, ex_df$end, tss), na.rm = TRUE)
+  } else {
+    lo <- as.numeric(window[1L])
+    hi <- as.numeric(window[2L])
+  }
+  span <- max(hi - lo, 1)
+
+  if (is.null(track_order)) {
+    track_order <- if (is.factor(cov_df$group)) levels(cov_df$group) else unique(as.character(cov_df$group))
+  }
+  n_tracks <- length(track_order)
+  if (is.null(track_colors)) {
+    pal <- c("#3769aa", "#52a080", "#7965b2", "#dd8026", "#cd0545")
+    track_colors <- stats::setNames(rep(pal, length.out = n_tracks), track_order)
+  }
+
+  # Vertical track layout (bottom to top)
+  y_cursor <- 0.70
+  y_gene <- y_cursor
+  y_cursor <- y_cursor + 1.10
+
+  has_motifs <- !is.null(motifs) && nrow(motifs) > 0L
+  y_motif <- NA_real_
+  if (has_motifs) {
+    y_motif <- y_cursor
+    y_cursor <- y_cursor + 1.00
+  }
+
+  has_binding <- !is.null(binding) && nrow(binding) > 0L
+  y_binding <- NA_real_
+  if (has_binding) {
+    y_binding <- y_cursor
+    y_cursor <- y_cursor + 1.00
+  }
+
+  h_atac <- 1.45
+  gap_atac <- 0.22
+  y_atac <- rev(y_cursor + (seq_len(n_tracks) - 1L) * (h_atac + gap_atac))
+  names(y_atac) <- track_order
+  y_top_atac <- max(y_atac) + h_atac
+
+  y_link_base <- NA_real_
+  y_dtss <- y_top_atac + 0.65
+  if (isTRUE(show_links)) {
+    y_link_base <- y_top_atac + 0.35
+    y_dtss <- y_link_base + 1.95
+  }
+  ylim_top <- if (isTRUE(show_delta_tss)) y_dtss + 0.65 else (if (isTRUE(show_links)) y_link_base + 1.85 else y_top_atac + 0.35)
+
+  ymax <- max(cov_df$signal, na.rm = TRUE) * 1.15
+  if (!is.finite(ymax) || ymax <= 0) ymax <- 1
+
+  p <- ggplot2::ggplot()
+
+  # Highlight candidate peak spans
+  sel_pk <- pk_df[pk_df$selected, , drop = FALSE]
+  if (nrow(sel_pk) > 0L) {
+    p <- p + ggplot2::geom_rect(
+      data = sel_pk,
+      ggplot2::aes(xmin = start / 1e6, xmax = end / 1e6),
+      ymin = 0, ymax = ylim_top,
+      fill = selected_color, alpha = 0.12, inherit.aes = FALSE
+    )
+  }
+
+  # Coverage tracks
+  cov_polys <- do.call(rbind, lapply(track_order, function(g0) {
+    sub <- cov_df[as.character(cov_df$group) == g0, , drop = FALSE]
+    if (nrow(sub) == 0L) return(NULL)
+    sub <- sub[order(sub$start), , drop = FALSE]
+    yy <- y_atac[[g0]]
+    data.frame(
+      group = factor(g0, levels = track_order),
+      x = (sub$start + sub$end) / 2e6,
+      ymin = yy,
+      ymax = yy + h_atac * sub$signal / ymax,
+      stringsAsFactors = FALSE
+    )
+  }))
+  base_lines <- data.frame(
+    y = unname(y_atac),
+    label = track_order,
+    y_lbl = unname(y_atac) + h_atac * 0.40,
+    stringsAsFactors = FALSE
+  )
+  p <- p +
+    ggplot2::geom_segment(
+      data = base_lines,
+      ggplot2::aes(x = lo / 1e6, xend = hi / 1e6, y = y, yend = y),
+      colour = "#d3dbe2", linewidth = 0.35, inherit.aes = FALSE
+    ) +
+    ggplot2::geom_ribbon(
+      data = cov_polys,
+      ggplot2::aes(x = x, ymin = ymin, ymax = ymax, fill = group, colour = group),
+      linewidth = 0.2, alpha = 0.92, inherit.aes = FALSE
+    ) +
+    ggplot2::scale_fill_manual(values = track_colors, guide = "none") +
+    ggplot2::scale_colour_manual(values = track_colors, guide = "none") +
+    ggplot2::annotate(
+      "text", x = (hi - span * 0.008) / 1e6, y = y_top_atac,
+      label = sprintf("0\u2013%.1f %s", ymax, unit_label),
+      hjust = 1, vjust = 1, size = base_size * 0.28, colour = "#354961", family = base_family
+    )
+
+  # Track labels on left margin
+  lbl_rows <- data.frame(
+    y = c(base_lines$y_lbl, y_gene),
+    text = c(base_lines$label, gene),
+    face = c(rep("plain", nrow(base_lines)), "italic"),
+    stringsAsFactors = FALSE
+  )
+  if (has_binding) {
+    b_df <- as.data.frame(binding, stringsAsFactors = FALSE)
+    b_df <- b_df[b_df$end >= lo & b_df$start <= hi, , drop = FALSE]
+    p <- p +
+      ggplot2::geom_segment(
+        x = lo / 1e6, xend = hi / 1e6, y = y_binding, yend = y_binding,
+        colour = "#d3dbe2", linewidth = 0.35
+      )
+    if (nrow(b_df) > 0L) {
+      p <- p + ggplot2::geom_rect(
+        data = b_df,
+        ggplot2::aes(xmin = pmax(lo, start) / 1e6, xmax = pmin(hi, end) / 1e6),
+        ymin = y_binding - 0.26, ymax = y_binding + 0.26,
+        fill = binding_color, colour = binding_color, linewidth = 0.25, inherit.aes = FALSE
+      )
+    }
+    lbl_rows <- rbind(lbl_rows, data.frame(y = y_binding, text = binding_label, face = "plain", stringsAsFactors = FALSE))
+  }
+  if (has_motifs) {
+    m_df <- unique(as.data.frame(motifs, stringsAsFactors = FALSE)[, c("start", "end"), drop = FALSE])
+    m_df <- m_df[m_df$end >= lo & m_df$start <= hi, , drop = FALSE]
+    p <- p +
+      ggplot2::geom_segment(
+        x = lo / 1e6, xend = hi / 1e6, y = y_motif, yend = y_motif,
+        colour = "#d3dbe2", linewidth = 0.35
+      )
+    if (nrow(m_df) > 0L) {
+      p <- p + ggplot2::geom_segment(
+        data = m_df,
+        ggplot2::aes(x = (start + end) / 2e6, xend = (start + end) / 2e6),
+        y = y_motif - 0.28, yend = y_motif + 0.28,
+        colour = motif_color, linewidth = 0.65, inherit.aes = FALSE
+      )
+    }
+    lbl_rows <- rbind(lbl_rows, data.frame(y = y_motif, text = motif_label, face = "plain", stringsAsFactors = FALSE))
+  }
+
+  # Gene exon model
+  ex_vis <- ex_df[ex_df$end >= lo & ex_df$start <= hi, , drop = FALSE]
+  g_lo <- max(lo, min(ex_df$start))
+  g_hi <- min(hi, max(ex_df$end))
+  p <- p +
+    ggplot2::geom_segment(x = g_lo / 1e6, xend = g_hi / 1e6, y = y_gene, yend = y_gene, colour = "#162739", linewidth = 0.6)
+  if (g_hi > g_lo) {
+    arr_x <- seq(g_lo, g_hi, length.out = 8L)[2:7] / 1e6
+    p <- p + ggplot2::annotate(
+      "point", x = arr_x, y = rep(y_gene, length(arr_x)),
+      shape = if (identical(strand, "-")) "<" else ">",
+      size = 1.8, colour = "#162739"
+    )
+  }
+  if (nrow(ex_vis) > 0L) {
+    p <- p + ggplot2::geom_rect(
+      data = ex_vis,
+      ggplot2::aes(xmin = pmax(lo, start) / 1e6, xmax = pmin(hi, end) / 1e6),
+      ymin = y_gene - 0.25, ymax = y_gene + 0.25,
+      fill = "#162739", colour = "#162739", linewidth = 0.25, inherit.aes = FALSE
+    )
+  }
+
+  # Link arcs and delta TSS labels
+  fmt_dist <- function(pos) {
+    delta <- (pos - tss) * (if (identical(strand, "-")) -1 else 1) / 1000
+    if (abs(delta) < 0.05) return("0")
+    s <- if (abs(delta) < 2) sprintf("%+.1f", delta) else sprintf("%+.0f", delta)
+    gsub("-", "\u2212", s, fixed = TRUE)
+  }
+
+  if (isTRUE(show_links)) {
+    p <- p +
+      ggplot2::geom_segment(
+        x = lo / 1e6, xend = hi / 1e6, y = y_link_base, yend = y_link_base,
+        colour = "#d3dbe2", linewidth = 0.32
+      )
+    v_seq <- seq(0, 1, length.out = 60L)
+    pk_ord <- pk_df[order(pk_df$selected), , drop = FALSE]
+    arc_list <- vector("list", nrow(pk_ord))
+    for (i in seq_len(nrow(pk_ord))) {
+      mid <- (pk_ord$start[i] + pk_ord$end[i]) / 2
+      if (!(pk_ord$start[i] <= tss && tss <= pk_ord$end[i])) {
+        arc_h <- 0.38 + 1.15 * sqrt(abs(mid - tss) / max(span * 0.65, 1))
+        arc_list[[i]] <- data.frame(
+          arc_id = i,
+          x = (mid + (tss - mid) * v_seq) / 1e6,
+          y = y_link_base + sin(pi * v_seq) * arc_h,
+          selected = pk_ord$selected[i],
+          stringsAsFactors = FALSE
+        )
+      }
+    }
+    arc_list <- arc_list[!vapply(arc_list, is.null, logical(1L))]
+    if (length(arc_list) > 0L) {
+      arc_df <- do.call(rbind, arc_list)
+      if (any(!arc_df$selected)) {
+        p <- p + ggplot2::geom_path(
+          data = arc_df[!arc_df$selected, , drop = FALSE],
+          ggplot2::aes(x = x, y = y, group = arc_id),
+          colour = "#bdc8d3", linewidth = 0.50, inherit.aes = FALSE
+        )
+      }
+      if (any(arc_df$selected)) {
+        p <- p + ggplot2::geom_path(
+          data = arc_df[arc_df$selected, , drop = FALSE],
+          ggplot2::aes(x = x, y = y, group = arc_id),
+          colour = selected_color, linewidth = 0.85, inherit.aes = FALSE
+        )
+      }
+    }
+    p <- p +
+      ggplot2::geom_point(
+        data = pk_ord,
+        ggplot2::aes(x = (start + end) / 2e6, y = y_link_base),
+        colour = ifelse(pk_ord$selected, selected_color, alt_color),
+        size = 1.6, inherit.aes = FALSE
+      ) +
+      ggplot2::annotate("point", x = tss / 1e6, y = y_link_base, shape = 25, fill = "#162739", colour = "#162739", size = 1.8)
+    lbl_rows <- rbind(lbl_rows, data.frame(y = y_link_base + 0.65, text = "Link", face = "plain", stringsAsFactors = FALSE))
+  } else {
+    p <- p + ggplot2::annotate("point", x = tss / 1e6, y = y_gene + 0.42, shape = 25, fill = "#162739", colour = "#162739", size = 1.6)
+  }
+
+  if (isTRUE(show_delta_tss) && nrow(pk_df) > 0L) {
+    pk_lbl <- data.frame(
+      x = (pk_df$start + pk_df$end) / 2e6,
+      selected = pk_df$selected,
+      dist_lbl = vapply((pk_df$start + pk_df$end) / 2, fmt_dist, character(1L)),
+      stringsAsFactors = FALSE
+    )
+    p <- p + ggplot2::geom_text(
+      data = pk_lbl,
+      ggplot2::aes(x = x, y = y_dtss, label = dist_lbl),
+      colour = ifelse(pk_lbl$selected, selected_color, "#354961"),
+      fontface = ifelse(pk_lbl$selected, "bold", "plain"),
+      size = base_size * 0.30, family = base_family, inherit.aes = FALSE
+    )
+    lbl_rows <- rbind(lbl_rows, data.frame(y = y_dtss, text = "\u0394TSS (kb)", face = "plain", stringsAsFactors = FALSE))
+  }
+
+  chrom_clean <- sub("^chr", "Chr", as.character(chrom), ignore.case = TRUE)
+  p +
+    ggplot2::scale_x_continuous(limits = c(lo / 1e6, hi / 1e6), expand = c(0, 0)) +
+    ggplot2::scale_y_continuous(
+      limits = c(0, ylim_top),
+      breaks = lbl_rows$y,
+      labels = lbl_rows$text,
+      expand = c(0, 0)
+    ) +
+    ggplot2::labs(x = paste0(chrom_clean, " (Mb)"), y = NULL) +
+    ggplot2::theme_classic(base_size = base_size, base_family = base_family) +
+    ggplot2::theme(
+      axis.line.y = ggplot2::element_blank(),
+      axis.ticks.y = ggplot2::element_blank(),
+      axis.line.x = ggplot2::element_line(linewidth = 0.4, colour = "#354961"),
+      axis.ticks.x = ggplot2::element_line(linewidth = 0.4, colour = "#354961"),
+      axis.text.y = ggplot2::element_text(size = base_size * 0.92, colour = "#162739"),
+      axis.text.x = ggplot2::element_text(size = base_size * 0.92, colour = "#162739"),
+      plot.margin = ggplot2::margin(2, 4, 2, 2)
+    )
+}
+
+#' Plot peak-centered external signal metaprofiles
+#'
+#' Visualizes binned coverage or enrichment profiles centered on ATAC peak
+#' midpoints comparing multiCSN-selected peaks against unselected motif peaks,
+#' with \eqn{\pm} confidence bands and optional multi-panel faceting.
+#'
+#' @param data Data frame or \code{data.table} containing binned signal values.
+#' @param distance_col Column name for signed bin midpoint distance (bp).
+#' @param value_col Column name for mean coverage or signal percentage.
+#' @param se_col Optional column name for standard errors (draws a ribbon of
+#'   \code{value +/- ci_mult * se}).
+#' @param group_col Column name distinguishing selected versus background peak
+#'   sets.
+#' @param facet_col Optional column name for faceting across regulators or
+#'   peak sets.
+#' @param group_colors Optional named vector of colors for \code{group_col}.
+#' @param distance_scale Scaling divisor applied to \code{distance_col}
+#'   (default \code{1000} for kb).
+#' @param x_breaks Numeric x-axis tick positions in scaled units.
+#' @param x_label,y_label Axis titles.
+#' @param ci_mult Confidence interval multiplier (default \code{1.96}).
+#' @param nrow Number of facet rows.
+#' @param scales Facet scales passed to \code{ggplot2::facet_wrap()}.
+#' @param label_parsed Logical; parse facet titles as plotmath expressions.
+#' @param base_size Base text size in points.
+#' @param base_family Font family.
+#'
+#' @return A \code{ggplot2} object.
+#' @export
+plot_peak_metaprofile <- function(
+  data,
+  distance_col = "bin_mid",
+  value_col = "pct",
+  se_col = "se",
+  group_col = "group",
+  facet_col = NULL,
+  group_colors = c("multiCSN selected" = "#2C4D75", "Unselected motif" = "#94A3B8"),
+  distance_scale = 1000,
+  x_breaks = c(-2, 0, 2),
+  x_label = "Distance from ATAC peak center (kb)",
+  y_label = "ChIP coverage (%)",
+  ci_mult = 1.96,
+  nrow = 1L,
+  scales = "free_y",
+  label_parsed = FALSE,
+  base_size = 6.8,
+  base_family = "sans"
+) {
+  df <- as.data.frame(data)
+  if (!all(c(distance_col, value_col, group_col) %in% names(df))) {
+    stop("`data` must contain `distance_col`, `value_col`, and `group_col`.", call. = FALSE)
+  }
+  df$.x <- as.numeric(df[[distance_col]]) / distance_scale
+  df$.y <- as.numeric(df[[value_col]])
+  df$.grp <- df[[group_col]]
+  has_se <- !is.null(se_col) && se_col %in% names(df)
+  if (has_se) {
+    se_v <- as.numeric(df[[se_col]])
+    df$.ymin <- pmax(0, df$.y - ci_mult * se_v)
+    df$.ymax <- df$.y + ci_mult * se_v
+  }
+
+  p <- ggplot2::ggplot(df, ggplot2::aes(x = .x, y = .y, colour = .grp, fill = .grp)) +
+    ggplot2::geom_vline(xintercept = 0, linetype = "dashed", colour = "#B0BCC6", linewidth = 0.35)
+  if (has_se) {
+    p <- p + ggplot2::geom_ribbon(ggplot2::aes(ymin = .ymin, ymax = .ymax), alpha = 0.20, colour = NA)
+  }
+  p <- p + ggplot2::geom_line(linewidth = 0.72)
+
+  if (!is.null(facet_col) && facet_col %in% names(df)) {
+    labeller_fn <- if (isTRUE(label_parsed)) ggplot2::label_parsed else "label_value"
+    p <- p + ggplot2::facet_wrap(
+      stats::as.formula(paste("~", facet_col)),
+      nrow = nrow,
+      scales = scales,
+      labeller = labeller_fn
+    )
+  }
+
+  x_labels <- vapply(x_breaks, function(b) {
+    if (b < 0) paste0("\u2212", abs(b)) else if (b > 0) paste0("+", b) else "0"
+  }, character(1L))
+
+  p <- p +
+    ggplot2::scale_x_continuous(breaks = x_breaks, labels = x_labels) +
+    ggplot2::scale_y_continuous(limits = c(0, NA), expand = ggplot2::expansion(mult = c(0, 0.04))) +
+    ggplot2::labs(x = x_label, y = y_label, colour = NULL, fill = NULL)
+
+  if (!is.null(group_colors)) {
+    p <- p +
+      ggplot2::scale_colour_manual(values = group_colors, name = NULL) +
+      ggplot2::scale_fill_manual(values = group_colors, name = NULL)
+  }
+
+  p +
+    ggplot2::theme_classic(base_size = base_size, base_family = base_family) +
+    ggplot2::theme(
+      strip.background = ggplot2::element_blank(),
+      strip.text = ggplot2::element_text(size = base_size * 0.96, colour = "#162739", margin = ggplot2::margin(b = 1.8)),
+      axis.line = ggplot2::element_line(linewidth = 0.4, colour = "#354961"),
+      axis.ticks = ggplot2::element_line(linewidth = 0.4, colour = "#354961"),
+      panel.grid.major = ggplot2::element_line(colour = "#E4EAF0", linewidth = 0.3),
+      legend.position = "bottom",
+      legend.direction = "horizontal",
+      legend.text = ggplot2::element_text(size = base_size * 0.87),
+      legend.key.width = grid::unit(4.2, "mm"),
+      legend.key.height = grid::unit(1.8, "mm"),
+      legend.margin = ggplot2::margin(-4, 0, -1, 0),
+      panel.spacing = grid::unit(3.2, "mm"),
+      plot.margin = ggplot2::margin(1, 3, 0, 2)
+    )
+}

@@ -26,3 +26,18 @@ test_that("network ranking excludes zero and missing weights before node filteri
   expect_setequal(ranked$gene, c("g10", "g1"))
   expect_identical(ranked$gene[ranked$is_regulator], "g10")
 })
+
+test_that("anchored windows retain their own nodes and labels", {
+  skip_if_not_installed("ggnetwork")
+  edges <- expand.grid(target = c("g1", "g2"), celltype = c("early", "late"),
+    stringsAsFactors = FALSE)
+  edges$regulator <- "TF"
+  edges$weight <- c(1, -2, 2, -1)
+  plot <- suppressWarnings(plot_dynamic_networks(edges[c("regulator", "target", "weight", "celltype")],
+    layout = "anchor", align_nodes = TRUE, plot_type = "ggplot"))
+  for (i in 2:4) {
+    data <- plot$layers[[i]]$layer_data(plot$data)
+    expect_setequal(as.character(data$celltype), c("early", "late"))
+    expect_equal(sum(data$celltype == "early"), sum(data$celltype == "late"))
+  }
+})

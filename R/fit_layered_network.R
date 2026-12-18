@@ -141,12 +141,16 @@ layered_prepare_checkpoint <- function(root, inputs, settings) {
     layered_package_identity(system.file(package = pkg))
   })
   identity <- layered_sha256(list(
-    packages = package_info, settings = fitting_settings,
-    cells = inputs$cells, features = inputs$features,
-    regulators = inputs$regulators, tf_region_names = inputs$tf_region_names,
+    packages = package_info,
+    settings = fitting_settings,
+    cells = inputs$cells,
+    features = inputs$features,
+    regulators = inputs$regulators,
+    tf_region_names = inputs$tf_region_names,
     gene_by_cell = inputs$gene_by_cell,
     all_peak_by_cell = inputs$all_peak_by_cell,
-    peaks2gene = inputs$peaks2gene, peak_tf_gate = inputs$peak_tf_gate
+    peaks2gene = inputs$peaks2gene,
+    peak_tf_gate = inputs$peak_tf_gate
   ))
   if (file.exists(manifest)) {
     previous <- tryCatch(readRDS(manifest), error = function(e) NULL)
@@ -171,22 +175,27 @@ layered_candidate_functions <- function(gene_by_cell, peaks2gene, peak_tf_gate,
   if (is.null(gate_rows)) gate_rows <- row_compressed_matrix(peak_tf_gate)
   gate_values <- as.numeric(gate_rows@x)
   if (identical(endpoint, "tf_region")) {
-    return(function(response_index) {
+    fn <- function(response_index) {
       positive_sparse_row(gate_rows@p, gate_rows@j, gate_values, response_index)
-    })
+    }
+    attr(fn, "batch_candidates") <- function(indices) {
+      batch_positive_sparse_rows(gate_rows@p, gate_rows@j, gate_values, as.integer(indices))
+    }
+    return(fn)
   }
   peaks2gene_rows <- row_compressed_matrix(peaks2gene)
   domain_values <- as.numeric(peaks2gene_rows@x)
   gate_row_of_region <- match(colnames(peaks2gene), rownames(peak_tf_gate))
   gene_positions <- match(features, rownames(peaks2gene))
   self_of <- match(features, regulators)
-  target_detected <- Matrix::rowSums(gene_by_cell[features, , drop = FALSE] != 0)
+  target_detected <- as.numeric(Matrix::rowSums(gene_by_cell[features, , drop = FALSE] != 0))
   tf_detected <- if (min_detected > 0L) {
-    Matrix::rowSums(gene_by_cell[regulators, , drop = FALSE] != 0)
+    as.numeric(Matrix::rowSums(gene_by_cell[regulators, , drop = FALSE] != 0))
   } else {
-    NULL
+    numeric()
   }
-  function(target_index) {
+  n_reg <- length(regulators)
+  fn <- function(target_index) {
     if (min_detected > 0L && target_detected[[target_index]] < min_detected) {
       return(integer())
     }
@@ -196,7 +205,7 @@ layered_candidate_functions <- function(gene_by_cell, peaks2gene, peak_tf_gate,
       candidates <- sparse_candidate_union(
         peaks2gene_rows@p, peaks2gene_rows@j, domain_values,
         gate_rows@p, gate_rows@j, gate_values, gate_row_of_region,
-        gene_row, length(regulators)
+        gene_row, n_reg
       )
     }
     self <- self_of[[target_index]]
@@ -208,6 +217,26 @@ layered_candidate_functions <- function(gene_by_cell, peaks2gene, peak_tf_gate,
     }
     as.integer(candidates)
   }
+  attr(fn, "batch_candidates") <- function(indices) {
+    batch_sparse_candidate_unions(
+      peaks2gene_rows@p, peaks2gene_rows@j, domain_values,
+      gate_rows@p, gate_rows@j, gate_values,
+      as.integer(gate_row_of_region), as.integer(gene_positions), as.integer(self_of),
+      target_detected, tf_detected, as.integer(min_detected),
+      as.integer(indices), as.integer(n_reg)
+    )
+  }
+  fn
+}
+
+candidate_crossprod_compatible <- function() {
+  delta <- 2^-27
+  design <- matrix(rep(c(-1, 1 + delta), 7L), nrow = 2L)
+  response <- Matrix::sparseMatrix(
+    i = c(1L, 2L, 1L, 2L), j = c(1L, 1L, 2L, 2L),
+    x = rep(c(1, 1 - delta), 2L), dims = c(2L, 2L)
+  )
+  all(as.matrix(Matrix::crossprod(design, response)) == 0)
 }
 
 fit_layered_shared_design <- function(design, response, response_names,
@@ -238,6 +267,11 @@ fit_layered_shared_design <- function(design, response, response_names,
   chunk_size <- as.integer(settings$response_chunk)
   chunk_starts <- seq.int(1L, length(response_names), by = chunk_size)
   part_root <- gsub("-", "_", tolower(endpoint))
+  use_candidate_crossprod <- (identical(endpoint, "TF-region") || identical(endpoint, "TF-gene")) &&
+    is.matrix(design) && is.double(design) && methods::is(response, "dgCMatrix") &&
+    nrow(response) == n_obs && all(is.finite(design)) && candidate_crossprod_compatible()
+  design_t <- if (use_candidate_crossprod) t(design) else NULL
+  batch_cand_fn <- attr(candidate_function, "batch_candidates", exact = TRUE)
   chunk_results <- layered_lapply(seq_along(chunk_starts), function(chunk_index) {
     first <- chunk_starts[[chunk_index]]
     last <- min(length(response_names), first + chunk_size - 1L)
@@ -249,34 +283,37 @@ fit_layered_shared_design <- function(design, response, response_names,
     if (!is.null(cache_path) && file.exists(cache_path)) {
       return(readRDS(cache_path))
     }
-    response_block <- if (methods::is(response, "dgCMatrix")) {
-      column_compressed_block(response, indices)
-    } else {
-      response[, indices, drop = FALSE]
-    }
-    raw_xty <- as.matrix(Matrix::crossprod(design, response_block))
-    xty <- raw_xty
     variable <- response_stats$variable[indices]
-    if (any(variable)) {
-      xty[, variable] <- sweep(
-        raw_xty[, variable, drop = FALSE], 2L,
-        response_stats$scales[indices][variable], "/"
+    scales <- response_stats$scales[indices]
+    candidates <- if (!is.null(batch_cand_fn)) batch_cand_fn(indices) else lapply(indices, candidate_function)
+    if (use_candidate_crossprod) {
+      xty <- sparse_candidate_crossprod(
+        design, response@p, response@i, response@x, indices, candidates, scales, variable, design_t
       )
+    } else {
+      response_block <- if (methods::is(response, "dgCMatrix")) {
+        column_compressed_block(response, indices)
+      } else {
+        response[, indices, drop = FALSE]
+      }
+      xty <- as.matrix(Matrix::crossprod(design, response_block))
+      if (any(variable)) {
+        xty[, variable] <- sweep(xty[, variable, drop = FALSE], 2L, scales[variable], "/")
+      }
+      if (any(!variable)) xty[, !variable] <- 0
     }
-    if (any(!variable)) xty[, !variable] <- 0
-    candidates <- lapply(indices, candidate_function)
     if (isTRUE(settings$exclude_response_alias)) {
-      candidates <- lapply(seq_along(candidates), function(j) {
-        cand <- candidates[[j]]
-        cand[!(is.finite(abs(as.numeric(xty[cand, j])) / (n_obs - 1)) & abs(as.numeric(xty[cand, j])) / (n_obs - 1) >= 1 - 1e-10)]
-      })
+      candidates <- filter_affine_aliases_cpp(xty, candidates, as.integer(n_obs), 1e-10)
     }
+    ebic_val <- if (is.null(settings$ebic_gamma)) 0 else as.numeric(settings$ebic_gamma)
     fit <- inferCSN::fit_greedy_l0_batch(
       gram = gram, xty = xty,
       response_ss = ifelse(variable, n_obs - 1, 0),
       candidates = candidates, n_obs = n_obs,
       max_support_size = settings$max_support_size,
-      min_improvement = settings$min_improvement
+      min_improvement = settings$min_improvement,
+      cores = 1L,
+      ebic_gamma = ebic_val
     )
     edge_table <- if (length(fit$predictor_index)) {
       data.frame(
@@ -327,6 +364,10 @@ fit_layered_shared_design <- function(design, response, response_names,
 fit_layered_region_gene <- function(peak_by_cell, gene_by_cell, features, peaks2gene,
                                     settings, checkpoint_root = NULL) {
   n_obs <- ncol(gene_by_cell)
+  n_features <- length(features)
+  if (n_features == 0L) {
+    return(list(edges = empty_region_gene_edges(), accounting = empty_region_gene_accounting()))
+  }
   peak_rows <- row_compressed_matrix(peak_by_cell)
   domain_rows <- row_compressed_matrix(peaks2gene)
   gene_rows <- row_compressed_matrix(gene_by_cell)
@@ -335,110 +376,229 @@ fit_layered_region_gene <- function(peak_by_cell, gene_by_cell, features, peaks2
     0, as.numeric(Matrix::rowSums(peak_by_cell^2)) - n_obs * peak_means^2
   )
   peak_scales <- sqrt(peak_centered_ss / (n_obs - 1L))
-  domain_to_peak_row <- match(colnames(peaks2gene), rownames(peak_by_cell))
+  peak_variable <- is.finite(peak_scales) & peak_scales > 0
+  peak_names <- rownames(peak_by_cell)
+  domain_to_peak_row <- match(colnames(peaks2gene), peak_names)
   genes_to_domain_row <- match(features, rownames(peaks2gene))
   genes_to_gene_row <- match(features, rownames(gene_by_cell))
-  empty_edges <- empty_region_gene_edges()
-  fit_one <- function(target_index) {
-    target <- features[[target_index]]
+  ebic_val <- if (is.null(settings$ebic_gamma)) 0 else as.numeric(settings$ebic_gamma)
+  max_batch_peaks <- if (is.null(settings$region_gene_max_peaks)) 256L else as.integer(settings$region_gene_max_peaks)
+
+  use_cpp_csr <- methods::is(peak_rows, "dgRMatrix") && methods::is(gene_rows, "dgRMatrix")
+  if (methods::is(domain_rows, "dgRMatrix")) {
+    cand_info <- batch_region_gene_candidates(
+      domain_rows@p, domain_rows@j, domain_rows@x,
+      as.integer(domain_to_peak_row), as.integer(genes_to_domain_row), peak_variable
+    )
+    all_cands <- cand_info$cands
+    all_status <- cand_info$status
+    all_ncand <- cand_info$ncand
+    first_peak <- cand_info$first_peak
+    last_peak <- cand_info$last_peak
+  } else {
+    all_cands <- vector("list", n_features)
+    all_status <- rep("no_domain_peak", n_features)
+    all_ncand <- integer(n_features)
+    first_peak <- rep.int(NA_integer_, n_features)
+    last_peak <- rep.int(NA_integer_, n_features)
+    for (t_idx in seq_len(n_features)) {
+      domain_row <- genes_to_domain_row[[t_idx]]
+      if (is.na(domain_row)) next
+      rows <- domain_to_peak_row[row_compressed_nonzero(domain_rows, domain_row)]
+      rows <- rows[!is.na(rows)]
+      if (!length(rows)) next
+      var_rows <- rows[peak_variable[rows]]
+      if (!length(var_rows)) {
+        all_status[[t_idx]] <- "no_variable_domain_peak"
+        next
+      }
+      var_rows <- sort(unique(var_rows))
+      all_cands[[t_idx]] <- var_rows
+      all_ncand[[t_idx]] <- length(var_rows)
+      first_peak[[t_idx]] <- var_rows[[1L]]
+      last_peak[[t_idx]] <- var_rows[[length(var_rows)]]
+    }
+  }
+
+  feature_order <- order(is.na(first_peak), first_peak, last_peak, seq_len(n_features))
+  target_chunk <- if (is.null(settings$target_chunk)) 256L else as.integer(settings$target_chunk)
+  target_chunk <- max(1L, min(n_features, target_chunk))
+  task_starts <- seq.int(1L, n_features, by = target_chunk)
+
+  fit_batch <- function(ord_positions) {
+    indices <- feature_order[ord_positions]
+    m <- length(indices)
+    batch_started <- proc.time()[["elapsed"]]
+    cand_list <- all_cands[indices]
+    status_vec <- all_status[indices]
+    n_cand_vec <- all_ncand[indices]
+    n_sel_vec <- integer(m)
+
+    non_empty <- which(n_cand_vec > 0L)
+    if (!length(non_empty)) {
+      elapsed <- (proc.time()[["elapsed"]] - batch_started) / m
+      return(list(
+        edges = empty_region_gene_edges(),
+        accounting = list2DF(list(
+          endpoint = rep.int("region-gene", m),
+          target = features[indices],
+          n_candidates = n_cand_vec,
+          n_selected = n_sel_vec,
+          status = status_vec,
+          seconds = rep(elapsed, m)
+        ))
+      ))
+    }
+
+    sub_batches <- list()
+    cur_pos <- integer()
+    cur_peaks <- integer()
+    cur_max_peak <- -1L
+    for (pos in non_empty) {
+      p_rows <- cand_list[[pos]]
+      if (length(cur_pos) > 0L) {
+        overlaps <- p_rows[[1L]] <= cur_max_peak
+        if (overlaps) {
+          merged_peaks <- sort(unique(c(cur_peaks, p_rows)))
+          if (length(merged_peaks) <= max_batch_peaks) {
+            cur_pos <- c(cur_pos, pos)
+            cur_peaks <- merged_peaks
+            cur_max_peak <- max(cur_max_peak, p_rows[[length(p_rows)]])
+            next
+          }
+        }
+        sub_batches[[length(sub_batches) + 1L]] <- list(pos = cur_pos, peaks = cur_peaks)
+      }
+      cur_pos <- pos
+      cur_peaks <- p_rows
+      cur_max_peak <- p_rows[[length(p_rows)]]
+    }
+    if (length(cur_pos) > 0L) {
+      sub_batches[[length(sub_batches) + 1L]] <- list(pos = cur_pos, peaks = cur_peaks)
+    }
+
+    edge_parts <- vector("list", length(sub_batches))
+    for (b_idx in seq_along(sub_batches)) {
+      sb <- sub_batches[[b_idx]]
+      sb_pos <- sb$pos
+      u_peaks <- sb$peaks
+      y_rows <- genes_to_gene_row[indices[sb_pos]]
+      if (use_cpp_csr) {
+        y_st <- csr_row_stats(gene_rows@p, gene_rows@x, as.integer(y_rows), as.integer(n_obs))
+        y_means <- y_st$means
+        y_scales <- y_st$scales
+        y_valid <- y_st$valid
+      } else {
+        y_block <- row_compressed_block(gene_rows, y_rows)
+        y_means <- as.numeric(Matrix::colSums(y_block)) / n_obs
+        y_ss_c <- pmax(0, as.numeric(Matrix::colSums(y_block^2)) - n_obs * y_means^2)
+        y_scales <- sqrt(y_ss_c / (n_obs - 1L))
+        y_valid <- is.finite(y_scales) & y_scales > 0
+      }
+      if (any(!y_valid)) {
+        status_vec[sb_pos[!y_valid]] <- "constant_response"
+      }
+      valid_local <- which(y_valid)
+      if (!length(valid_local)) next
+
+      valid_pos <- sb_pos[valid_local]
+      if (length(valid_local) < length(sb_pos)) {
+        u_peaks <- sort(unique(unlist(cand_list[valid_pos], use.names = FALSE)))
+      }
+      u_means <- peak_means[u_peaks]
+      u_scales <- peak_scales[u_peaks]
+      if (use_cpp_csr) {
+        gx <- sparse_region_gene_gram_xty(
+          peak_rows@p, peak_rows@j, peak_rows@x,
+          gene_rows@p, gene_rows@j, gene_rows@x,
+          as.integer(u_peaks), as.integer(y_rows[valid_local]),
+          u_means, u_scales, y_means[valid_local], y_scales[valid_local],
+          as.integer(n_obs)
+        )
+        gram <- gx$gram
+        xty <- gx$xty
+      } else {
+        peak_block <- row_compressed_block(peak_rows, u_peaks)
+        raw_gram <- as.matrix(Matrix::crossprod(peak_block))
+        gram <- (raw_gram - n_obs * tcrossprod(u_means)) / tcrossprod(u_scales)
+        gram <- (gram + t(gram)) / 2
+        diag(gram) <- n_obs - 1
+        y_sub <- y_block[, valid_local, drop = FALSE]
+        raw_xty <- as.matrix(Matrix::crossprod(peak_block, y_sub))
+        xty <- (raw_xty - n_obs * tcrossprod(u_means, y_means[valid_local])) /
+          tcrossprod(u_scales, y_scales[valid_local])
+      }
+      mapped_cands <- lapply(valid_pos, function(p_i) match(cand_list[[p_i]], u_peaks))
+
+      fit <- inferCSN::fit_greedy_l0_batch(
+        gram = gram, xty = xty,
+        response_ss = rep(n_obs - 1, length(valid_pos)),
+        candidates = mapped_cands, n_obs = n_obs,
+        max_support_size = settings$max_support_size,
+        min_improvement = settings$min_improvement,
+        cores = 1L,
+        ebic_gamma = ebic_val
+      )
+      status_vec[valid_pos] <- as.character(fit$status)
+      n_sel_vec[valid_pos] <- as.integer(fit$support_size)
+      if (length(fit$predictor_index)) {
+        edge_parts[[b_idx]] <- list2DF(list(
+          region = peak_names[u_peaks[fit$predictor_index]],
+          target = features[indices[valid_pos[fit$target_index]]],
+          standardized_beta = as.numeric(fit$standardized_beta),
+          deletion_delta_bic = as.numeric(fit$deletion_delta_bic)
+        ))
+      }
+    }
+
+    elapsed <- (proc.time()[["elapsed"]] - batch_started) / m
+    list(
+      edges = layered_rbind(edge_parts, empty_region_gene_edges),
+      accounting = list2DF(list(
+        endpoint = rep.int("region-gene", m),
+        target = features[indices],
+        n_candidates = n_cand_vec,
+        n_selected = n_sel_vec,
+        status = status_vec,
+        seconds = rep(elapsed, m)
+      ))
+    )
+  }
+
+  chunk_results <- layered_lapply(seq_along(task_starts), function(task_index) {
+    first <- task_starts[[task_index]]
+    last <- min(n_features, first + target_chunk - 1L)
     cache_path <- layered_checkpoint(
-      checkpoint_root, "region_gene_parts", sprintf("target_%06d.rds", target_index)
+      checkpoint_root, "region_gene_parts", sprintf("chunk_%06d_%06d.rds", first, last)
     )
     if (!is.null(cache_path) && file.exists(cache_path)) {
       return(readRDS(cache_path))
     }
-    target_started <- proc.time()[["elapsed"]]
-    domain_row <- genes_to_domain_row[[target_index]]
-    candidate_rows <- if (is.na(domain_row)) {
-      integer()
-    } else {
-      rows <- domain_to_peak_row[row_compressed_nonzero(domain_rows, domain_row)]
-      rows[!is.na(rows)]
-    }
-    candidates <- rownames(peak_by_cell)[candidate_rows]
-    status <- "no_domain_peak"
-    selected <- 0L
-    part <- empty_edges
-    if (length(candidates)) {
-      candidate_block <- row_compressed_block(peak_rows, candidate_rows)
-      means <- peak_means[candidate_rows]
-      scales <- peak_scales[candidate_rows]
-      variable <- is.finite(scales) & scales > 0
-      candidates <- candidates[variable]
-      candidate_rows <- candidate_rows[variable]
-      if (length(candidates)) {
-        candidate_block <- candidate_block[, variable, drop = FALSE]
-        means <- means[variable]
-        scales <- scales[variable]
-        raw_gram <- as.matrix(Matrix::crossprod(candidate_block))
-        gram <- (raw_gram - n_obs * tcrossprod(means)) / tcrossprod(scales)
-        gram <- (gram + t(gram)) / 2
-        diag(gram) <- n_obs - 1
-        y <- row_compressed_dense(gene_rows, genes_to_gene_row[[target_index]], n_obs)
-        y_mean <- mean(y)
-        y_scale <- sqrt(sum((y - y_mean)^2) / (n_obs - 1L))
-        if (is.finite(y_scale) && y_scale > 0) {
-          raw_xty <- as.numeric(Matrix::crossprod(candidate_block, y))
-          xty <- matrix(
-            (raw_xty - n_obs * means * y_mean) / (scales * y_scale),
-            ncol = 1L
-          )
-          fit <- inferCSN::fit_greedy_l0_batch(
-            gram = gram, xty = xty, response_ss = n_obs - 1,
-            candidates = list(seq_along(candidates)), n_obs = n_obs,
-            max_support_size = settings$max_support_size,
-            min_improvement = settings$min_improvement
-          )
-          status <- as.character(fit$status[[1]])
-          selected <- length(fit$predictor_index)
-          if (selected) {
-            part <- list2DF(list(
-              region = candidates[fit$predictor_index], target = rep.int(target, selected),
-              standardized_beta = as.numeric(fit$standardized_beta),
-              deletion_delta_bic = as.numeric(fit$deletion_delta_bic)
-            ))
-          }
-        } else {
-          status <- "constant_response"
-        }
-      } else {
-        status <- "no_variable_domain_peak"
-      }
-    }
-    result <- list(
-      edges = part,
-      accounting = list2DF(list(
-        endpoint = "region-gene", target = target, n_candidates = length(candidates),
-        n_selected = selected, status = status,
-        seconds = proc.time()[["elapsed"]] - target_started
-      ))
-    )
+    res <- fit_batch(first:last)
     if (!is.null(cache_path)) {
       dir.create(dirname(cache_path), recursive = TRUE, showWarnings = FALSE)
-      saveRDS(result, cache_path)
+      saveRDS(res, cache_path)
     }
-    result
-  }
-  target_chunk <- if (is.null(settings$target_chunk)) 256L else as.integer(settings$target_chunk)
-  target_chunk <- max(1L, min(length(features), target_chunk))
-  task_starts <- seq.int(1L, length(features), by = target_chunk)
-  chunked <- layered_lapply(seq_along(task_starts), function(task_index) {
-    first <- task_starts[[task_index]]
-    last <- min(length(features), first + target_chunk - 1L)
-    lapply(first:last, fit_one)
+    res
   }, cores = settings$cores)
-  results <- unlist(chunked, recursive = FALSE)
-  failures <- vapply(
-    results, function(x) is.null(x) || is.null(x$accounting), logical(1)
-  )
+
+  failures <- vapply(chunk_results, function(x) is.null(x) || is.null(x$accounting), logical(1))
   if (any(failures)) {
-    stop("Layered region-gene fit failed for ", sum(failures), " target(s).", call. = FALSE)
+    stop("Layered region-gene fit failed for ", sum(failures), " chunk(s).", call. = FALSE)
   }
+  edges_out <- layered_rbind(lapply(chunk_results, `[[`, "edges"), empty_region_gene_edges)
+  if (nrow(edges_out) > 1L) {
+    edges_out <- edges_out[order(match(edges_out$target, features)), , drop = FALSE]
+    rownames(edges_out) <- NULL
+  }
+  acc_out <- layered_rbind(
+    lapply(chunk_results, `[[`, "accounting"), empty_region_gene_accounting
+  )
+  acc_out <- acc_out[match(features, acc_out$target), , drop = FALSE]
+  rownames(acc_out) <- NULL
   list(
-    edges = layered_rbind(lapply(results, `[[`, "edges"), empty_region_gene_edges),
-    accounting = layered_rbind(
-      lapply(results, `[[`, "accounting"), empty_region_gene_accounting
-    )
+    edges = edges_out,
+    accounting = acc_out
   )
 }
 
@@ -588,13 +748,16 @@ fit_layered_core <- function(inputs, settings) {
     peak_tf_gate = peak_tf_gate, features = features, regulators = regulators,
     min_detected = settings$min_detected, endpoint = "tf_region", gate_rows = gate_rows
   )
+  t_tfg0 <- proc.time()[["elapsed"]]
   thisutils::log_message("Fitting the TF-gene layer", verbose = settings$verbose)
   tf_gene <- fit_layered_shared_design(
     tf_design, Matrix::t(gene_by_cell[features, , drop = FALSE]), features,
     tf_gene_candidate, "TF-gene", settings, settings$checkpoint_dir,
     gram = tf_gram
   )
+  t_tfg <- proc.time()[["elapsed"]] - t_tfg0
   names(tf_gene$edges)[names(tf_gene$edges) == "feature"] <- "regulator"
+  t_tfr0 <- proc.time()[["elapsed"]]
   thisutils::log_message("Fitting the TF-region layer", verbose = settings$verbose)
   tf_region <- fit_layered_shared_design(
     tf_design,
@@ -603,28 +766,33 @@ fit_layered_core <- function(inputs, settings) {
     settings$checkpoint_dir,
     gram = tf_gram
   )
+  t_tfr <- proc.time()[["elapsed"]] - t_tfr0
   names(tf_region$edges)[names(tf_region$edges) == "feature"] <- "regulator"
   names(tf_region$edges)[names(tf_region$edges) == "target"] <- "region"
   names(tf_region$accounting)[names(tf_region$accounting) == "target"] <- "region"
+  t_rg0 <- proc.time()[["elapsed"]]
   thisutils::log_message("Fitting the region-gene layer", verbose = settings$verbose)
   region_gene <- fit_layered_region_gene(
     inputs$peak_by_cell, gene_by_cell, features, inputs$peaks2gene, settings,
     settings$checkpoint_dir
   )
-  tf_gene$edges$weight <- inferCSN::deletion_rank_weight(
+  t_rg <- proc.time()[["elapsed"]] - t_rg0
+  tf_gene$edges$weight <- network_ordinal_weight(
     sign(tf_gene$edges$standardized_beta), tf_gene$edges$deletion_delta_bic
   )
-  tf_region$edges$weight <- inferCSN::deletion_rank_weight(
+  tf_region$edges$weight <- network_ordinal_weight(
     sign(tf_region$edges$standardized_beta), tf_region$edges$deletion_delta_bic
   )
-  region_gene$edges$weight <- inferCSN::deletion_rank_weight(
+  region_gene$edges$weight <- network_ordinal_weight(
     sign(region_gene$edges$standardized_beta), region_gene$edges$deletion_delta_bic
   )
+  t_ch0 <- proc.time()[["elapsed"]]
   thisutils::log_message("Assembling factorized chains", verbose = settings$verbose)
   chains <- factorized_chain_support(
     tf_region$edges, region_gene$edges, tf_gene$edges
   )
   mediated <- strongest_mediated_projection(chains)
+  t_ch <- proc.time()[["elapsed"]] - t_ch0
   list(
     tf_gene = tf_gene$edges, tf_region = tf_region$edges,
     region_gene = region_gene$edges, triplets = chains, mediated_tf_gene = mediated,
@@ -632,6 +800,7 @@ fit_layered_core <- function(inputs, settings) {
       tf_gene = tf_gene$accounting, tf_region = tf_region$accounting,
       region_gene = region_gene$accounting
     ),
+    timings = c(tf_gene = t_tfg, tf_region = t_tfr, region_gene = t_rg, chains = t_ch),
     summary = data.frame(
       endpoint = c("TF-gene", "TF-region", "region-gene", "factorized-chain", "mediated-TF-gene"),
       selected = c(
@@ -677,7 +846,7 @@ layered_store <- function(object, fit, network_name, cell_group, settings) {
     network <- entry(
       value$edges, value$accounting, value$regulators, value$targets, layer_name
     )
-    object <- multicsn_set_network_entry(
+    object <- csn_set_network_entry(
       object,
       network = layer_name, celltype = cell_group, value = network
     )
@@ -788,8 +957,12 @@ fit_layered_network <- function(object,
                                 verbose = TRUE,
                                 preset = NULL,
                                 output_dir = NULL,
-                                format = c("tsv", "csv", "tsv.gz", "csv.gz")) {
+                                format = c("tsv", "csv", "tsv.gz", "csv.gz"),
+                                ebic_gamma = 0) {
   format <- match.arg(format)
+  if (!is.numeric(ebic_gamma) || length(ebic_gamma) != 1L || !is.finite(ebic_gamma) || ebic_gamma < 0) {
+    stop("`ebic_gamma` must be a finite non-negative number.", call. = FALSE)
+  }
   if (!is.null(preset)) {
     supplied <- names(match.call())[-1L]
     defaults <- layered_preset(preset)
@@ -826,6 +999,7 @@ fit_layered_network <- function(object,
     renormalize = isTRUE(renormalize), response_chunk = response_chunk,
     target_chunk = target_chunk,
     max_support_size = max_support_size, min_improvement = min_improvement,
+    ebic_gamma = as.numeric(ebic_gamma),
     sort_regulators = isTRUE(sort_regulators), cores = cores,
     checkpoint_dir = checkpoint_dir, verbose = isTRUE(verbose)
   )

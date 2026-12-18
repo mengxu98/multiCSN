@@ -1271,7 +1271,7 @@ build_state_density_plot <- function(
   group_order <- density_result$group_order
   plot_data$cluster <- factor(plot_data$cluster, levels = group_order)
   if (is.null(palette)) {
-    palette <- multicsn_palette_colors(group_order, palette = palette_name)
+    palette <- csn_palette_colors(group_order, palette = palette_name)
   } else if (is.null(names(palette))) {
     palette <- stats::setNames(
       rep(palette, length.out = length(group_order)),
@@ -3861,7 +3861,7 @@ plot_features <- function(
 #'   \code{"upset"} are supported for similarity plots.
 #' @param weight.by Weight column used when exporting networks.
 #' @param palette Palette name passed to
-#'   \code{thisplot::palette_colors()} via \code{multicsn_palette_colors()}.
+#'   \code{thisplot::palette_colors()} via \code{csn_palette_colors()}.
 #' @param palcolor Optional named color vector overriding state/group colors.
 #'
 #' @return A grid grob for heatmaps, or a drawable plot object for set-overlap views.
@@ -3901,7 +3901,7 @@ plot_rewiring <- function(
       state_colors <- palcolor[state_ids]
     }
     if (length(state_colors) == 0 || any(is.na(state_colors))) {
-      state_colors <- multicsn_palette_colors(
+      state_colors <- csn_palette_colors(
         state_ids,
         palette = palette
       )
@@ -3918,7 +3918,7 @@ plot_rewiring <- function(
         stringsAsFactors = FALSE
       )
       rownames(set_df) <- all_features
-      p <- thisplot::StatPlot(
+      p <- thisplot::plot_stat(
         meta.data = set_df,
         stat.by = state_ids,
         plot_type = plot_type,

@@ -1,5 +1,5 @@
 csn_celltypes <- function(object) {
-  multicsn_get_celltypes(object)
+  csn_get_celltypes(object)
 }
 
 csn_get_assay <- function(object, assay = NULL) {

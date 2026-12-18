@@ -78,7 +78,7 @@
 #'   verbose = FALSE
 #' )
 #'
-#' genome <- getExportedValue("BSgenome.Hsapiens.UCSC.hg38", "BSgenome.Hsapiens.UCSC.hg38")
+#' genome <- BSgenome.Hsapiens.UCSC.hg38::BSgenome.Hsapiens.UCSC.hg38
 #' object <- find_motifs(
 #'   object,
 #'   pfm = motifs,

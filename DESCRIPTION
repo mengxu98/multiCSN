@@ -1,18 +1,19 @@
 Type: Package
 Package: multiCSN
-Title: Inferring Cell-Specific Gene Regulatory Network
+Title: Inferring Multilayer Cell-State-Specific Gene Regulatory Networks
 Version: 0.1.0
 Date: 2026-10-28
 Authors@R: 
     person("Meng", "Xu", email = "mengxu98@qq.com", role = c("aut", "cre"), comment = c(ORCID = "0000-0002-8300-1054"))
 Maintainer: Meng Xu <mengxu98@qq.com>
-Description: Inferring cell-specific gene regulatory networks from single-cell multiome data.
+Description: Infers multilayer cell-state-specific gene regulatory networks and within-state regulatory dynamics from single-cell RNA and paired multiome data.
 License: MIT + file LICENSE
 URL: https://mengxu98.github.io/multiCSN/
 BugReports: https://github.com/mengxu98/multiCSN/issues
 Depends:
     R (>= 4.1.0)
 Imports:
+    cli,
     data.table,
     digest,
     dplyr,
@@ -21,26 +22,31 @@ Imports:
     ggplot2,
     grDevices,
     grid,
-    inferCSN (>= 1.2.6),
+    inferCSN (>= 1.2.5),
     IRanges,
     Matrix,
     methods,
+    parallel,
     Rcpp,
     S4Vectors,
     Seurat,
     SeuratObject,
     Signac,
-    sparseMatrixStats,
+    splines,
     stats,
+    stringr,
     thisutils (>= 0.5.4),
+    tibble,
+    tidyselect,
+    tools,
     utils
 LinkingTo:
-    Rcpp
+    Rcpp,
+    RcppArmadillo
 Suggests:
     BiocNeighbors,
     BSgenome.Hsapiens.UCSC.hg38,
     circlize,
-    cli,
     ComplexHeatmap,
     edgeR,
     gganimate,
@@ -49,6 +55,7 @@ Suggests:
     ggraph,
     ggrepel,
     gridExtra,
+    Gviz,
     igraph,
     irlba,
     knitr,
@@ -67,13 +74,10 @@ Suggests:
     Rtsne,
     scales,
     slingshot,
-    stringr,
     testthat (>= 3.0.0),
     thisplot (>= 0.4.6),
-    tibble,
     tidygraph,
     tidyr,
-    tidyselect,
     uwot,
     viridis
 Remotes:
@@ -91,12 +95,12 @@ Collate:
     'RcppExports.R'
     'setClass.R'
     'SetNetwork.R'
+    'assign_network.R'
     'setGenerics.R'
     'calculate_gene_rank.R'
     'consensus_peaks.R'
     'data.R'
     'density_intersection.R'
-    'dynamic_genes.R'
     'dynamic_network.R'
     'extract_genes.R'
     'factorized_network.R'
@@ -107,6 +111,7 @@ Collate:
     'utils_sparse_blocks.R'
     'fit_layered_network.R'
     'fit_models.R'
+    'format_coefs.R'
     'generics.R'
     'get_attribute.R'
     'get_celltype_specific_genes.R'
@@ -128,9 +133,11 @@ Collate:
     'network_perturbation.R'
     'network_transitions.R'
     'network_visualization.R'
+    'peak_detection_tracks.R'
     'perturbation_truth.R'
     'plot_network_heatmap.R'
     'plotting_functions.R'
+    'prioritize_regulons.R'
     'ranking_metrics.R'
     'reexports.R'
     'setMethod.R'
@@ -138,9 +145,9 @@ Collate:
     'state_analysis.R'
     'state_inference.R'
     'subsampling.R'
-    'utils_2.R'
     'utils_iterate.R'
     'utils_network.R'
     'utils_plots.R'
     'utils_state.R'
+    'within_state_dynamics.R'
 Config/roxygen2/version: 8.1.0

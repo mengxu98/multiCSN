@@ -9,7 +9,7 @@ setMethod(
   f = "Params",
   signature = "Seurat",
   definition = function(object, ...) {
-    multicsn_get(object, "params", default = list())
+    csn_get(object, "params", default = list())
   }
 )
 
@@ -32,7 +32,7 @@ setMethod(
                         network = DefaultNetwork(object),
                         celltypes = NULL,
                         ...) {
-    network <- multicsn_resolve_network(
+    network <- csn_resolve_network(
       object,
       network = network,
       celltypes = celltypes,
@@ -40,7 +40,7 @@ setMethod(
       verbose = FALSE,
       caller = "GetNetwork"
     )
-    nets <- multicsn_get_networks(object, network = network)
+    nets <- csn_get_networks(object, network = network)
     if (is.null(nets)) {
       return(NULL)
     }
@@ -101,7 +101,7 @@ setMethod(
   f = "NetworkRegions",
   signature = "Seurat",
   definition = function(object, ...) {
-    multicsn_get_regions(object)
+    csn_get_regions(object)
   }
 )
 
@@ -370,7 +370,7 @@ setMethod(
                         network = DefaultNetwork(object),
                         celltypes = NULL,
                         ...) {
-    state <- read_multicsn_state(object)
+    state <- read_csn_state(object)
     res <- state$shortest_paths %ss% NULL
     if (is.null(res) || is.null(res[[network]])) {
       return(NULL)
@@ -421,7 +421,7 @@ setMethod(
   definition = function(object,
                         network = DefaultNetwork(object),
                         ...) {
-    state <- read_multicsn_state(object)
+    state <- read_csn_state(object)
     res <- state$edge_uniqueness %ss% NULL
     if (is.null(res) || is.null(res[[network]])) {
       return(NULL)
@@ -454,7 +454,7 @@ setMethod(
   definition = function(object,
                         network = DefaultNetwork(object),
                         ...) {
-    state <- read_multicsn_state(object)
+    state <- read_csn_state(object)
     res <- state$extract_genes_transition %ss% NULL
     if (is.null(res) || is.null(res[[network]])) {
       return(NULL)
@@ -483,7 +483,7 @@ setMethod(
   f = "DefaultNetwork",
   signature = "Seurat",
   definition = function(object, ...) {
-    multicsn_get_active_network(object)
+    csn_get_active_network(object)
   }
 )
 
@@ -502,7 +502,7 @@ setReplaceMethod(
   f = "DefaultNetwork",
   signature = "Seurat",
   definition = function(object, value) {
-    multicsn_set_active_network(object, value)
+    csn_set_active_network(object, value)
   }
 )
 
@@ -1033,7 +1033,7 @@ process_csn <- function(
         r_squared_threshold = r_squared_threshold
       )
       if (methods::is(object, "Seurat")) {
-        object <- multicsn_set_network_entry(object, active_network, celltype, network)
+        object <- csn_set_network_entry(object, active_network, celltype, network)
       } else {
         object@networks[[active_network]][[celltype]] <- network
       }

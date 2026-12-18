@@ -65,7 +65,7 @@ empty_regions <- function() {
   )
 }
 
-multicsn_state_template <- function() {
+csn_state_template <- function() {
   list(
     schema_version = .MULTICSN_SCHEMA_VERSION,
     params = list(),
@@ -81,8 +81,8 @@ multicsn_state_template <- function() {
   )
 }
 
-normalize_multicsn_state <- function(state) {
-  template <- multicsn_state_template()
+normalize_csn_state <- function(state) {
+  template <- csn_state_template()
   if (is.null(state)) {
     return(template)
   }
@@ -112,7 +112,7 @@ normalize_multicsn_state <- function(state) {
   state
 }
 
-get_multicsn_seurat <- function(object, require_state = FALSE) {
+get_csn_seurat <- function(object, require_state = FALSE) {
   if (methods::is(object, "Seurat")) {
     if (require_state) {
       state <- tryCatch(
@@ -132,26 +132,26 @@ get_multicsn_seurat <- function(object, require_state = FALSE) {
   stop("Expected a Seurat object.", call. = FALSE)
 }
 
-read_multicsn_state <- function(object, init = FALSE) {
+read_csn_state <- function(object, init = FALSE) {
   if (methods::is(object, "Seurat")) {
     state <- tryCatch(
       Seurat::Misc(object, .MULTICSN_STATE_SLOT),
       error = function(e) NULL
     )
     if (is.null(state) && init) {
-      state <- multicsn_state_template()
+      state <- csn_state_template()
     }
-    return(normalize_multicsn_state(state))
+    return(normalize_csn_state(state))
   }
   stop("Expected a Seurat object.", call. = FALSE)
 }
 
-write_multicsn_state <- function(object, state) {
+write_csn_state <- function(object, state) {
   if (!methods::is(object, "Seurat")) {
     stop("CSNObject state can only be written to Seurat objects.", call. = FALSE)
   }
 
-  normalized_state <- normalize_multicsn_state(state)
+  normalized_state <- normalize_csn_state(state)
   withCallingHandlers(
     {
       Seurat::Misc(object, .MULTICSN_STATE_SLOT) <- normalized_state
@@ -165,87 +165,87 @@ write_multicsn_state <- function(object, state) {
   object
 }
 
-multicsn_get <- function(object, field, default = NULL, init = FALSE) {
-  state <- read_multicsn_state(object, init = init)
+csn_get <- function(object, field, default = NULL, init = FALSE) {
+  state <- read_csn_state(object, init = init)
   state[[field]] %ss% default
 }
 
-multicsn_set <- function(object, field, value) {
-  state <- read_multicsn_state(object, init = TRUE)
+csn_set <- function(object, field, value) {
+  state <- read_csn_state(object, init = TRUE)
   state[[field]] <- value
-  write_multicsn_state(object, state)
+  write_csn_state(object, state)
 }
 
-multicsn_get_active_network <- function(object) {
-  active <- multicsn_get(object, "active_network", default = character(0))
+csn_get_active_network <- function(object) {
+  active <- csn_get(object, "active_network", default = character(0))
   active[1] %ss% ""
 }
 
-multicsn_set_active_network <- function(object, value) {
+csn_set_active_network <- function(object, value) {
   value <- value[1] %ss% ""
   if (is.na(value) || !nzchar(value)) {
     stop("DefaultNetwork<-: value must be a non-empty character string", call. = FALSE)
   }
-  nets <- multicsn_get(object, "networks", default = list())
+  nets <- csn_get(object, "networks", default = list())
   if (!value %in% names(nets)) {
     stop(
       sprintf("DefaultNetwork<-: network '%s' not found in CSNObject state", value),
       call. = FALSE
     )
   }
-  multicsn_set(object, "active_network", value)
+  csn_set(object, "active_network", value)
 }
 
-multicsn_get_networks <- function(object, network = NULL) {
-  nets <- multicsn_get(object, "networks", default = list())
-  network <- network %ss% multicsn_get_active_network(object)
+csn_get_networks <- function(object, network = NULL) {
+  nets <- csn_get(object, "networks", default = list())
+  network <- network %ss% csn_get_active_network(object)
   if (is.null(network) || !nzchar(network)) {
     return(NULL)
   }
   nets[[network]]
 }
 
-multicsn_set_networks <- function(object, network, value) {
+csn_set_networks <- function(object, network, value) {
   network <- network[1] %ss% ""
-  nets <- multicsn_get(object, "networks", default = list(), init = TRUE)
+  nets <- csn_get(object, "networks", default = list(), init = TRUE)
   nets[[network]] <- value
-  object <- multicsn_set(object, "networks", nets)
+  object <- csn_set(object, "networks", nets)
   if (nzchar(network)) {
-    object <- multicsn_set(object, "active_network", network)
+    object <- csn_set(object, "active_network", network)
   }
   object
 }
 
-multicsn_set_network_entry <- function(object, network, celltype, value) {
-  nets <- multicsn_get_networks(object, network = network)
+csn_set_network_entry <- function(object, network, celltype, value) {
+  nets <- csn_get_networks(object, network = network)
   nets <- nets %ss% list()
   nets[[celltype]] <- value
-  multicsn_set_networks(object, network, nets)
+  csn_set_networks(object, network, nets)
 }
 
-multicsn_get_attributes <- function(object) {
-  multicsn_get(object, "attributes", default = list())
+csn_get_attributes <- function(object) {
+  csn_get(object, "attributes", default = list())
 }
 
-multicsn_set_attributes <- function(object, value) {
-  multicsn_set(object, "attributes", value)
+csn_set_attributes <- function(object, value) {
+  csn_set(object, "attributes", value)
 }
 
-multicsn_get_regions <- function(object) {
-  multicsn_get(object, "regions", default = empty_regions())
+csn_get_regions <- function(object) {
+  csn_get(object, "regions", default = empty_regions())
 }
 
-multicsn_set_regions <- function(object, value) {
-  multicsn_set(object, "regions", value)
+csn_set_regions <- function(object, value) {
+  csn_set(object, "regions", value)
 }
 
-multicsn_get_tfs <- function(object) {
-  multicsn_get(object, "tfs", default = NULL)
+csn_get_tfs <- function(object) {
+  csn_get(object, "tfs", default = NULL)
 }
 
 
-multicsn_get_celltypes <- function(object, active_network = NULL) {
-  nets_active <- multicsn_get_networks(object, network = active_network)
+csn_get_celltypes <- function(object, active_network = NULL) {
+  nets_active <- csn_get_networks(object, network = active_network)
   is_dynamic_network <- FALSE
 
   if (is.list(nets_active) && length(nets_active) > 0) {
@@ -261,13 +261,13 @@ multicsn_get_celltypes <- function(object, active_network = NULL) {
     return(names(nets_active))
   }
 
-  attrs <- multicsn_get_attributes(object)
+  attrs <- csn_get_attributes(object)
   attr_names <- names(attrs) %ss% character(0)
   if (length(attr_names) > 0) {
     return(attr_names)
   }
 
-  seurat <- get_multicsn_seurat(object, require_state = FALSE)
+  seurat <- get_csn_seurat(object, require_state = FALSE)
   idents <- tryCatch(Seurat::Idents(seurat), error = function(e) NULL)
   if (!is.null(idents)) {
     lvls <- levels(idents)
@@ -284,7 +284,7 @@ multicsn_get_celltypes <- function(object, active_network = NULL) {
   character(0)
 }
 
-multicsn_palette_colors <- function(values, palette = "Chinese", fallback = NULL) {
+csn_palette_colors <- function(values, palette = "Chinese", fallback = NULL) {
   vals <- as.character(values)
   vals <- vals[!is.na(vals) & nzchar(vals)]
   vals_unique <- unique(vals)
@@ -292,9 +292,10 @@ multicsn_palette_colors <- function(values, palette = "Chinese", fallback = NULL
     return(character(0))
   }
 
-  cols <- if (requireNamespace("thisplot", quietly = TRUE)) {
+  cols <- if (isTRUE(thisutils::check_pkg_status("thisplot"))) {
+    palette_colors_fn <- thisutils::get_namespace_fun("thisplot", "palette_colors")
     tryCatch(
-      thisplot::palette_colors(vals_unique, palette = palette),
+      palette_colors_fn(vals_unique, palette = palette),
       error = function(e) NULL
     )
   }
@@ -315,7 +316,7 @@ multicsn_palette_colors <- function(values, palette = "Chinese", fallback = NULL
   stats::setNames(cols, vals_unique)
 }
 
-multicsn_network_type <- function(nets) {
+csn_network_type <- function(nets) {
   if (!is.list(nets) || length(nets) == 0) {
     return("unknown")
   }
@@ -328,7 +329,7 @@ multicsn_network_type <- function(nets) {
   "static"
 }
 
-multicsn_resolve_network <- function(
+csn_resolve_network <- function(
   object,
   network = NULL,
   celltypes = NULL,
@@ -337,7 +338,7 @@ multicsn_resolve_network <- function(
   caller = "function"
 ) {
   preferred <- match.arg(preferred)
-  nets_all <- multicsn_get(object, "networks", default = list())
+  nets_all <- csn_get(object, "networks", default = list())
   net_names <- names(nets_all) %ss% character(0)
 
   if (!is.null(network) && nzchar(network[1] %ss% "")) {
@@ -356,7 +357,7 @@ multicsn_resolve_network <- function(
     )]
     if (length(candidates) == 1) {
       thisutils::log_message(
-        sprintf("%s: using network '%s' inferred from celltypes/states.", caller, candidates[[1]]),
+        "{caller}: using network {.val {candidates[[1]]}} inferred from celltypes/states",
         verbose = verbose
       )
       return(candidates[[1]])
@@ -365,9 +366,9 @@ multicsn_resolve_network <- function(
 
   typed <- split(
     net_names,
-    vapply(net_names, function(nm) multicsn_network_type(nets_all[[nm]]), character(1))
+    vapply(net_names, function(nm) csn_network_type(nets_all[[nm]]), character(1))
   )
-  active <- multicsn_get_active_network(object)
+  active <- csn_get_active_network(object)
 
   choose_first <- function(x) x[[1]] %ss% NULL
 
@@ -383,7 +384,7 @@ multicsn_resolve_network <- function(
   }
 
   thisutils::log_message(
-    sprintf("%s: using network '%s'.", caller, chosen),
+    "{caller}: using network {.val {chosen}}",
     verbose = verbose
   )
   chosen
@@ -404,15 +405,15 @@ stop_csnobject_runtime <- function() {
 #' @return Invisibly returns \code{object}.
 #' @export
 CSNObject <- function(object, ...) {
-  object <- get_multicsn_seurat(object, require_state = TRUE)
-  state <- read_multicsn_state(object)
+  object <- get_csn_seurat(object, require_state = TRUE)
+  state <- read_csn_state(object)
   assays <- tryCatch(names(object@assays), error = function(e) character(0))
   active_assay <- tryCatch(object@active.assay, error = function(e) NA_character_)
   n_cells <- tryCatch(ncol(object), error = function(e) NA_integer_)
   n_features <- tryCatch(nrow(object[[active_assay]]), error = function(e) NA_integer_)
-  celltypes <- multicsn_get_celltypes(object)
+  celltypes <- csn_get_celltypes(object)
 
-  active_network <- multicsn_get_active_network(object)
+  active_network <- csn_get_active_network(object)
   network_names <- names(state$networks) %ss% character(0)
   has_motifs <- !is.null(state$regions@motifs)
   n_tfs <- tryCatch(ncol(state$regions@motifs2tfs), error = function(e) 0L)

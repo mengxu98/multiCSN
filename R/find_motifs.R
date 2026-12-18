@@ -24,7 +24,10 @@ setGeneric(
 #'   `"motifmatchr"` uses `motifmatchr::matchMotifs()` directly and wraps the
 #'   result into a Signac `Motif` object.
 #' @param verbose Display messages.
-#' @return A CSNObject object with updated motif info.
+#' @param motif_cores Number of parallel worker processes for batched
+#'   `"motifmatchr"` scanning (ignored on Windows or for `"signac"`).
+#' @param motif_batch_size Number of motifs per batch when `motif_cores > 1`.
+#' @return A Seurat object with updated motif info.
 #'
 #' @examples
 #' \dontrun{
@@ -41,7 +44,7 @@ setGeneric(
 #'   verbose = FALSE
 #' )
 #'
-#' genome <- getExportedValue("BSgenome.Hsapiens.UCSC.hg38", "BSgenome.Hsapiens.UCSC.hg38")
+#' genome <- BSgenome.Hsapiens.UCSC.hg38::BSgenome.Hsapiens.UCSC.hg38
 #' object <- find_motifs(
 #'   object,
 #'   pfm = motifs,
@@ -61,6 +64,8 @@ setMethod(
                         motif_tfs = NULL,
                         backend = c("signac", "motifmatchr"),
                         verbose = TRUE,
+                        motif_cores = 1L,
+                        motif_batch_size = 80L,
                         ...) {
     backend <- match.arg(backend)
     if (is.null(pfm)) {
@@ -69,7 +74,7 @@ setMethod(
     params <- Params(object)
     if (is.null(params$peak_assay)) {
       thisutils::log_message(
-        "Skipping motif finding as no peak assay was found.",
+        "Skipping motif finding as no peak assay was found",
         verbose = verbose,
         message_type = "warning"
       )
@@ -111,10 +116,10 @@ setMethod(
         "Consider providing a custom motif-to-TF map as 'motif_tfs'"
       )
     }
-    object <- multicsn_set(object, "tfs", tfs_use)
-    regions <- multicsn_get_regions(object)
-    regions@motifs2tfs <- motif2tf[, tfs_use]
-    object <- multicsn_set_regions(object, regions)
+    object <- csn_set(object, "tfs", tfs_use)
+    regions <- csn_get_regions(object)
+    regions@motifs2tfs <- motif2tf[, tfs_use, drop = FALSE]
+    object <- csn_set_regions(object, regions)
 
     celltypes <- get_attribute(
       object,
@@ -134,22 +139,18 @@ setMethod(
     peaks_use <- unique(unlist(celltype_peaks, use.names = FALSE))
     if (length(peaks_use) == 0) {
       thisutils::log_message(
-        "No peaks found for motif scanning.",
+        "No peaks found for motif scanning",
         verbose = verbose,
         message_type = "warning"
       )
-      regions <- multicsn_get_regions(object)
+      regions <- csn_get_regions(object)
       regions@motifs <- NULL
-      object <- multicsn_set_regions(object, regions)
+      object <- csn_set_regions(object, regions)
       return(object)
     }
 
     thisutils::log_message(
-      sprintf(
-        "Processing motifs once for %d unique peaks across %d celltypes",
-        length(peaks_use),
-        length(celltypes)
-      ),
+      "Processing motifs once for {.val {length(peaks_use)}} unique peaks across {.val {length(celltypes)}} celltypes",
       verbose = verbose
     )
     result <- process_peak_motifs(
@@ -158,11 +159,13 @@ setMethod(
       genome = genome,
       pfm = pfm,
       backend = backend,
+      motif_cores = motif_cores,
+      motif_batch_size = motif_batch_size,
       verbose = verbose
     )
-    regions <- multicsn_get_regions(object)
+    regions <- csn_get_regions(object)
     regions@motifs <- if (is.null(result)) NULL else result$motifs
-    object <- multicsn_set_regions(object, regions)
+    object <- csn_set_regions(object, regions)
     log_message(
       "Motifs processed",
       message_type = "success",
@@ -189,6 +192,8 @@ process_peak_motifs <- function(
   genome,
   pfm,
   backend = c("signac", "motifmatchr"),
+  motif_cores = 1L,
+  motif_batch_size = 80L,
   verbose
 ) {
   backend <- match.arg(backend)
@@ -221,7 +226,9 @@ process_peak_motifs <- function(
       create_motif_object_motifmatchr(
         features = peak_ranges,
         genome = genome,
-        pfm = pfm
+        pfm = pfm,
+        cores = motif_cores,
+        batch_size = motif_batch_size
       )
     }
   )
@@ -235,19 +242,61 @@ process_peak_motifs <- function(
   )
 }
 
-create_motif_object_motifmatchr <- function(features, genome, pfm) {
-  motif_ix <- motifmatchr::matchMotifs(
-    pwms = pfm,
-    subject = features,
-    genome = genome,
-    out = "scores",
-    p.cutoff = 5e-5,
-    bg = "subject",
-    w = 7
-  )
+create_motif_object_motifmatchr <- function(
+  features,
+  genome,
+  pfm,
+  cores = 1L,
+  batch_size = 80L
+) {
+  cores <- suppressWarnings(as.integer(cores))
+  batch_size <- suppressWarnings(as.integer(batch_size))
+  if (length(cores) != 1L || is.na(cores) || cores < 1L) {
+    stop("`motif_cores` must be a single positive integer.", call. = FALSE)
+  }
+  if (length(batch_size) != 1L || is.na(batch_size) || batch_size < 1L) {
+    stop("`motif_batch_size` must be a single positive integer.", call. = FALSE)
+  }
+  use_parallel <- cores > 1L &&
+    .Platform$OS.type != "windows" &&
+    length(pfm) > batch_size
 
-  motif_matrix <- motifmatchr::motifMatches(motif_ix)
-  motif_matrix <- as(motif_matrix, "CsparseMatrix")
+  if (use_parallel) {
+    groups <- split(seq_along(pfm), ceiling(seq_along(pfm) / batch_size))
+    results <- parallel::mclapply(
+      groups,
+      function(index) {
+        scan <- motifmatchr::matchMotifs(
+          pwms = pfm[index],
+          subject = features,
+          genome = genome,
+          out = "scores",
+          p.cutoff = 5e-5,
+          bg = "subject",
+          w = 7
+        )
+        methods::as(motifmatchr::motifMatches(scan), "CsparseMatrix")
+      },
+      mc.cores = min(length(groups), cores),
+      mc.preschedule = FALSE
+    )
+    failed <- vapply(results, function(r) is.null(r) || inherits(r, "try-error"), logical(1L))
+    if (any(failed)) {
+      stop("Parallel motif scanning failed in ", sum(failed), " batch(es).", call. = FALSE)
+    }
+    motif_matrix <- do.call(cbind, results)
+  } else {
+    motif_ix <- motifmatchr::matchMotifs(
+      pwms = pfm,
+      subject = features,
+      genome = genome,
+      out = "scores",
+      p.cutoff = 5e-5,
+      bg = "subject",
+      w = 7
+    )
+    motif_matrix <- methods::as(motifmatchr::motifMatches(motif_ix), "CsparseMatrix")
+  }
   rownames(motif_matrix) <- ranges_to_string(features)
 
   if (is.null(names(pfm))) {
@@ -314,6 +363,10 @@ bundled_dataset <- function(name) {
 #' @param align_annotation Add peak chromosomes missing from the gene
 #'   annotation to its sequence levels.
 #' @param verbose Print progress messages.
+#' @param motif_cores Number of parallel worker processes for batched
+#'   \code{"motifmatchr"} scanning.
+#' @param motif_batch_size Number of motifs per batch when
+#'   \code{motif_cores > 1}.
 #' @return The object with candidate genes, peaks, transcription factors and
 #'   motif matches.
 #' @examples
@@ -334,7 +387,9 @@ prepare_candidates <- function(object,
                                backend = c("motifmatchr", "signac"),
                                exclude_exons = TRUE,
                                align_annotation = TRUE,
-                               verbose = TRUE) {
+                               verbose = TRUE,
+                               motif_cores = 1L,
+                               motif_batch_size = 80L) {
   backend <- match.arg(backend)
   if (!methods::is(object, "Seurat")) {
     stop("`object` must be a Seurat object.", call. = FALSE)
@@ -361,7 +416,8 @@ prepare_candidates <- function(object,
   find_motifs(
     object,
     pfm = pfm, motif_tfs = motif_tfs, genome = genome,
-    backend = backend, verbose = verbose
+    backend = backend, motif_cores = motif_cores,
+    motif_batch_size = motif_batch_size, verbose = verbose
   )
 }
 

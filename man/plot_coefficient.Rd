@@ -20,7 +20,7 @@ plot_coefficient(
 \item{data}{Input data with \code{regulator} and \code{weight} columns.}
 
 \item{style}{Plotting style: \code{"binary"} or \code{"continuous"}. Both use
-\link[thisplot:StatPlot]{thisplot::StatPlot} signed value bars; \code{"binary"} uses the two endpoint
+\link[thisplot:plot_stat]{thisplot::plot_stat} signed value bars; \code{"binary"} uses the two endpoint
 colors and \code{"continuous"} includes a neutral midpoint color.}
 
 \item{positive_color}{Color for positive weights.
@@ -41,7 +41,7 @@ Default is \code{3}.}
 \item{show_values}{Whether to show weight values on bars.
 Default is \code{TRUE}.}
 
-\item{...}{Additional arguments passed to \link[thisplot:StatPlot]{thisplot::StatPlot}.}
+\item{...}{Additional arguments passed to \link[thisplot:plot_stat]{thisplot::plot_stat}.}
 }
 \value{
 A ggplot object

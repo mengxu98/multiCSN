@@ -488,7 +488,7 @@ setMethod(
            weight_column = "weight",
            weight_cutoff = NULL,
            corr_column = "mean_corr") {
-    network <- multicsn_resolve_network(
+    network <- csn_resolve_network(
       object,
       network = network,
       celltypes = celltypes,
@@ -521,7 +521,7 @@ setMethod(
     if (length(net_list) == 0) stop("No edges to compute shortest paths.")
 
     res <- dynamic_shortest_path_multiple(net_list, regulators = regulators, targets = targets, weight_column = weight_column)
-    state <- read_multicsn_state(object, init = TRUE)
+    state <- read_csn_state(object, init = TRUE)
     shortest_paths <- state$shortest_paths %ss% list()
     shortest_paths[[network]] <- list(
       method = "dynamic_shortest_path_multiple",
@@ -533,7 +533,7 @@ setMethod(
       df = res
     )
     state$shortest_paths <- shortest_paths
-    write_multicsn_state(object, state)
+    write_csn_state(object, state)
   }
 )
 

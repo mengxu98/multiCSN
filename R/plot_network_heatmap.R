@@ -850,9 +850,9 @@ arrange_network_heatmaps <- function(
         widths = layout_widths
       )
     ),
-    name = "multicsn_heatmap_grid"
+    name = "network_heatmap_grid"
   )
-  class(p) <- c("multicsn_heatmap_grid", class(p))
+  class(p) <- c("network_heatmap_grid", class(p))
   p
 }
 
@@ -1165,22 +1165,23 @@ network_heatmap_cell_border_fun <- function(border_matrix = NULL, lwd = 1.2) {
   }
 }
 
-#' @method print multicsn_heatmap_grid
+#' @method print network_heatmap_grid
 #' @export
-print.multicsn_heatmap_grid <- function(x, ...) {
+print.network_heatmap_grid <- function(x, ...) {
   grid::grid.newpage()
   grid::grid.draw(x)
   invisible(x)
 }
 
-register_multicsn_heatmap_grid_draw_method <- function(where = topenv(parent.frame())) {
-  if (!requireNamespace("ComplexHeatmap", quietly = TRUE)) {
+register_network_heatmap_grid_draw_method <- function(where = topenv(parent.frame())) {
+  if (!isTRUE(thisutils::check_pkg_status("ComplexHeatmap"))) {
     return(invisible(FALSE))
   }
-  methods::setOldClass(c("multicsn_heatmap_grid", "gTree", "grob", "gDesc"), where = where)
+  methods::setOldClass(c("network_heatmap_grid", "gTree", "grob", "gDesc"), where = where)
+  draw_generic <- thisutils::get_namespace_fun("ComplexHeatmap", "draw")
   methods::setMethod(
-    ComplexHeatmap::draw,
-    methods::signature(object = "multicsn_heatmap_grid"),
+    draw_generic,
+    methods::signature(object = "network_heatmap_grid"),
     function(object, newpage = TRUE, ...) {
       if (isTRUE(newpage)) {
         grid::grid.newpage()
@@ -1194,8 +1195,8 @@ register_multicsn_heatmap_grid_draw_method <- function(where = topenv(parent.fra
 }
 
 .onLoad <- function(libname, pkgname) {
-  if (requireNamespace("ComplexHeatmap", quietly = TRUE)) {
-    register_multicsn_heatmap_grid_draw_method(asNamespace(pkgname))
+  if (isTRUE(thisutils::check_pkg_status("ComplexHeatmap"))) {
+    register_network_heatmap_grid_draw_method(asNamespace(pkgname))
   }
 }
 

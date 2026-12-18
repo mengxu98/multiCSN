@@ -3,7 +3,7 @@
 #' @md
 #' @param data Input data with `regulator` and `weight` columns.
 #' @param style Plotting style: `"binary"` or `"continuous"`. Both use
-#' [thisplot::StatPlot] signed value bars; `"binary"` uses the two endpoint
+#' [thisplot::plot_stat] signed value bars; `"binary"` uses the two endpoint
 #' colors and `"continuous"` includes a neutral midpoint color.
 #' @param positive_color Color for positive weights.
 #' Default is `"#3d67a2"`.
@@ -17,7 +17,7 @@
 #' Default is `3`.
 #' @param show_values Whether to show weight values on bars.
 #' Default is `TRUE`.
-#' @param ... Additional arguments passed to [thisplot::StatPlot].
+#' @param ... Additional arguments passed to [thisplot::plot_stat].
 #'
 #' @return A ggplot object
 #' @export
@@ -54,7 +54,7 @@ plot_coefficient <- function(
   } else {
     c(negative_color, neutral_color, positive_color)
   }
-  thisplot::StatPlot(
+  thisplot::plot_stat(
     data,
     stat.by = "regulator",
     value.by = "weight",

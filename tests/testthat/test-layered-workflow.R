@@ -1,15 +1,9 @@
-test_that("prepare_candidates and fit_layered_network run end to end", {
-  skip_on_cran()
-  skip_if_not_installed("motifmatchr")
-  skip_if_not_installed("BSgenome.Hsapiens.UCSC.hg38")
-  genome <- getExportedValue("BSgenome.Hsapiens.UCSC.hg38", "BSgenome.Hsapiens.UCSC.hg38")
-  object <- prepare_candidates(
-    multiome_fixture(), group.by = "celltype", genome = genome, verbose = FALSE
-  )
+check_layered_outputs <- function(object) {
   expect_setequal(get_attribute(object, attribute = "celltypes"), c("A", "B"))
   expect_true(length(get_attribute(object, attribute = "tfs")) > 0L)
 
   root <- tempfile("layered-")
+  on.exit(unlink(root, recursive = TRUE), add = TRUE)
   output <- file.path(root, "A")
   unrelated <- file.path(root, ".A.partial", "tables")
   dir.create(unrelated, recursive = TRUE)
@@ -78,7 +72,40 @@ test_that("prepare_candidates and fit_layered_network run end to end", {
   no_tf_path <- file.path(root, "no-variable-tf")
   write_network_endpoints(no_tf_fit, no_tf_path)
   expect_true(validate_network_endpoints(no_tf_path))
-  unlink(root, recursive = TRUE)
+}
+
+test_that("prepare_candidates and fit_layered_network run end to end", {
+  skip_on_cran()
+  skip_if_not_installed("motifmatchr")
+  skip_if_not_installed("BSgenome.Hsapiens.UCSC.hg38")
+  genome <- getExportedValue("BSgenome.Hsapiens.UCSC.hg38", "BSgenome.Hsapiens.UCSC.hg38")
+  object <- prepare_candidates(
+    multiome_fixture(), group.by = "celltype", genome = genome, verbose = FALSE
+  )
+  check_layered_outputs(object)
+})
+
+test_that("layered outputs work with a fixed motif catalogue", {
+  object <- multiome_fixture()
+  object <- initiate_object(
+    object, group.by = "celltype", targets = rownames(object[["RNA"]]),
+    filter_mode = "unfiltered", filter_by = "aggregate",
+    rna_assay = "RNA", peak_assay = "ATAC", verbose = FALSE
+  )
+  tfs <- head(rownames(object[["RNA"]]), 10L)
+  peaks <- rownames(object[["ATAC"]])
+  motifs <- paste0("motif", seq_along(tfs))
+  regions <- NetworkRegions(object)
+  regions@motifs2tfs <- Matrix::Diagonal(length(tfs), x = 1)
+  dimnames(regions@motifs2tfs) <- list(motifs, tfs)
+  set.seed(17)
+  hits <- matrix(
+    stats::rbinom(length(peaks) * length(tfs), 1, 0.35),
+    nrow = length(peaks), dimnames = list(peaks, motifs)
+  )
+  regions@motifs <- methods::new("Motif", data = Matrix::Matrix(hits, sparse = TRUE))
+  object <- multiCSN:::csn_set_regions(multiCSN:::csn_set(object, "tfs", tfs), regions)
+  check_layered_outputs(object)
 })
 
 test_that("presets are validated", {

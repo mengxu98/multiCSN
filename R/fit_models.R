@@ -69,7 +69,7 @@ setMethod(
                         celltype = NULL,
                         ...) {
     method <- match.arg(method, "greedy_l0")
-    seurat <- get_multicsn_seurat(object, require_state = TRUE)
+    seurat <- get_csn_seurat(object, require_state = TRUE)
     params <- Params(object)
 
     has_peaks <- !is.null(params$peak_assay)
@@ -90,7 +90,7 @@ setMethod(
       }
     } else {
       thisutils::log_message(
-        "No peak data found. Running RNA-only network inference.",
+        "No peak data found; running RNA-only network inference",
         verbose = verbose
       )
     }
@@ -233,10 +233,7 @@ setMethod(
       motif2tf <- motif2tf[, regulators, drop = FALSE]
 
       thisutils::log_message(
-        sprintf(
-          "Fitting models for {.val {length(regulators)}} regulators and {.val {length(features)}} targets",
-          length(regulators), length(features)
-        ),
+        "Fitting models for {.val {length(regulators)}} regulators and {.val {length(features)}} targets",
         verbose = verbose
       )
       names(features) <- features
@@ -244,7 +241,7 @@ setMethod(
         features, function(g) {
           if (!g %in% rownames(peaks2gene)) {
             thisutils::log_message(
-              g, " not found in 'EnsDb'",
+              "{.val {g}} not found in {.val EnsDb}",
               verbose = verbose == 2,
               message_type = "warning"
             )
@@ -253,7 +250,7 @@ setMethod(
           gene_peaks <- as.logical(peaks2gene[g, ])
           if (sum(gene_peaks) == 0) {
             thisutils::log_message(
-              "no peaks found near ", g,
+              "No peaks found near {.val {g}}",
               verbose = verbose == 2,
               message_type = "warning"
             )
@@ -265,7 +262,7 @@ setMethod(
 
           if (sum(Matrix::colSums(peak_x != 0) >= 3) == 0) {
             thisutils::log_message(
-              sprintf("not enough non-zero values in peaks for %s", g),
+              "Not enough non-zero values in peaks for {.val {g}}",
               verbose = verbose == 2,
               message_type = "warning"
             )
@@ -281,7 +278,7 @@ setMethod(
 
           if (length(peaks_use) == 0) {
             thisutils::log_message(
-              sprintf("no correlating peaks found for %s", g),
+              "No correlating peaks found for {.val {g}}",
               verbose = verbose == 2,
               message_type = "warning"
             )
@@ -313,7 +310,7 @@ setMethod(
           tfs_use <- rownames(tf_g_cor)[abs(tf_g_cor[, 1]) > gene_cor_threshold]
           if (length(tfs_use) == 0) {
             thisutils::log_message(
-              sprintf("no correlating TFs found for %s", g),
+              "No correlating TFs found for {.val {g}}",
               verbose = verbose == 2,
               message_type = "warning"
             )
@@ -344,7 +341,7 @@ setMethod(
           frml_string <- frml_string[!map_lgl_list(frml_string, is.null)]
           if (length(frml_string) == 0) {
             thisutils::log_message(
-              sprintf("no valid peak:TF pairs found for %s", g),
+              "No valid peak:TF pairs found for {.val {g}}",
               verbose = verbose == 2,
               message_type = "warning"
             )
@@ -389,7 +386,7 @@ setMethod(
           )
 
           thisutils::log_message(
-            "Fitting model with ", nfeats, " variables for ", g,
+            "Fitting model with {.val {nfeats}} variables for {.val {g}}",
             verbose = verbose == 2
           )
           result <- try(
@@ -403,7 +400,7 @@ setMethod(
           )
           if (any(class(result) == "try-error")) {
             thisutils::log_message(
-              sprintf("fitting model failed for %s", g),
+              "Fitting model failed for {.val {g}}",
               verbose = verbose == 2,
               message_type = "warning"
             )
@@ -451,7 +448,7 @@ setMethod(
     model_fits <- model_fits[!map_lgl_list(model_fits, is.null)]
     if (length(model_fits) == 0) {
       thisutils::log_message(
-        "fitting model failed for all genes.",
+        "Fitting model failed for all genes",
         verbose = verbose == 2,
         message_type = "warning"
       )
@@ -505,7 +502,7 @@ setMethod(
       metrics = metrics,
       params = params
     )
-    object <- multicsn_set_network_entry(object, network_name, celltype, network_obj)
+    object <- csn_set_network_entry(object, network_name, celltype, network_obj)
     object
   }
 )
@@ -553,7 +550,7 @@ setMethod(
 
         if (length(tfs_use) == 0) {
           thisutils::log_message(
-            sprintf("no correlating TFs found for %s", g),
+            "No correlating TFs found for {.val {g}}",
             verbose = verbose == 2,
             message_type = "warning"
           )
@@ -601,7 +598,7 @@ setMethod(
 
         if (inherits(result, "try-error")) {
           thisutils::log_message(
-            "fitting model failed for: ", g,
+            "Fitting model failed for {.val {g}}",
             verbose = verbose == 2,
             message_type = "warning"
           )

@@ -4,12 +4,12 @@
 \name{multiCSN-package}
 \alias{multiCSN}
 \alias{multiCSN-package}
-\title{Inferring Cell-Specific Gene Regulatory Network}
+\title{Inferring Multilayer Cell-State-Specific Gene Regulatory Networks}
 \source{
 \url{https://mengxu98.github.io/multiCSN/}
 }
 \description{
-Inferring cell-specific gene regulatory networks from single-cell multiome data.
+Infers multilayer cell-state-specific gene regulatory networks and within-state regulatory dynamics from single-cell RNA and paired multiome data.
 }
 \seealso{
 Useful links:
