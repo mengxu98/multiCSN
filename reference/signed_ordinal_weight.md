@@ -4,7 +4,7 @@ Converts signed coefficients into signed ranks in (0, 1\]: magnitudes
 are ranked from strongest to weakest, magnitudes within `tolerance`
 share one rank, and the sign of the coefficient is kept. Zero and
 non-finite coefficients receive weight 0. Use
-[`inferCSN::deletion_rank_weight()`](https://mengxu98.github.io/inferCSN/reference/deletion_rank_weight.html)
+[`network_ordinal_weight`](https://mengxu98.github.io/multiCSN/reference/network_ordinal_weight.md)
 when the rank should follow deletion evidence rather than the
 coefficient size.
 

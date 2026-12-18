@@ -35,7 +35,8 @@ fit_layered_network(
   verbose = TRUE,
   preset = NULL,
   output_dir = NULL,
-  format = c("tsv", "csv", "tsv.gz", "csv.gz")
+  format = c("tsv", "csv", "tsv.gz", "csv.gz"),
+  ebic_gamma = 0
 )
 ```
 
@@ -148,6 +149,10 @@ fit_layered_network(
 - format:
 
   File format of `output_dir`.
+
+- ebic_gamma:
+
+  Extended BIC penalty parameter.
 
 - verbose:
 

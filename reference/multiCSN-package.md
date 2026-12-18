@@ -1,6 +1,7 @@
-# Inferring Cell-Specific Gene Regulatory Network
+# Inferring Multilayer Cell-State-Specific Gene Regulatory Networks
 
-Inferring cell-specific gene regulatory networks from single-cell
+Infers multilayer cell-state-specific gene regulatory networks and
+within-state regulatory dynamics from single-cell RNA and paired
 multiome data.
 
 ## Source

@@ -89,7 +89,8 @@ stored in the object are taken as-is.</p>
 <span>  verbose <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  preset <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  output_dir <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  format <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"tsv"</span>, <span class="st">"csv"</span>, <span class="st">"tsv.gz"</span>, <span class="st">"csv.gz"</span><span class="op">)</span></span>
+<span>  format <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"tsv"</span>, <span class="st">"csv"</span>, <span class="st">"tsv.gz"</span>, <span class="st">"csv.gz"</span><span class="op">)</span>,</span>
+<span>  ebic_gamma <span class="op">=</span> <span class="fl">0</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -204,6 +205,10 @@ temporary sibling directory and published only after the fit completes. Use
 
 <dt id="arg-format">format<a class="anchor" aria-label="anchor" href="#arg-format"></a></dt>
 <dd><p>File format of <code>output_dir</code>.</p></dd>
+
+
+<dt id="arg-ebic-gamma">ebic_gamma<a class="anchor" aria-label="anchor" href="#arg-ebic-gamma"></a></dt>
+<dd><p>Extended BIC penalty parameter.</p></dd>
 
 
 <dt id="arg-verbose">verbose<a class="anchor" aria-label="anchor" href="#arg-verbose"></a></dt>

@@ -24,6 +24,8 @@ Signed ordinal weights; invalid or zero coefficients receive zero.
 
 ## Details
 
-Descending evidence is grouped against each group's maximum using
+Uses
+[`inferCSN::deletion_rank_weight()`](https://mengxu98.github.io/inferCSN/reference/deletion_rank_weight.html):
+descending evidence is grouped against each group's maximum using
 absolute difference \<= 1e-12 \* (1 + abs(maximum)). This numerical rule
 does not change fitted support, coefficients or raw deletion evidence.

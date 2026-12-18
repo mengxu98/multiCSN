@@ -1,38 +1,27 @@
 # **multiCSN**
 
-## **Introduction**
+## **Overview**
 
-[multiCSN](https://mengxu98.github.io/multiCSN/) is an R package for
-**infer**ring **C**ell-**S**pecific gene regulatory **N**etwork from
-single-cell omics data.
-
-![multiCSN workflow
-diagram](https://raw.githubusercontent.com/mengxu98/figures/main/multiCSN/multiCSN.svg#gh-light-mode-only)
+[multiCSN](https://mengxu98.github.io/multiCSN/) infers multilayer
+**cell-state-specific** gene regulatory networks and within-state
+regulatory dynamics from single-cell RNA and paired multiome data.
 
 ![multiCSN workflow
+diagram](https://raw.githubusercontent.com/mengxu98/figures/main/multiCSN/multiCSN.svg#gh-light-mode-only)![multiCSN
+workflow
 diagram](https://raw.githubusercontent.com/mengxu98/figures/main/multiCSN/multiCSN-dark.svg#gh-dark-mode-only)
 
 ## **Installation**
 
-Install the development version from
-[GitHub](https://github.com/mengxu98/multiCSN) use
-[pak](https://github.com/r-lib/pak):
-
 ``` r
 
-if (!require("pak", quietly = TRUE)) {
-  install.packages("pak")
-}
+if (!require("pak", quietly = TRUE)) install.packages("pak")
 pak::pak("mengxu98/multiCSN")
 ```
 
-## **Usage**
+## **Quick Start**
 
-### **Layered multi-omic networks**
-
-For a Seurat object with normalized RNA and TF-IDF chromatin assays,
-build the candidate catalogue once and fit one network per cell group.
-The bundled motifs are used by default.
+### Layered multi-omic networks
 
 ``` r
 
@@ -40,93 +29,50 @@ library(multiCSN)
 genome <- BSgenome.Hsapiens.UCSC.hg38::BSgenome.Hsapiens.UCSC.hg38
 
 object <- prepare_candidates(object, group.by = "cell_type", genome = genome)
+fit <- fit_layered_network(object, cell_group = "Erythroblast", preset = "state")
 
-fit <- fit_layered_network(
-  object,
-  cell_group = "Erythroblast",
-  preset = "state",
-  output_dir = "networks/erythroblast"
+chains <- fit$triplets
+priority <- prioritize_regulons(chains, top_tfs = 10L, top_targets = 5L)
+```
+
+### Within-state regulatory dynamics
+
+``` r
+
+design <- build_spline_design(pseudotime, rule = "density")
+dyn <- fit_within_state_dynamics(
+  predictors = rna_sparse, response = rna_sparse, edges = tf_gene_edges,
+  basis = design$basis, grid_basis = design$grid_basis, grid = design$grid, cores = 4L
 )
+plot_within_state_curves(curve_df)
 ```
 
-`preset = "state"` fits cell states that share one normalization;
-`preset = "timepoint"` re-normalizes each group and requires target
-genes and TFs to be detected in at least 20 cells. Arguments you pass
-explicitly override the preset. With `output_dir` the network tables are
-written only after the fit completes, and an existing directory is never
-overwritten.
-
-Each assay needs one normalized `data` layer. Join split RNA layers
-before candidate preparation with
-`object <- SeuratObject::JoinLayers(object, assay = "RNA", layers = "data", new = "data")`.
-Per-group normalization also needs joined `counts` layers. Candidate
-preparation rebuilds the catalogue, so prepare once and then fit each
-group from that object.
-
-For an in-memory result, omit `output_dir`. The default `store = FALSE`
-keeps the input object unchanged and returns the complete layer and path
-tables, accounting, effective settings and selected cell and feature
-IDs. It does not include a Seurat object. Set `store = TRUE` to also
-return an object with stored networks.
-
-Read, check and compare the saved networks:
+### Visualization & evaluation
 
 ``` r
 
-validate_network_endpoints("networks/erythroblast")
-networks <- read_network_endpoints("networks/erythroblast")
-
-early <- read_network_endpoints("networks/proerythroblast", "TF-gene", direction = TRUE, simplify = TRUE)
-late <- read_network_endpoints("networks/erythroblast", "TF-gene", direction = TRUE, simplify = TRUE)
-classify_edge_transitions(early, late, from = "Proerythroblast", to = "Erythroblast")
-```
-
-### **Network evaluation**
-
-[`evaluate_network()`](https://mengxu98.github.io/multiCSN/reference/evaluate_network.md)
-scores a predicted edge table against a ground truth with BEELINE-style
-metrics, and
-[`ranking_metrics()`](https://mengxu98.github.io/multiCSN/reference/ranking_metrics.md),
-[`tie_aware_auroc()`](https://mengxu98.github.io/multiCSN/reference/ranking_metrics.md),
-[`tie_aware_average_precision()`](https://mengxu98.github.io/multiCSN/reference/ranking_metrics.md)
-and
-[`expected_precision_at_k()`](https://mengxu98.github.io/multiCSN/reference/ranking_metrics.md)
-give tie-aware ranking metrics for any score vector.
-
-``` r
-
+plot_circular_network(edges, nodes = nodes)
+plot_regulatory_locus(coverage, peaks, exons, tss = tss, chrom = "chr5", gene = "VCAN")
+plot_peak_metaprofile(metaprofile_df, facet_col = "panel")
 evaluate_network(prediction, ground_truth)$AUPRC
 ```
 
-### **Single-omic networks**
+### Single-omic networks
 
 ``` r
 
-library(multiCSN)
 data("example_matrix", package = "inferCSN")
-
-network <- inferCSN(example_matrix, verbose = FALSE)
-
-pseudotime <- setNames(seq(0, 1, length.out = nrow(example_matrix)), rownames(example_matrix))
-ordered_network <- inferCSN(example_matrix, pseudotime = pseudotime, verbose = FALSE)
+network <- inferCSN(example_matrix)
 ```
 
-The RNA matrix has cells in rows and genes in columns. This public
-method uses the independent `inferCSN` engine. Use the layered workflow
-above for paired RNA and chromatin assays. See
-[`?fit_layered_network`](https://mengxu98.github.io/multiCSN/reference/fit_layered_network.md)
-for the meanings of layer coefficients, deletion evidence, ordinal
-weights and mediated paths.
-
-See the [function
-reference](https://mengxu98.github.io/multiCSN/reference/index.html) for
-the full interface.
+Full documentation is available in the [function
+reference](https://mengxu98.github.io/multiCSN/reference/index.html).
 
 ### Package overview
 
 - [`multiCSN`](https://mengxu98.github.io/multiCSN/reference/multiCSN-package.md)
   [`multiCSN-package`](https://mengxu98.github.io/multiCSN/reference/multiCSN-package.md)
-  : Inferring Cell-Specific Gene Regulatory Network
+  : Inferring Multilayer Cell-State-Specific Gene Regulatory Networks
 - [`multicsn_logo()`](https://mengxu98.github.io/multiCSN/reference/multicsn_logo.md)
   : The logo of multiCSN
 - [`inferCSN()`](https://mengxu98.github.io/multiCSN/reference/inferCSN.md)
@@ -153,6 +99,8 @@ the full interface.
   : Plot static networks
 - [`plot_contrast_networks()`](https://mengxu98.github.io/multiCSN/reference/plot_contrast_networks.md)
   : Plot contrast networks
+- [`plot_circular_network()`](https://mengxu98.github.io/multiCSN/reference/plot_circular_network.md)
+  : Plot a circular state-sectored signed regulatory network
 - [`plot_network_heatmap()`](https://mengxu98.github.io/multiCSN/reference/plot_network_heatmap.md)
   : Plot a network heatmap
 - [`plot_detail_network()`](https://mengxu98.github.io/multiCSN/reference/plot_detail_network.md)
@@ -269,6 +217,14 @@ the full interface.
   : Validate a layered network result directory
 - [`classify_edge_transitions()`](https://mengxu98.github.io/multiCSN/reference/classify_edge_transitions.md)
   : Classify edges between two network states
+- [`build_spline_design()`](https://mengxu98.github.io/multiCSN/reference/build_spline_design.md)
+  : Build a natural cubic spline design for within-state dynamics
+- [`fit_within_state_dynamics()`](https://mengxu98.github.io/multiCSN/reference/fit_within_state_dynamics.md)
+  : Fit within-state conditional spline varying-coefficient dynamics
+- [`stratified_bootstrap_rows()`](https://mengxu98.github.io/multiCSN/reference/stratified_bootstrap_rows.md)
+  : Stratified bootstrap row indices along pseudotime
+- [`plot_within_state_curves()`](https://mengxu98.github.io/multiCSN/reference/plot_within_state_curves.md)
+  : Plot within-state dynamic coefficient trajectories
 
 ### Consensus peaks and perturbation truth
 
@@ -467,8 +423,6 @@ the full interface.
   : rough_hierarchy
 - [`score_targets()`](https://mengxu98.github.io/multiCSN/reference/score_targets.md)
   : Function to score targets of effectors
-- [`SetNetwork()`](https://mengxu98.github.io/multiCSN/reference/SetNetwork.md)
-  : Set Network object
 
 ### Example data and datasets
 
@@ -508,6 +462,8 @@ the full interface.
   : Project strongest sign-consistent mediated paths
 - [`prioritize_features()`](https://mengxu98.github.io/multiCSN/reference/prioritize_features.md)
   : Prioritize network features using network or integrated evidence
+- [`prioritize_regulons()`](https://mengxu98.github.io/multiCSN/reference/prioritize_regulons.md)
+  : Prioritize signed regulons and their target genes
 - [`rank_features()`](https://mengxu98.github.io/multiCSN/reference/rank_features.md)
   : Rank network features across ordered states
 - [`select_key_targets()`](https://mengxu98.github.io/multiCSN/reference/select_key_targets.md)
@@ -538,12 +494,18 @@ the full interface.
 
 ### Multiome locus and motif plots
 
+- [`peak_detection_tracks()`](https://mengxu98.github.io/multiCSN/reference/peak_detection_tracks.md)
+  : Display peak detection by group at genomic coordinates
 - [`plot_key_target_multiome()`](https://mengxu98.github.io/multiCSN/reference/plot_key_target_multiome.md)
   : Plot integrated key-target ranking with ATAC support
 - [`plot_key_tf_multiome()`](https://mengxu98.github.io/multiCSN/reference/plot_key_tf_multiome.md)
   : Plot integrated multiome key-TF scores
 - [`plot_key_tf_summary_figure()`](https://mengxu98.github.io/multiCSN/reference/plot_key_tf_summary_figure.md)
   : Plot manuscript Figure 3 key-TF summary
+- [`plot_regulatory_locus()`](https://mengxu98.github.io/multiCSN/reference/plot_regulatory_locus.md)
+  : Plot a multi-track cis-regulatory locus with peak-to-TSS links
+- [`plot_peak_metaprofile()`](https://mengxu98.github.io/multiCSN/reference/plot_peak_metaprofile.md)
+  : Plot peak-centered external signal metaprofiles
 - [`plot_target_locus_signac()`](https://mengxu98.github.io/multiCSN/reference/plot_target_locus_signac.md)
   : Plot a target-gene locus using Signac when available, with robust
   fallbacks
@@ -564,6 +526,8 @@ the full interface.
   : Read peak assay annotations
 - [`map_peak_ranges_to_genome()`](https://mengxu98.github.io/multiCSN/reference/map_peak_ranges_to_genome.md)
   : Map peak sequence names to a genome
+- [`network_ordinal_weight()`](https://mengxu98.github.io/multiCSN/reference/network_ordinal_weight.md)
+  : Rank signed network edges by deletion evidence
 - [`normalize_chromatin_assay()`](https://mengxu98.github.io/multiCSN/reference/normalize_chromatin_assay.md)
   : Normalize an ATAC assay to a Signac ChromatinAssay
 - [`parse_peak_ranges()`](https://mengxu98.github.io/multiCSN/reference/parse_peak_ranges.md)

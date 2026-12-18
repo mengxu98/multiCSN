@@ -14,6 +14,7 @@ inferCSN(
   max_support_size = NULL,
   lag_fraction = 0.05,
   lag_steps = NULL,
+  ebic_gamma = 0,
   cores = 1,
   verbose = TRUE,
   method = c("greedy_l0", "L0", "L0L1", "L0L2"),
@@ -75,6 +76,7 @@ inferCSN(
   max_support_size = NULL,
   lag_fraction = 0.05,
   lag_steps = NULL,
+  ebic_gamma = 0,
   cores = 1,
   verbose = TRUE,
   method = c("greedy_l0", "L0", "L0L1", "L0L2"),
@@ -87,7 +89,7 @@ inferCSN(
 - object:
 
   Expression matrix, `Network`, `Seurat`, or `CSNObject`. Matrix input
-  has cells in rows and genes in columns and is handled by
+  is handled by
   [`inferCSN::inferCSN()`](https://mengxu98.github.io/inferCSN/reference/inferCSN.html).
 
 - pseudotime:
@@ -237,9 +239,9 @@ data("example_matrix", package = "inferCSN")
 network_table_1 <- inferCSN(
   example_matrix
 )
-#> ℹ [2026-12-17 05:39:04] Inferring network for <matrix/array>...
-#> ✔ [2026-12-17 05:39:04] Inferring network done
-#> ℹ [2026-12-17 05:39:04] Network information:
+#> ℹ [2026-12-18 03:45:01] Inferring network for <matrix/array>...
+#> ✔ [2026-12-18 03:45:01] Inferring network done
+#> ℹ [2026-12-18 03:45:01] Network information:
 #> ℹ                         Edges Regulators Targets
 #> ℹ                       1    12          6       6
 
@@ -247,9 +249,9 @@ network_table_2 <- inferCSN(
   example_matrix,
   cores = 2
 )
-#> ℹ [2026-12-17 05:39:04] Inferring network for <matrix/array>...
-#> ✔ [2026-12-17 05:39:04] Inferring network done
-#> ℹ [2026-12-17 05:39:04] Network information:
+#> ℹ [2026-12-18 03:45:01] Inferring network for <matrix/array>...
+#> ✔ [2026-12-18 03:45:01] Inferring network done
+#> ℹ [2026-12-18 03:45:01] Network information:
 #> ℹ                         Edges Regulators Targets
 #> ℹ                       1    12          6       6
 
@@ -273,9 +275,9 @@ inferCSN(
   regulators = c("g1", "g2"),
   targets = c("g3", "g4")
 )
-#> ℹ [2026-12-17 05:39:04] Inferring network for <matrix/array>...
-#> ✔ [2026-12-17 05:39:04] Inferring network done
-#> ℹ [2026-12-17 05:39:04] Network information:
+#> ℹ [2026-12-18 03:45:01] Inferring network for <matrix/array>...
+#> ✔ [2026-12-18 03:45:01] Inferring network done
+#> ℹ [2026-12-18 03:45:01] Network information:
 #> ℹ                         Edges Regulators Targets
 #> ℹ                       1     4          2       2
 #>   regulator target weight
@@ -288,11 +290,11 @@ inferCSN(
   regulators = c("g1", "g2"),
   targets = c("g3", "g0")
 )
-#> ℹ [2026-12-17 05:39:04] Inferring network for <matrix/array>...
-#> ! [2026-12-17 05:39:04] Ignoring 1 requested targets absent from `object`: g0
-#> Warning: Ignoring 1 requested targets absent from `object`: g0
-#> ✔ [2026-12-17 05:39:04] Inferring network done
-#> ℹ [2026-12-17 05:39:04] Network information:
+#> ℹ [2026-12-18 03:45:01] Inferring network for <matrix/array>...
+#> ! [2026-12-18 03:45:01] Ignoring 1 requested targets absent from `object`: "g0"
+#> Warning: Ignoring 1 requested targets absent from `object`: "g0"
+#> ✔ [2026-12-18 03:45:01] Inferring network done
+#> ℹ [2026-12-18 03:45:01] Network information:
 #> ℹ                         Edges Regulators Targets
 #> ℹ                       1     2          2       1
 #>   regulator target weight
@@ -323,7 +325,7 @@ object <- initiate_object(
   verbose = FALSE
 )
 
-genome <- getExportedValue("BSgenome.Hsapiens.UCSC.hg38", "BSgenome.Hsapiens.UCSC.hg38")
+genome <- BSgenome.Hsapiens.UCSC.hg38::BSgenome.Hsapiens.UCSC.hg38
 object <- find_motifs(
   object,
   pfm = motifs,

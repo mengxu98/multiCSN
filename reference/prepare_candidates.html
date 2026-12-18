@@ -70,7 +70,9 @@ names and scans the selected peaks for motifs.</p>
 <span>  backend <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"motifmatchr"</span>, <span class="st">"signac"</span><span class="op">)</span>,</span>
 <span>  exclude_exons <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  align_annotation <span class="op">=</span> <span class="cn">TRUE</span>,</span>
-<span>  verbose <span class="op">=</span> <span class="cn">TRUE</span></span>
+<span>  verbose <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  motif_cores <span class="op">=</span> <span class="fl">1L</span>,</span>
+<span>  motif_batch_size <span class="op">=</span> <span class="fl">80L</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -120,23 +122,21 @@ annotation to its sequence levels.</p></dd>
 <dt id="arg-verbose">verbose<a class="anchor" aria-label="anchor" href="#arg-verbose"></a></dt>
 <dd><p>Print progress messages.</p></dd>
 
+
+<dt id="arg-motif-cores">motif_cores<a class="anchor" aria-label="anchor" href="#arg-motif-cores"></a></dt>
+<dd><p>Number of parallel worker processes for batched
+<code>"motifmatchr"</code> scanning.</p></dd>
+
+
+<dt id="arg-motif-batch-size">motif_batch_size<a class="anchor" aria-label="anchor" href="#arg-motif-batch-size"></a></dt>
+<dd><p>Number of motifs per batch when
+<code>motif_cores &gt; 1</code>.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>The object with candidate genes, peaks, transcription factors and
   motif matches.</p>
-    </div>
-    <div class="section level2">
-    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>Both assays require a single normalized layer named <code>data</code>. Join split
-layers with <code><a href="https://satijalab.github.io/seurat-object/reference/SplitLayers.html" class="external-link">SeuratObject::JoinLayers()</a></code> before preparing candidates.
-RNA values must use the normalization intended for the fit; chromatin values
-must be TF-IDF normalized. This function does not normalize either assay.</p>
-<p>Every call rebuilds the multiCSN candidate catalogue and clears networks from
-the previous catalogue on the returned object. It sets active identities from
-<code>group.by</code>, selects the RNA default assay and, when requested, extends
-annotation sequence levels. Other assays and metadata are retained.
-Keep the returned object and reuse it for fits of the same catalogue.</p>
     </div>
 
     <div class="section level2">

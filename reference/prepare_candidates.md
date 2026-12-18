@@ -21,7 +21,9 @@ prepare_candidates(
   backend = c("motifmatchr", "signac"),
   exclude_exons = TRUE,
   align_annotation = TRUE,
-  verbose = TRUE
+  verbose = TRUE,
+  motif_cores = 1L,
+  motif_batch_size = 80L
 )
 ```
 
@@ -73,26 +75,19 @@ prepare_candidates(
 
   Print progress messages.
 
+- motif_cores:
+
+  Number of parallel worker processes for batched `"motifmatchr"`
+  scanning.
+
+- motif_batch_size:
+
+  Number of motifs per batch when `motif_cores > 1`.
+
 ## Value
 
 The object with candidate genes, peaks, transcription factors and motif
 matches.
-
-## Details
-
-Both assays require a single normalized layer named `data`. Join split
-layers with
-[`SeuratObject::JoinLayers()`](https://satijalab.github.io/seurat-object/reference/SplitLayers.html)
-before preparing candidates. RNA values must use the normalization
-intended for the fit; chromatin values must be TF-IDF normalized. This
-function does not normalize either assay.
-
-Every call rebuilds the multiCSN candidate catalogue and clears networks
-from the previous catalogue on the returned object. It sets active
-identities from `group.by`, selects the RNA default assay and, when
-requested, extends annotation sequence levels. Other assays and metadata
-are retained. Keep the returned object and reuse it for fits of the same
-catalogue.
 
 ## Examples
 

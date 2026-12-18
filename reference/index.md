@@ -2,7 +2,7 @@
 
 - [`multiCSN`](https://mengxu98.github.io/multiCSN/reference/multiCSN-package.md)
   [`multiCSN-package`](https://mengxu98.github.io/multiCSN/reference/multiCSN-package.md)
-  : Inferring Cell-Specific Gene Regulatory Network
+  : Inferring Multilayer Cell-State-Specific Gene Regulatory Networks
 - [`multicsn_logo()`](https://mengxu98.github.io/multiCSN/reference/multicsn_logo.md)
   : The logo of multiCSN
 - [`inferCSN()`](https://mengxu98.github.io/multiCSN/reference/inferCSN.md)
@@ -29,6 +29,8 @@
   : Plot static networks
 - [`plot_contrast_networks()`](https://mengxu98.github.io/multiCSN/reference/plot_contrast_networks.md)
   : Plot contrast networks
+- [`plot_circular_network()`](https://mengxu98.github.io/multiCSN/reference/plot_circular_network.md)
+  : Plot a circular state-sectored signed regulatory network
 - [`plot_network_heatmap()`](https://mengxu98.github.io/multiCSN/reference/plot_network_heatmap.md)
   : Plot a network heatmap
 - [`plot_detail_network()`](https://mengxu98.github.io/multiCSN/reference/plot_detail_network.md)
@@ -145,6 +147,14 @@
   : Validate a layered network result directory
 - [`classify_edge_transitions()`](https://mengxu98.github.io/multiCSN/reference/classify_edge_transitions.md)
   : Classify edges between two network states
+- [`build_spline_design()`](https://mengxu98.github.io/multiCSN/reference/build_spline_design.md)
+  : Build a natural cubic spline design for within-state dynamics
+- [`fit_within_state_dynamics()`](https://mengxu98.github.io/multiCSN/reference/fit_within_state_dynamics.md)
+  : Fit within-state conditional spline varying-coefficient dynamics
+- [`stratified_bootstrap_rows()`](https://mengxu98.github.io/multiCSN/reference/stratified_bootstrap_rows.md)
+  : Stratified bootstrap row indices along pseudotime
+- [`plot_within_state_curves()`](https://mengxu98.github.io/multiCSN/reference/plot_within_state_curves.md)
+  : Plot within-state dynamic coefficient trajectories
 
 ### Consensus peaks and perturbation truth
 
@@ -343,8 +353,6 @@
   : rough_hierarchy
 - [`score_targets()`](https://mengxu98.github.io/multiCSN/reference/score_targets.md)
   : Function to score targets of effectors
-- [`SetNetwork()`](https://mengxu98.github.io/multiCSN/reference/SetNetwork.md)
-  : Set Network object
 
 ### Example data and datasets
 
@@ -384,6 +392,8 @@
   : Project strongest sign-consistent mediated paths
 - [`prioritize_features()`](https://mengxu98.github.io/multiCSN/reference/prioritize_features.md)
   : Prioritize network features using network or integrated evidence
+- [`prioritize_regulons()`](https://mengxu98.github.io/multiCSN/reference/prioritize_regulons.md)
+  : Prioritize signed regulons and their target genes
 - [`rank_features()`](https://mengxu98.github.io/multiCSN/reference/rank_features.md)
   : Rank network features across ordered states
 - [`select_key_targets()`](https://mengxu98.github.io/multiCSN/reference/select_key_targets.md)
@@ -414,12 +424,18 @@
 
 ### Multiome locus and motif plots
 
+- [`peak_detection_tracks()`](https://mengxu98.github.io/multiCSN/reference/peak_detection_tracks.md)
+  : Display peak detection by group at genomic coordinates
 - [`plot_key_target_multiome()`](https://mengxu98.github.io/multiCSN/reference/plot_key_target_multiome.md)
   : Plot integrated key-target ranking with ATAC support
 - [`plot_key_tf_multiome()`](https://mengxu98.github.io/multiCSN/reference/plot_key_tf_multiome.md)
   : Plot integrated multiome key-TF scores
 - [`plot_key_tf_summary_figure()`](https://mengxu98.github.io/multiCSN/reference/plot_key_tf_summary_figure.md)
   : Plot manuscript Figure 3 key-TF summary
+- [`plot_regulatory_locus()`](https://mengxu98.github.io/multiCSN/reference/plot_regulatory_locus.md)
+  : Plot a multi-track cis-regulatory locus with peak-to-TSS links
+- [`plot_peak_metaprofile()`](https://mengxu98.github.io/multiCSN/reference/plot_peak_metaprofile.md)
+  : Plot peak-centered external signal metaprofiles
 - [`plot_target_locus_signac()`](https://mengxu98.github.io/multiCSN/reference/plot_target_locus_signac.md)
   : Plot a target-gene locus using Signac when available, with robust
   fallbacks
@@ -440,6 +456,8 @@
   : Read peak assay annotations
 - [`map_peak_ranges_to_genome()`](https://mengxu98.github.io/multiCSN/reference/map_peak_ranges_to_genome.md)
   : Map peak sequence names to a genome
+- [`network_ordinal_weight()`](https://mengxu98.github.io/multiCSN/reference/network_ordinal_weight.md)
+  : Rank signed network edges by deletion evidence
 - [`normalize_chromatin_assay()`](https://mengxu98.github.io/multiCSN/reference/normalize_chromatin_assay.md)
   : Normalize an ATAC assay to a Signac ChromatinAssay
 - [`parse_peak_ranges()`](https://mengxu98.github.io/multiCSN/reference/parse_peak_ranges.md)

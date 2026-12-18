@@ -36,6 +36,7 @@
 <url><loc>https://mengxu98.github.io/multiCSN/reference/as_edge_table.html</loc></url>
 <url><loc>https://mengxu98.github.io/multiCSN/reference/assign_genes_to_states.html</loc></url>
 <url><loc>https://mengxu98.github.io/multiCSN/reference/assign_network.html</loc></url>
+<url><loc>https://mengxu98.github.io/multiCSN/reference/build_spline_design.html</loc></url>
 <url><loc>https://mengxu98.github.io/multiCSN/reference/calculate_accuracy.html</loc></url>
 <url><loc>https://mengxu98.github.io/multiCSN/reference/calculate_auc.html</loc></url>
 <url><loc>https://mengxu98.github.io/multiCSN/reference/calculate_auprc.html</loc></url>
@@ -97,6 +98,7 @@
 <url><loc>https://mengxu98.github.io/multiCSN/reference/fit_models.html</loc></url>
 <url><loc>https://mengxu98.github.io/multiCSN/reference/fit_perturbation_effects.html</loc></url>
 <url><loc>https://mengxu98.github.io/multiCSN/reference/fit_srm2.html</loc></url>
+<url><loc>https://mengxu98.github.io/multiCSN/reference/fit_within_state_dynamics.html</loc></url>
 <url><loc>https://mengxu98.github.io/multiCSN/reference/format_coefs.html</loc></url>
 <url><loc>https://mengxu98.github.io/multiCSN/reference/get_attribute.html</loc></url>
 <url><loc>https://mengxu98.github.io/multiCSN/reference/get_layer_data.html</loc></url>
@@ -123,14 +125,17 @@
 <url><loc>https://mengxu98.github.io/multiCSN/reference/multiCSN-package.html</loc></url>
 <url><loc>https://mengxu98.github.io/multiCSN/reference/multicsn_logo.html</loc></url>
 <url><loc>https://mengxu98.github.io/multiCSN/reference/network_endpoints.html</loc></url>
+<url><loc>https://mengxu98.github.io/multiCSN/reference/network_ordinal_weight.html</loc></url>
 <url><loc>https://mengxu98.github.io/multiCSN/reference/normalize_chromatin_assay.html</loc></url>
 <url><loc>https://mengxu98.github.io/multiCSN/reference/order_genes.html</loc></url>
 <url><loc>https://mengxu98.github.io/multiCSN/reference/parse_peak_ranges.html</loc></url>
 <url><loc>https://mengxu98.github.io/multiCSN/reference/parse_regulators_targets.html</loc></url>
+<url><loc>https://mengxu98.github.io/multiCSN/reference/peak_detection_tracks.html</loc></url>
 <url><loc>https://mengxu98.github.io/multiCSN/reference/phastConsElements20Mammals.UCSC.hg38.html</loc></url>
 <url><loc>https://mengxu98.github.io/multiCSN/reference/plotPerturbation.html</loc></url>
 <url><loc>https://mengxu98.github.io/multiCSN/reference/plotPerturbationTrajectory.html</loc></url>
 <url><loc>https://mengxu98.github.io/multiCSN/reference/plot_celltype_specificity_heatmap.html</loc></url>
+<url><loc>https://mengxu98.github.io/multiCSN/reference/plot_circular_network.html</loc></url>
 <url><loc>https://mengxu98.github.io/multiCSN/reference/plot_coefficient.html</loc></url>
 <url><loc>https://mengxu98.github.io/multiCSN/reference/plot_coefficients.html</loc></url>
 <url><loc>https://mengxu98.github.io/multiCSN/reference/plot_contrast_networks.html</loc></url>
@@ -151,6 +156,8 @@
 <url><loc>https://mengxu98.github.io/multiCSN/reference/plot_network_graph.html</loc></url>
 <url><loc>https://mengxu98.github.io/multiCSN/reference/plot_network_heatmap.html</loc></url>
 <url><loc>https://mengxu98.github.io/multiCSN/reference/plot_network_summary.html</loc></url>
+<url><loc>https://mengxu98.github.io/multiCSN/reference/plot_peak_metaprofile.html</loc></url>
+<url><loc>https://mengxu98.github.io/multiCSN/reference/plot_regulatory_locus.html</loc></url>
 <url><loc>https://mengxu98.github.io/multiCSN/reference/plot_rewiring.html</loc></url>
 <url><loc>https://mengxu98.github.io/multiCSN/reference/plot_rewiring_overview_figure.html</loc></url>
 <url><loc>https://mengxu98.github.io/multiCSN/reference/plot_state_network_summary.html</loc></url>
@@ -165,12 +172,14 @@
 <url><loc>https://mengxu98.github.io/multiCSN/reference/plot_tf_network.html</loc></url>
 <url><loc>https://mengxu98.github.io/multiCSN/reference/plot_tf_peak_overlap_scenic_style.html</loc></url>
 <url><loc>https://mengxu98.github.io/multiCSN/reference/plot_top_features.html</loc></url>
+<url><loc>https://mengxu98.github.io/multiCSN/reference/plot_within_state_curves.html</loc></url>
 <url><loc>https://mengxu98.github.io/multiCSN/reference/pre_pseudotime_matrix.html</loc></url>
 <url><loc>https://mengxu98.github.io/multiCSN/reference/predictPerturbation.html</loc></url>
 <url><loc>https://mengxu98.github.io/multiCSN/reference/prepare_candidates.html</loc></url>
 <url><loc>https://mengxu98.github.io/multiCSN/reference/print.html</loc></url>
 <url><loc>https://mengxu98.github.io/multiCSN/reference/print.multicsn_logo.html</loc></url>
 <url><loc>https://mengxu98.github.io/multiCSN/reference/prioritize_features.html</loc></url>
+<url><loc>https://mengxu98.github.io/multiCSN/reference/prioritize_regulons.html</loc></url>
 <url><loc>https://mengxu98.github.io/multiCSN/reference/project_counts_to_consensus.html</loc></url>
 <url><loc>https://mengxu98.github.io/multiCSN/reference/pseudobulk_perturbation.html</loc></url>
 <url><loc>https://mengxu98.github.io/multiCSN/reference/rank_features.html</loc></url>
@@ -187,6 +196,7 @@
 <url><loc>https://mengxu98.github.io/multiCSN/reference/split_states_by_pseudotime.html</loc></url>
 <url><loc>https://mengxu98.github.io/multiCSN/reference/state_dynamic.html</loc></url>
 <url><loc>https://mengxu98.github.io/multiCSN/reference/static_shortest_path.html</loc></url>
+<url><loc>https://mengxu98.github.io/multiCSN/reference/stratified_bootstrap_rows.html</loc></url>
 <url><loc>https://mengxu98.github.io/multiCSN/reference/strongest_mediated_projection.html</loc></url>
 <url><loc>https://mengxu98.github.io/multiCSN/reference/subnets.html</loc></url>
 <url><loc>https://mengxu98.github.io/multiCSN/reference/subsampling.html</loc></url>

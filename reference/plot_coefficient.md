@@ -27,7 +27,7 @@ plot_coefficient(
 - style:
 
   Plotting style: `"binary"` or `"continuous"`. Both use
-  [thisplot::StatPlot](https://mengxu98.github.io/thisplot/reference/StatPlot.html)
+  [thisplot::plot_stat](https://mengxu98.github.io/thisplot/reference/plot_stat.html)
   signed value bars; `"binary"` uses the two endpoint colors and
   `"continuous"` includes a neutral midpoint color.
 
@@ -59,7 +59,7 @@ plot_coefficient(
 - ...:
 
   Additional arguments passed to
-  [thisplot::StatPlot](https://mengxu98.github.io/thisplot/reference/StatPlot.html).
+  [thisplot::plot_stat](https://mengxu98.github.io/thisplot/reference/plot_stat.html).
 
 ## Value
 

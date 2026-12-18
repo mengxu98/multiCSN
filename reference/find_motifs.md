@@ -15,6 +15,8 @@ find_motifs(
   motif_tfs = NULL,
   backend = c("signac", "motifmatchr"),
   verbose = TRUE,
+  motif_cores = 1L,
+  motif_batch_size = 80L,
   ...
 )
 
@@ -58,9 +60,18 @@ find_motifs(object, ...)
 
   Display messages.
 
+- motif_cores:
+
+  Number of parallel worker processes for batched \`"motifmatchr"\`
+  scanning (ignored on Windows or for \`"signac"\`).
+
+- motif_batch_size:
+
+  Number of motifs per batch when \`motif_cores \> 1\`.
+
 ## Value
 
-A CSNObject object with updated motif info.
+A Seurat object with updated motif info.
 
 ## Examples
 
@@ -79,7 +90,7 @@ object <- initiate_object(
   verbose = FALSE
 )
 
-genome <- getExportedValue("BSgenome.Hsapiens.UCSC.hg38", "BSgenome.Hsapiens.UCSC.hg38")
+genome <- BSgenome.Hsapiens.UCSC.hg38::BSgenome.Hsapiens.UCSC.hg38
 object <- find_motifs(
   object,
   pfm = motifs,
