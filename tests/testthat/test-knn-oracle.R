@@ -51,7 +51,7 @@ test_that("KNN has exact neighbor identities when distances are not tied", {
   expect_equal(one$idx, unname(expected))
   expect_equal(igraph::ecount(one$graph_knn), 2L * nrow(x))
   expect_false(any(igraph::which_loop(one$graph_knn)))
-  two <- thisutils::run_biocneighbors_knn(x, k = 2, exclude_self = TRUE, n_threads = 2)
+  two <- thisutils::find_knn(x, k = 2, exclude_self = TRUE, cores = 2)
   expect_identical(one$idx, two$idx)
   expect_identical(one$dist, two$dist)
 })

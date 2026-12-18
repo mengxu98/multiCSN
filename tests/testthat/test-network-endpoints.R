@@ -273,3 +273,20 @@ test_that("endpoint validation rejects nonempty corrupt output files", {
     expect_identical(validate_network_endpoints(root), TRUE)
   }
 })
+
+test_that("accounting counts match the selected edges for each target", {
+  root <- tempfile("endpoint-counts-")
+  on.exit(unlink(root, recursive = TRUE), add = TRUE)
+  fit <- fake_layered_fit()
+  fit$accounting$tf_gene$n_selected <- c(0L, 2L)
+  write_network_endpoints(fit, root, format = "tsv.gz")
+  expect_false(validate_network_endpoints(root, error = FALSE))
+  expect_error(validate_network_endpoints(root), "accounting counts")
+  fit$accounting$tf_gene$n_selected <- c(1L, 1L)
+  fit$accounting$tf_gene$target <- c("g1", "unknown")
+  write_network_endpoints(fit, root, format = "tsv.gz", overwrite = TRUE)
+  expect_false(validate_network_endpoints(root, error = FALSE))
+  fit$accounting$tf_gene$target <- c("g2", "g1")
+  write_network_endpoints(fit, root, format = "tsv.gz", overwrite = TRUE)
+  expect_true(validate_network_endpoints(root))
+})
