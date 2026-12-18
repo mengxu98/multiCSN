@@ -290,3 +290,18 @@ test_that("accounting counts match the selected edges for each target", {
   write_network_endpoints(fit, root, format = "tsv.gz", overwrite = TRUE)
   expect_true(validate_network_endpoints(root))
 })
+
+test_that("compressed endpoints require gzip content and remain readable after repair", {
+  root <- tempfile("endpoint-gzip-")
+  on.exit(unlink(root, recursive = TRUE), add = TRUE)
+  fit <- fake_layered_fit()
+  for (format in c("tsv.gz", "csv.gz")) {
+    write_network_endpoints(fit, root, format = format)
+    path <- file.path(root, paste0("tf_gene.", format))
+    data.table::fwrite(fit$tf_gene, path, compress = "none", sep = if (format == "tsv.gz") "\t" else ",")
+    expect_false(validate_network_endpoints(root, format = format, error = FALSE))
+    expect_error(validate_network_endpoints(root, format = format), "Invalid gzip")
+    write_network_endpoints(fit, root, format = format, overwrite = TRUE)
+    expect_true(validate_network_endpoints(root, format = format))
+  }
+})
