@@ -32,7 +32,7 @@ plot_peak_metaprofile(
 \item{value_col}{Column name for mean coverage or signal percentage.}
 
 \item{se_col}{Optional column name for standard errors (draws a ribbon of
-\code{value +/- ci_mult * se}).}
+\verb{value +/- ci_mult * se}).}
 
 \item{group_col}{Column name distinguishing selected versus background peak
 sets.}

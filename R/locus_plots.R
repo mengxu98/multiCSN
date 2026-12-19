@@ -1,19 +1,20 @@
 #' Normalize an ATAC assay to a Signac ChromatinAssay
 #'
-#' @param object A \code{Seurat} object.
+#' @md
+#' @param object A `Seurat` object.
 #' @param peak_assay Name of the assay to normalize. Defaults to
-#'   \code{Params(object)$peak_assay} or \code{"ATAC"} when present.
+#'   `Params(object)$peak_assay` or `"ATAC"` when present.
 #' @param new_assay Optional assay name to write to. Defaults to overwriting
-#'   \code{peak_assay}.
+#'   `peak_assay`.
 #' @param fragments Optional fragment object/path passed to
-#'   \code{Signac::CreateChromatinAssay()}.
-#' @param annotation Optional gene annotation \code{GRanges}. Defaults to the
+#'   `Signac::CreateChromatinAssay()`.
+#' @param annotation Optional gene annotation `GRanges`. Defaults to the
 #'   current assay annotation when available.
 #' @param genome Optional genome metadata forwarded to
-#'   \code{Signac::CreateChromatinAssay()}.
+#'   `Signac::CreateChromatinAssay()`.
 #' @param sep Separator used in peak names.
 #'
-#' @return A \code{Seurat} object with a \code{ChromatinAssay}.
+#' @return A `Seurat` object with a `ChromatinAssay`.
 #' @export
 normalize_chromatin_assay <- function(
   object,
@@ -25,12 +26,12 @@ normalize_chromatin_assay <- function(
   sep = c("-", "-")
 ) {
   if (!methods::is(object, "Seurat")) {
-    stop("normalize_chromatin_assay: object must be a Seurat object.", call. = FALSE)
+    log_message("normalize_chromatin_assay: object must be a Seurat object", message_type = "error")
   }
 
   peak_assay <- peak_assay %ss% (tryCatch(Params(object)$peak_assay, error = function(e) NULL) %ss% if ("ATAC" %in% names(object@assays)) "ATAC" else NULL)
   if (is.null(peak_assay) || !peak_assay %in% names(object@assays)) {
-    stop("normalize_chromatin_assay: unable to identify peak assay.", call. = FALSE)
+    log_message("normalize_chromatin_assay: unable to identify peak assay", message_type = "error")
   }
   new_assay <- new_assay %ss% peak_assay
 
@@ -53,7 +54,10 @@ normalize_chromatin_assay <- function(
     error = function(e) NULL
   )
   if (is.null(counts) || nrow(counts) == 0) {
-    stop("normalize_chromatin_assay: counts layer is required to create a ChromatinAssay.", call. = FALSE)
+    log_message(
+      "normalize_chromatin_assay: counts layer is required to create a ChromatinAssay",
+      message_type = "error"
+    )
   }
 
   peak_ranges <- tryCatch(
@@ -61,7 +65,10 @@ normalize_chromatin_assay <- function(
     error = function(e) NULL
   )
   if (is.null(peak_ranges) || length(peak_ranges) != nrow(counts)) {
-    stop("normalize_chromatin_assay: failed to parse peak coordinates from rownames.", call. = FALSE)
+    log_message(
+      "normalize_chromatin_assay: failed to parse peak coordinates from rownames",
+      message_type = "error"
+    )
   }
 
   chrom_assay <- Signac::CreateChromatinAssay(
@@ -106,7 +113,7 @@ resolve_peak_assay_for_locus <- function(object, peak_assay = NULL) {
   peak_assay <- peak_assay %ss% if (length(chromatin_assays) > 0) chromatin_assays[[1]] else NULL
   peak_assay <- peak_assay %ss% if ("ATAC" %in% assay_names) "ATAC" else NULL
   if (is.null(peak_assay) || !peak_assay %in% names(object@assays)) {
-    stop("Unable to find a peak assay for locus plotting.", call. = FALSE)
+    log_message("Unable to find a peak assay for locus plotting", message_type = "error")
   }
   peak_assay
 }
@@ -128,7 +135,7 @@ build_gene_peak_map_local <- function(
 
   gene_annot <- Signac::Annotation(object[[peak_assay]])
   if (is.null(gene_annot)) {
-    stop("Peak assay is missing genomic annotations.", call. = FALSE)
+    log_message("Peak assay is missing genomic annotations", message_type = "error")
   }
   gene_annot <- gene_annot[gene_annot$gene_name %in% genes]
   gene_annot <- gene_annot[!duplicated(gene_annot$gene_name)]
@@ -150,14 +157,15 @@ build_gene_peak_map_local <- function(
 
 #' Plot TF-supported peak overlap across ordered states
 #'
-#' @param object A \code{Seurat} object.
-#' @param key_target_tbl Output of \code{\link{prioritize_features}} with \code{type = "targets"} and \code{strategy = "integrated"}.
+#' @md
+#' @param object A `Seurat` object.
+#' @param key_target_tbl Output of [prioritize_features()] with `type = "targets"` and `strategy = "integrated"`.
 #' @param tfs TFs to visualize.
 #' @param pseudotime_column Pseudotime column used for state assignment.
 #' @param peak_assay Peak assay name.
 #' @param top_targets_per_tf Number of target genes retained per TF.
 #'
-#' @return A \code{ggplot} object.
+#' @return A `ggplot` object.
 #' @export
 plot_tf_peak_overlap_scenic_style <- function(
   object,
@@ -167,17 +175,23 @@ plot_tf_peak_overlap_scenic_style <- function(
   peak_assay = NULL,
   top_targets_per_tf = 6
 ) {
-  check_r(c("ComplexHeatmap", "circlize", "patchwork", "thisplot"), strict = TRUE, verbose = FALSE)
+  check_r(c("ComplexHeatmap", "circlize", "patchwork", "thisplot"), install = FALSE, strict = TRUE, verbose = FALSE)
   peak_assay <- resolve_peak_assay_for_locus(object, peak_assay)
   tfs <- unique(as.character(tfs))
   tfs <- tfs[!is.na(tfs) & nzchar(tfs)]
   if (length(tfs) == 0 || is.null(key_target_tbl) || nrow(key_target_tbl) == 0) {
-    stop("plot_tf_peak_overlap_scenic_style: tfs and key_target_tbl are required.", call. = FALSE)
+    log_message(
+      "plot_tf_peak_overlap_scenic_style: tfs and key_target_tbl are required",
+      message_type = "error"
+    )
   }
 
   target_tbl <- key_target_tbl[key_target_tbl$tf %in% tfs, , drop = FALSE]
   if (nrow(target_tbl) == 0) {
-    stop("plot_tf_peak_overlap_scenic_style: no TF-target rows remained after filtering.", call. = FALSE)
+    log_message(
+      "plot_tf_peak_overlap_scenic_style: no TF-target rows remained after filtering",
+      message_type = "error"
+    )
   }
   target_tbl <- do.call(rbind, lapply(split(target_tbl, target_tbl$tf), function(df) {
     df <- df[order(df$target_score, decreasing = TRUE), , drop = FALSE]
@@ -192,7 +206,10 @@ plot_tf_peak_overlap_scenic_style <- function(
   )
   peak_tf <- build_peak_tf_incidence(object, tfs = tfs)
   if (is.null(gene_peak_map) || is.null(peak_tf)) {
-    stop("plot_tf_peak_overlap_scenic_style: unable to construct peak support matrices.", call. = FALSE)
+    log_message(
+      "plot_tf_peak_overlap_scenic_style: unable to construct peak support matrices",
+      message_type = "error"
+    )
   }
 
   common_peaks <- intersect(rownames(gene_peak_map), rownames(peak_tf))
@@ -213,7 +230,10 @@ plot_tf_peak_overlap_scenic_style <- function(
   names(tf_peak_sets) <- tfs
   tf_peak_sets <- tf_peak_sets[lengths(tf_peak_sets) > 0]
   if (length(tf_peak_sets) == 0) {
-    stop("plot_tf_peak_overlap_scenic_style: no TF-supported peak sets available.", call. = FALSE)
+    log_message(
+      "plot_tf_peak_overlap_scenic_style: no TF-supported peak sets available",
+      message_type = "error"
+    )
   }
 
   state_levels <- get_ordered_state_levels(unique(as.character(key_target_tbl$anchor_state)))
@@ -234,7 +254,10 @@ plot_tf_peak_overlap_scenic_style <- function(
   }
   group_sets <- group_sets[lengths(group_sets) > 0]
   if (length(group_sets) == 0) {
-    stop("plot_tf_peak_overlap_scenic_style: no overlap groups available.", call. = FALSE)
+    log_message(
+      "plot_tf_peak_overlap_scenic_style: no overlap groups available",
+      message_type = "error"
+    )
   }
 
   heat_df <- do.call(rbind, lapply(names(group_sets), function(group_name) {
@@ -326,7 +349,7 @@ build_signac_links_for_target <- function(
     target_tbl <- target_tbl[target_tbl$tf %in% tfs, , drop = FALSE]
   }
   if (nrow(target_tbl) == 0) {
-    stop(sprintf("No target records found for %s.", target_gene), call. = FALSE)
+    log_message("No target records found for {target_gene}", message_type = "error")
   }
 
   tfs_use <- unique(target_tbl$tf)
@@ -338,7 +361,7 @@ build_signac_links_for_target <- function(
   )
   peak_tf <- build_peak_tf_incidence(object, tfs = tfs_use)
   if (is.null(gene_peak_map) || is.null(peak_tf)) {
-    stop("Unable to construct peak-to-gene or peak-to-TF mappings.", call. = FALSE)
+    log_message("Unable to construct peak-to-gene or peak-to-TF mappings", message_type = "error")
   }
 
   common_peaks <- intersect(rownames(gene_peak_map), rownames(peak_tf))
@@ -346,7 +369,7 @@ build_signac_links_for_target <- function(
   peak_tf <- peak_tf[common_peaks, tfs_use, drop = FALSE]
   peak_keep <- rownames(gene_peak_map)[Matrix::rowSums(gene_peak_map != 0) > 0]
   if (length(peak_keep) == 0) {
-    stop(sprintf("No linked peaks found for %s.", target_gene), call. = FALSE)
+    log_message("No linked peaks found for {target_gene}", message_type = "error")
   }
 
   gene_annot <- Signac::Annotation(object[[peak_assay]])
@@ -392,7 +415,7 @@ build_signac_links_for_target <- function(
     }))
   }))
   if (is.null(link_df) || nrow(link_df) == 0) {
-    stop(sprintf("No TF-supported links found for %s.", target_gene), call. = FALSE)
+    log_message("No TF-supported links found for {target_gene}", message_type = "error")
   }
 
   link_df_raw <- link_df
@@ -506,7 +529,7 @@ build_peak_pseudocoverage_plot <- function(
 
   cov_df$group <- factor(cov_df$group, levels = rev(group_levels))
   ggplot2::ggplot(cov_df, ggplot2::aes(x = x, y = value)) +
-    ggplot2::geom_area(fill = "#9ECAE1", alpha = 0.9, linewidth = 0) +
+    ggplot2::geom_area(fill = "#A2D2E2", alpha = 0.9, linewidth = 0) +
     ggplot2::geom_line(color = "#4A4A4A", linewidth = 0.25) +
     ggplot2::facet_grid(group ~ ., scales = "free_y", switch = "y") +
     ggplot2::theme_bw() +
@@ -541,12 +564,12 @@ build_gene_model_plot <- function(
     ggplot2::geom_segment(
       ggplot2::aes(x = start, xend = end, y = 0, yend = 0),
       linewidth = 1.2,
-      color = "#238B45"
+      color = "#20894D"
     ) +
     ggplot2::geom_point(
       ggplot2::aes(x = (start + end) / 2, y = 0),
       size = 2,
-      color = "#238B45"
+      color = "#20894D"
     ) +
     ggplot2::annotate(
       "text",
@@ -554,7 +577,7 @@ build_gene_model_plot <- function(
       y = -0.15,
       label = gene_label,
       size = 4,
-      color = "#238B45"
+      color = "#20894D"
     ) +
     ggplot2::coord_cartesian(
       xlim = c(GenomicRanges::start(region_gr), GenomicRanges::end(region_gr)),
@@ -621,7 +644,7 @@ build_link_arc_plot <- function(
     ) +
     ggplot2::geom_rect(
       ggplot2::aes(xmin = peak_start, xmax = peak_end, ymin = 0.40, ymax = 0.49),
-      fill = "#9ECAE1",
+      fill = "#A2D2E2",
       alpha = 0.85,
       color = NA
     ) +
@@ -649,12 +672,13 @@ build_link_arc_plot <- function(
 
 #' Plot a target-gene locus using Signac when available, with robust fallbacks
 #'
-#' @param object A \code{Seurat} object.
+#' @md
+#' @param object A `Seurat` object.
 #' @param target_gene Target gene symbol.
-#' @param key_target_tbl Output of \code{\link{prioritize_features}} with \code{type = "targets"} and \code{strategy = "integrated"}.
+#' @param key_target_tbl Output of [prioritize_features()] with `type = "targets"` and `strategy = "integrated"`.
 #' @param tfs Optional TF subset used to build links.
 #' @param pseudotime_column Pseudotime column used for state assignment.
-#' @param assay RNA assay used for expression tracks when \code{CoveragePlot()}
+#' @param assay RNA assay used for expression tracks when `CoveragePlot()`
 #'   is available.
 #' @param peak_assay Peak assay name.
 #' @param extend_upstream,extend_downstream Genomic extension around the gene.
@@ -685,7 +709,7 @@ plot_target_locus_signac <- function(
   show_tf_labels = TRUE,
   normalize_tracks = TRUE
 ) {
-  check_r(c("patchwork", "thisplot"), strict = TRUE, verbose = FALSE)
+  check_r(c("patchwork", "thisplot"), install = FALSE, strict = TRUE, verbose = FALSE)
   peak_assay <- resolve_peak_assay_for_locus(object, peak_assay)
   state_info <- ensure_state_group_column(
     object = object,
@@ -824,45 +848,46 @@ plot_target_locus_signac <- function(
 #' accessibility coverage tracks, peak-to-TSS regulatory arcs with signed
 #' distance labels (\eqn{\Delta}TSS in kb), optional external binding
 #' (ChIP-seq/UniBind) and TF motif tracks, and a strand-aware gene exon model.
-#' Implemented in pure \code{ggplot2} without requiring raw fragment files.
+#' Implemented in pure `ggplot2` without requiring raw fragment files.
 #'
-#' @param coverage Data frame with columns \code{start}, \code{end},
-#'   \code{signal} (or \code{cpm}), and optional \code{group} identifying
+#' @md
+#' @param coverage Data frame with columns `start`, `end`,
+#'   `signal` (or `cpm`), and optional `group` identifying
 #'   coverage tracks (e.g., cell states or Control vs Perturbed).
-#' @param peaks Data frame with columns \code{start}, \code{end}, and optional
-#'   logical/integer \code{selected} indicating chosen versus alternative peaks.
-#' @param exons Data frame with columns \code{start} and \code{end} defining
+#' @param peaks Data frame with columns `start`, `end`, and optional
+#'   logical/integer `selected` indicating chosen versus alternative peaks.
+#' @param exons Data frame with columns `start` and `end` defining
 #'   exons of the target gene.
 #' @param tss Numeric genomic coordinate of the target transcription start site.
-#' @param chrom Chromosome label used on the x-axis (e.g., \code{"chr5"} or
-#'   \code{"Chr5"}).
+#' @param chrom Chromosome label used on the x-axis (e.g., `"chr5"` or
+#'   `"Chr5"`).
 #' @param gene Optional target gene symbol displayed on the gene model track.
-#' @param strand Gene strand (\code{"+"} or \code{"-"}) used for signed
+#' @param strand Gene strand (`"+"` or `"-"`) used for signed
 #'   \eqn{\Delta}TSS distances and directional gene body arrows.
-#' @param window Optional length-2 numeric genomic window \code{c(start, end)}.
-#'   Defaults to the combined span of \code{coverage}, \code{peaks}, and
-#'   \code{exons}.
-#' @param binding Optional data frame with columns \code{start} and \code{end}
+#' @param window Optional length-2 numeric genomic window `c(start, end)`.
+#'   Defaults to the combined span of `coverage`, `peaks`, and
+#'   `exons`.
+#' @param binding Optional data frame with columns `start` and `end`
 #'   giving external binding intervals (e.g., ChIP-seq or UniBind).
-#' @param motifs Optional data frame with columns \code{start} and \code{end}
+#' @param motifs Optional data frame with columns `start` and `end`
 #'   giving TF motif match positions.
 #' @param show_links Logical; draw peak-to-TSS link arcs above coverage tracks.
 #' @param show_delta_tss Logical; annotate signed peak-to-TSS distances (kb).
 #' @param track_order Optional character vector specifying top-to-bottom order
-#'   of \code{coverage$group}.
+#'   of `coverage$group`.
 #' @param track_colors Optional named vector of colors for coverage tracks.
 #' @param selected_color Color for selected peaks and arcs.
 #' @param alt_color Color for non-selected alternative peaks and arcs.
 #' @param binding_color Color for external binding track intervals.
 #' @param motif_color Color for motif match ticks.
-#' @param binding_label Track label for \code{binding} (e.g., \code{"ChIP"} or
-#'   \code{"UniBind"}).
-#' @param motif_label Track label for \code{motifs}.
-#' @param unit_label Coverage scale label (default \code{"CPM"}).
+#' @param binding_label Track label for `binding` (e.g., `"ChIP"` or
+#'   `"UniBind"`).
+#' @param motif_label Track label for `motifs`.
+#' @param unit_label Coverage scale label (default `"CPM"`).
 #' @param base_size Base text size in points.
 #' @param base_family Font family.
 #'
-#' @return A \code{ggplot2} object.
+#' @return A `ggplot2` object.
 #' @export
 plot_regulatory_locus <- function(
   coverage,
@@ -879,10 +904,10 @@ plot_regulatory_locus <- function(
   show_delta_tss = TRUE,
   track_order = NULL,
   track_colors = NULL,
-  selected_color = "#cd0545",
-  alt_color = "#8494a6",
-  binding_color = "#00887e",
-  motif_color = "#c23e2c",
+  selected_color = "#D70440",
+  alt_color = "#7D929F",
+  binding_color = "#298A7C",
+  motif_color = "#C83C23",
   binding_label = "Binding",
   motif_label = "Motif",
   unit_label = "CPM",
@@ -894,14 +919,20 @@ plot_regulatory_locus <- function(
     cov_df$signal <- cov_df$cpm
   }
   if (!all(c("start", "end", "signal") %in% names(cov_df))) {
-    stop("`coverage` must contain `start`, `end`, and `signal` (or `cpm`).", call. = FALSE)
+    log_message(
+      "{.arg coverage} must contain {.arg start}, {.arg end}, and {.arg signal} (or {.arg cpm})",
+      message_type = "error"
+    )
   }
   if (!"group" %in% names(cov_df)) {
     cov_df$group <- "ATAC"
   }
   pk_df <- as.data.frame(peaks, stringsAsFactors = FALSE)
   if (!all(c("start", "end") %in% names(pk_df))) {
-    stop("`peaks` must contain `start` and `end` columns.", call. = FALSE)
+    log_message(
+      "{.arg peaks} must contain {.arg start} and {.arg end} columns",
+      message_type = "error"
+    )
   }
   if (nrow(pk_df) == 0L) {
     pk_df$selected <- logical(0)
@@ -912,7 +943,10 @@ plot_regulatory_locus <- function(
   }
   ex_df <- as.data.frame(exons, stringsAsFactors = FALSE)
   if (!all(c("start", "end") %in% names(ex_df))) {
-    stop("`exons` must contain `start` and `end` columns.", call. = FALSE)
+    log_message(
+      "{.arg exons} must contain {.arg start} and {.arg end} columns",
+      message_type = "error"
+    )
   }
 
   if (is.null(window)) {
@@ -1006,7 +1040,7 @@ plot_regulatory_locus <- function(
     ggplot2::geom_segment(
       data = base_lines,
       ggplot2::aes(x = lo / 1e6, xend = hi / 1e6, y = y, yend = y),
-      colour = "#d3dbe2", linewidth = 0.35, inherit.aes = FALSE
+      colour = "#D1D9E0", linewidth = 0.35, inherit.aes = FALSE
     ) +
     ggplot2::geom_ribbon(
       data = cov_polys,
@@ -1018,7 +1052,7 @@ plot_regulatory_locus <- function(
     ggplot2::annotate(
       "text", x = (hi - span * 0.008) / 1e6, y = y_top_atac,
       label = sprintf("0\u2013%.1f %s", ymax, unit_label),
-      hjust = 1, vjust = 1, size = base_size * 0.28, colour = "#354961", family = base_family
+      hjust = 1, vjust = 1, size = base_size * 0.28, colour = "#354E6B", family = base_family
     )
 
   # Track labels on left margin
@@ -1034,7 +1068,7 @@ plot_regulatory_locus <- function(
     p <- p +
       ggplot2::geom_segment(
         x = lo / 1e6, xend = hi / 1e6, y = y_binding, yend = y_binding,
-        colour = "#d3dbe2", linewidth = 0.35
+        colour = "#D1D9E0", linewidth = 0.35
       )
     if (nrow(b_df) > 0L) {
       p <- p + ggplot2::geom_rect(
@@ -1052,7 +1086,7 @@ plot_regulatory_locus <- function(
     p <- p +
       ggplot2::geom_segment(
         x = lo / 1e6, xend = hi / 1e6, y = y_motif, yend = y_motif,
-        colour = "#d3dbe2", linewidth = 0.35
+        colour = "#D1D9E0", linewidth = 0.35
       )
     if (nrow(m_df) > 0L) {
       p <- p + ggplot2::geom_segment(
@@ -1070,13 +1104,13 @@ plot_regulatory_locus <- function(
   g_lo <- max(lo, min(ex_df$start))
   g_hi <- min(hi, max(ex_df$end))
   p <- p +
-    ggplot2::geom_segment(x = g_lo / 1e6, xend = g_hi / 1e6, y = y_gene, yend = y_gene, colour = "#162739", linewidth = 0.6)
+    ggplot2::geom_segment(x = g_lo / 1e6, xend = g_hi / 1e6, y = y_gene, yend = y_gene, colour = "#142334", linewidth = 0.6)
   if (g_hi > g_lo) {
     arr_x <- seq(g_lo, g_hi, length.out = 8L)[2:7] / 1e6
     p <- p + ggplot2::annotate(
       "point", x = arr_x, y = rep(y_gene, length(arr_x)),
       shape = if (identical(strand, "-")) "<" else ">",
-      size = 1.8, colour = "#162739"
+      size = 1.8, colour = "#142334"
     )
   }
   if (nrow(ex_vis) > 0L) {
@@ -1084,7 +1118,7 @@ plot_regulatory_locus <- function(
       data = ex_vis,
       ggplot2::aes(xmin = pmax(lo, start) / 1e6, xmax = pmin(hi, end) / 1e6),
       ymin = y_gene - 0.25, ymax = y_gene + 0.25,
-      fill = "#162739", colour = "#162739", linewidth = 0.25, inherit.aes = FALSE
+      fill = "#142334", colour = "#142334", linewidth = 0.25, inherit.aes = FALSE
     )
   }
 
@@ -1100,7 +1134,7 @@ plot_regulatory_locus <- function(
     p <- p +
       ggplot2::geom_segment(
         x = lo / 1e6, xend = hi / 1e6, y = y_link_base, yend = y_link_base,
-        colour = "#d3dbe2", linewidth = 0.32
+        colour = "#D1D9E0", linewidth = 0.32
       )
     v_seq <- seq(0, 1, length.out = 60L)
     pk_ord <- pk_df[order(pk_df$selected), , drop = FALSE]
@@ -1125,7 +1159,7 @@ plot_regulatory_locus <- function(
         p <- p + ggplot2::geom_path(
           data = arc_df[!arc_df$selected, , drop = FALSE],
           ggplot2::aes(x = x, y = y, group = arc_id),
-          colour = "#bdc8d3", linewidth = 0.50, inherit.aes = FALSE
+          colour = "#BACCD9", linewidth = 0.50, inherit.aes = FALSE
         )
       }
       if (any(arc_df$selected)) {
@@ -1143,10 +1177,10 @@ plot_regulatory_locus <- function(
         colour = ifelse(pk_ord$selected, selected_color, alt_color),
         size = 1.6, inherit.aes = FALSE
       ) +
-      ggplot2::annotate("point", x = tss / 1e6, y = y_link_base, shape = 25, fill = "#162739", colour = "#162739", size = 1.8)
+      ggplot2::annotate("point", x = tss / 1e6, y = y_link_base, shape = 25, fill = "#142334", colour = "#142334", size = 1.8)
     lbl_rows <- rbind(lbl_rows, data.frame(y = y_link_base + 0.65, text = "Link", face = "plain", stringsAsFactors = FALSE))
   } else {
-    p <- p + ggplot2::annotate("point", x = tss / 1e6, y = y_gene + 0.42, shape = 25, fill = "#162739", colour = "#162739", size = 1.6)
+    p <- p + ggplot2::annotate("point", x = tss / 1e6, y = y_gene + 0.42, shape = 25, fill = "#142334", colour = "#142334", size = 1.6)
   }
 
   if (isTRUE(show_delta_tss) && nrow(pk_df) > 0L) {
@@ -1159,7 +1193,7 @@ plot_regulatory_locus <- function(
     p <- p + ggplot2::geom_text(
       data = pk_lbl,
       ggplot2::aes(x = x, y = y_dtss, label = dist_lbl),
-      colour = ifelse(pk_lbl$selected, selected_color, "#354961"),
+      colour = ifelse(pk_lbl$selected, selected_color, "#354E6B"),
       fontface = ifelse(pk_lbl$selected, "bold", "plain"),
       size = base_size * 0.30, family = base_family, inherit.aes = FALSE
     )
@@ -1180,10 +1214,10 @@ plot_regulatory_locus <- function(
     ggplot2::theme(
       axis.line.y = ggplot2::element_blank(),
       axis.ticks.y = ggplot2::element_blank(),
-      axis.line.x = ggplot2::element_line(linewidth = 0.4, colour = "#354961"),
-      axis.ticks.x = ggplot2::element_line(linewidth = 0.4, colour = "#354961"),
-      axis.text.y = ggplot2::element_text(size = base_size * 0.92, colour = "#162739"),
-      axis.text.x = ggplot2::element_text(size = base_size * 0.92, colour = "#162739"),
+      axis.line.x = ggplot2::element_line(linewidth = 0.4, colour = "#354E6B"),
+      axis.ticks.x = ggplot2::element_line(linewidth = 0.4, colour = "#354E6B"),
+      axis.text.y = ggplot2::element_text(size = base_size * 0.92, colour = "#142334"),
+      axis.text.x = ggplot2::element_text(size = base_size * 0.92, colour = "#142334"),
       plot.margin = ggplot2::margin(2, 4, 2, 2)
     )
 }
@@ -1194,28 +1228,29 @@ plot_regulatory_locus <- function(
 #' midpoints comparing multiCSN-selected peaks against unselected motif peaks,
 #' with \eqn{\pm} confidence bands and optional multi-panel faceting.
 #'
-#' @param data Data frame or \code{data.table} containing binned signal values.
+#' @md
+#' @param data Data frame or `data.table` containing binned signal values.
 #' @param distance_col Column name for signed bin midpoint distance (bp).
 #' @param value_col Column name for mean coverage or signal percentage.
 #' @param se_col Optional column name for standard errors (draws a ribbon of
-#'   \code{value +/- ci_mult * se}).
+#'   `value +/- ci_mult * se`).
 #' @param group_col Column name distinguishing selected versus background peak
 #'   sets.
 #' @param facet_col Optional column name for faceting across regulators or
 #'   peak sets.
-#' @param group_colors Optional named vector of colors for \code{group_col}.
-#' @param distance_scale Scaling divisor applied to \code{distance_col}
-#'   (default \code{1000} for kb).
+#' @param group_colors Optional named vector of colors for `group_col`.
+#' @param distance_scale Scaling divisor applied to `distance_col`
+#'   (default `1000` for kb).
 #' @param x_breaks Numeric x-axis tick positions in scaled units.
 #' @param x_label,y_label Axis titles.
-#' @param ci_mult Confidence interval multiplier (default \code{1.96}).
+#' @param ci_mult Confidence interval multiplier (default `1.96`).
 #' @param nrow Number of facet rows.
-#' @param scales Facet scales passed to \code{ggplot2::facet_wrap()}.
+#' @param scales Facet scales passed to `ggplot2::facet_wrap()`.
 #' @param label_parsed Logical; parse facet titles as plotmath expressions.
 #' @param base_size Base text size in points.
 #' @param base_family Font family.
 #'
-#' @return A \code{ggplot2} object.
+#' @return A `ggplot2` object.
 #' @export
 plot_peak_metaprofile <- function(
   data,
@@ -1238,7 +1273,10 @@ plot_peak_metaprofile <- function(
 ) {
   df <- as.data.frame(data)
   if (!all(c(distance_col, value_col, group_col) %in% names(df))) {
-    stop("`data` must contain `distance_col`, `value_col`, and `group_col`.", call. = FALSE)
+    log_message(
+      "{.arg data} must contain {.arg distance_col}, {.arg value_col}, and {.arg group_col}",
+      message_type = "error"
+    )
   }
   df$.x <- as.numeric(df[[distance_col]]) / distance_scale
   df$.y <- as.numeric(df[[value_col]])
@@ -1251,7 +1289,7 @@ plot_peak_metaprofile <- function(
   }
 
   p <- ggplot2::ggplot(df, ggplot2::aes(x = .x, y = .y, colour = .grp, fill = .grp)) +
-    ggplot2::geom_vline(xintercept = 0, linetype = "dashed", colour = "#B0BCC6", linewidth = 0.35)
+    ggplot2::geom_vline(xintercept = 0, linetype = "dashed", colour = "#B2BFC3", linewidth = 0.35)
   if (has_se) {
     p <- p + ggplot2::geom_ribbon(ggplot2::aes(ymin = .ymin, ymax = .ymax), alpha = 0.20, colour = NA)
   }
@@ -1286,10 +1324,10 @@ plot_peak_metaprofile <- function(
     ggplot2::theme_classic(base_size = base_size, base_family = base_family) +
     ggplot2::theme(
       strip.background = ggplot2::element_blank(),
-      strip.text = ggplot2::element_text(size = base_size * 0.96, colour = "#162739", margin = ggplot2::margin(b = 1.8)),
-      axis.line = ggplot2::element_line(linewidth = 0.4, colour = "#354961"),
-      axis.ticks = ggplot2::element_line(linewidth = 0.4, colour = "#354961"),
-      panel.grid.major = ggplot2::element_line(colour = "#E4EAF0", linewidth = 0.3),
+      strip.text = ggplot2::element_text(size = base_size * 0.96, colour = "#142334", margin = ggplot2::margin(b = 1.8)),
+      axis.line = ggplot2::element_line(linewidth = 0.4, colour = "#354E6B"),
+      axis.ticks = ggplot2::element_line(linewidth = 0.4, colour = "#354E6B"),
+      panel.grid.major = ggplot2::element_line(colour = "#EAEEF1", linewidth = 0.3),
       legend.position = "bottom",
       legend.direction = "horizontal",
       legend.text = ggplot2::element_text(size = base_size * 0.87),

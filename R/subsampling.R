@@ -1,11 +1,12 @@
 #' @title Subsample an expression matrix
 #'
+#' @md
 #' @param matrix Input matrix.
 #' @param method Subsampling strategy.
 #' @param ratio Fraction retained or aggregated.
 #' @param seed Random seed.
 #' @param verbose Whether to report progress.
-#' @param ... Additional arguments.
+#' @param ... Additional parameters to other functions.
 #' @return The subsampled matrix.
 #' @export
 subsampling <- function(
@@ -35,13 +36,13 @@ subsampling <- function(
     return_sparse <- FALSE
   }
 
-  set.seed(seed)
+  withr::local_seed(seed)
   matrix <- switch(
     EXPR = method,
     "sample" = {
       sample_count <- nrow(matrix)
       subsample_count <- round(sample_count * ratio)
-      matrix[sample(sample_count, subsample_count), ]
+      matrix[sample(sample_count, subsample_count), , drop = FALSE]
     },
     "meta_cells" = {
       meta_cells(
@@ -93,7 +94,7 @@ pseudobulk <- function(
     ...
   )
 
-  set.seed(seed)
+  withr::local_seed(seed)
   seed_cells <- sample(seq_len(nrow(matrix)), n_samples)
 
   neighbors <- knn_res$idx

@@ -26,7 +26,7 @@ plot_target_locus_signac(
 
 \item{target_gene}{Target gene symbol.}
 
-\item{key_target_tbl}{Output of \code{\link{prioritize_features}} with \code{type = "targets"} and \code{strategy = "integrated"}.}
+\item{key_target_tbl}{Output of \code{\link[=prioritize_features]{prioritize_features()}} with \code{type = "targets"} and \code{strategy = "integrated"}.}
 
 \item{tfs}{Optional TF subset used to build links.}
 

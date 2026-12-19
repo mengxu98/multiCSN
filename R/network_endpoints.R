@@ -1,12 +1,13 @@
 #' Endpoint tables of a layered multi-omic network
 #'
-#' The five endpoint tables written by \code{\link{fit_layered_network}} share
+#' The five endpoint tables written by [fit_layered_network()] share
 #' one contract: a file name, a key column set and a signed weight. This
 #' function returns that contract so writers, readers and validators cannot
 #' drift apart.
 #'
-#' @return A data frame with columns \code{endpoint} and \code{file} plus a list
-#'   column \code{keys} holding the key columns of each endpoint.
+#' @md
+#' @return A data frame with columns `endpoint` and `file` plus a list
+#'   column `keys` holding the key columns of each endpoint.
 #' @export
 network_endpoints <- function() {
   spec <- data.frame(
@@ -37,7 +38,8 @@ network_endpoint_files <- function(format = "tsv", accounting = FALSE) {
 
 #' Write the endpoint tables of a layered network
 #'
-#' @param fit A result of \code{\link{fit_layered_network}}.
+#' @md
+#' @param fit A result of [fit_layered_network()].
 #' @param root Output directory.
 #' @param format File format: tsv, csv, tsv.gz or csv.gz.
 #' @param overwrite Replace existing files.
@@ -58,7 +60,7 @@ write_network_endpoints <- function(fit, root,
     )
   )
   if (any(vapply(tables, is.null, logical(1)))) {
-    stop("Incomplete layered fit.", call. = FALSE)
+    log_message("Incomplete layered fit", message_type = "error")
   }
   for (i in seq_len(nrow(spec))) {
     check_endpoint_keys(tables[[i]], spec$keys[[i]], spec$endpoint[[i]])
@@ -67,7 +69,7 @@ write_network_endpoints <- function(fit, root,
   names(tables$tf_region_accounting)[names(tables$tf_region_accounting) == "region"] <- "target"
   paths <- file.path(root, paste0(names(tables), ".", format))
   if (!isTRUE(overwrite) && any(file.exists(paths))) {
-    stop("Output files already exist.", call. = FALSE)
+    log_message("Output files already exist", message_type = "error")
   }
   dir.create(root, recursive = TRUE, showWarnings = FALSE)
   for (i in seq_along(tables)) {
@@ -78,17 +80,19 @@ write_network_endpoints <- function(fit, root,
 
 #' Read layered network endpoints from a result directory
 #'
+#' @md
 #' @param root Directory holding the endpoint files of one fitted network.
 #' @param endpoints Endpoints to read; defaults to all five.
-#' @param direction Return only the key columns plus a \code{direction} column
-#'   holding the sign of \code{weight_column} (finite, non-zero).
+#' @param direction Return only the key columns plus a `direction` column
+#'   holding the sign of `weight_column` (finite, non-zero).
 #' @param format File format: tsv, csv, tsv.gz or csv.gz. Detected from the
-#'   files in \code{root} when \code{NULL}.
+#'   files in `root` when `NULL`.
 #' @param weight_column Name of the signed weight column.
 #' @param validate Check that key columns are present, complete and unique.
-#' @return A named list of \code{data.table}s, one per endpoint. When a single
-#'   endpoint is requested with \code{simplify = TRUE}, that table.
 #' @param simplify Return the table itself when one endpoint is requested.
+#'
+#' @return A named list of `data.table`s, one per endpoint. When a single
+#'   endpoint is requested with `simplify = TRUE`, that table.
 #' @export
 read_network_endpoints <- function(root, endpoints = NULL, direction = FALSE,
                                    weight_column = "weight", validate = TRUE,
@@ -99,10 +103,10 @@ read_network_endpoints <- function(root, endpoints = NULL, direction = FALSE,
   }
   unknown <- setdiff(endpoints, spec$endpoint)
   if (length(unknown)) {
-    stop("Unknown endpoint(s): ", paste(unknown, collapse = ", "), call. = FALSE)
+    log_message("Unknown endpoint(s): {paste(unknown, collapse = \", \")}", message_type = "error")
   }
   if (!dir.exists(root)) {
-    stop("Result directory does not exist: ", root, call. = FALSE)
+    log_message("Result directory does not exist: {.file {root}}", message_type = "error")
   }
   format <- detect_endpoint_format(root, format)
   output <- vector("list", length(endpoints))
@@ -118,7 +122,10 @@ read_network_endpoints <- function(root, endpoints = NULL, direction = FALSE,
     if (isTRUE(direction)) {
       values <- suppressWarnings(as.numeric(table[[weight_column]]))
       if (any(!is.finite(values) | values == 0)) {
-        stop(endpoint, " endpoint weights must be finite and non-zero.", call. = FALSE)
+        log_message(
+          "{endpoint} endpoint weights must be finite and non-zero",
+          message_type = "error"
+        )
       }
       table <- table[, keys, with = FALSE]
       data.table::set(table, j = "direction", value = sign(values))
@@ -135,23 +142,24 @@ read_network_endpoints <- function(root, endpoints = NULL, direction = FALSE,
 #'
 #' Checks that every endpoint and accounting table is present and non-empty,
 #' that the endpoint keys are complete and unique, and that the row counts
-#' match \code{endpoint_summary}.
+#' match `endpoint_summary`.
 #'
+#' @md
 #' @inheritParams read_network_endpoints
 #' @param error Signal an error on the first problem; otherwise return
-#'   \code{FALSE}.
-#' @return \code{TRUE} (invisibly) for a complete result.
+#'   `FALSE`.
+#' @return `TRUE` (invisibly) for a complete result.
 #' @export
 validate_network_endpoints <- function(root, format = NULL, error = TRUE) {
   tryCatch({
     if (!dir.exists(root)) {
-      stop("Result directory does not exist: ", root, call. = FALSE)
+      log_message("Result directory does not exist: {.file {root}}", message_type = "error")
     }
     format <- detect_endpoint_format(root, format)
     paths <- file.path(root, network_endpoint_files(format, accounting = TRUE))
     sizes <- file.size(paths)
     if (anyNA(sizes) || any(sizes == 0)) {
-      stop("Incomplete network output: ", root, call. = FALSE)
+      log_message("Incomplete network output: {.file {root}}", message_type = "error")
     }
     summary <- read_endpoint_table(utils::tail(paths, 1L))
     spec <- network_endpoints()
@@ -161,23 +169,26 @@ validate_network_endpoints <- function(root, format = NULL, error = TRUE) {
       !setequal(summary$endpoint, spec$endpoint) ||
       !is.numeric(summary$selected) || any(!is.finite(summary$selected)) ||
       any(summary$selected < 0 | summary$selected != floor(summary$selected))) {
-      stop("Invalid endpoint summary: ", root, call. = FALSE)
+      log_message("Invalid endpoint summary: {.file {root}}", message_type = "error")
     }
     accounting_paths <- paths[seq.int(nrow(spec) + 1L, length(paths) - 1L)]
     for (index in seq_len(nrow(spec))) {
       endpoint <- spec$endpoint[[index]]
       table <- read_network_endpoints(root, endpoints = endpoint, format = format, simplify = TRUE)
       if (anyDuplicated(names(table))) {
-        stop(endpoint, " endpoint has duplicated column names.", call. = FALSE)
+        log_message("{endpoint} endpoint has duplicated column names", message_type = "error")
       }
       if (nrow(table) != summary$selected[match(endpoint, summary$endpoint)]) {
-        stop("Endpoint count mismatch: ", endpoint, " in ", root, call. = FALSE)
+        log_message("Endpoint count mismatch: {endpoint} in {.file {root}}", message_type = "error")
       }
       if (index > length(accounting_paths)) next
       accounting <- tryCatch(
         read_endpoint_table(accounting_paths[[index]], c("endpoint", "target")),
         error = function(problem) {
-          stop("Invalid ", endpoint, " accounting table: ", conditionMessage(problem), call. = FALSE)
+          log_message(
+            "Invalid {endpoint} accounting table: {conditionMessage(problem)}",
+            message_type = "error"
+          )
         }
       )
       if (anyDuplicated(names(accounting)) ||
@@ -187,18 +198,18 @@ validate_network_endpoints <- function(root, format = NULL, error = TRUE) {
         (nrow(accounting) > 0L && (!is.numeric(accounting$n_selected) ||
           any(!is.finite(accounting$n_selected)) ||
           any(accounting$n_selected < 0 | accounting$n_selected != floor(accounting$n_selected))))) {
-        stop("Invalid ", endpoint, " accounting table: ", root, call. = FALSE)
+        log_message("Invalid {endpoint} accounting table: {.file {root}}", message_type = "error")
       }
       target_key <- spec$keys[[index]][[2L]]
       positions <- match(table[[target_key]], accounting$target)
       if (anyNA(positions) || any(tabulate(positions, nbins = nrow(accounting)) != accounting$n_selected)) {
-        stop("Invalid ", endpoint, " accounting counts: ", root, call. = FALSE)
+        log_message("Invalid {endpoint} accounting counts: {.file {root}}", message_type = "error")
       }
     }
     invisible(TRUE)
   }, error = function(problem) {
     if (isTRUE(error)) {
-      stop(conditionMessage(problem), call. = FALSE)
+      log_message("{conditionMessage(problem)}", message_type = "error")
     }
     FALSE
   })
@@ -211,7 +222,10 @@ detect_endpoint_format <- function(root, format = NULL) {
   }
   present <- formats[file.exists(file.path(root, paste0("tf_gene.", formats)))]
   if (length(present) > 1L) {
-    stop("Several endpoint formats in ", root, "; set `format`.", call. = FALSE)
+    log_message(
+      "Several endpoint formats in {.file {root}}; set {.arg format}",
+      message_type = "error"
+    )
   }
   if (!length(present)) "tsv" else present
 }
@@ -219,18 +233,21 @@ detect_endpoint_format <- function(root, format = NULL) {
 check_endpoint_keys <- function(table, keys, endpoint, columns = keys, validate = TRUE) {
   missing <- setdiff(columns, names(table))
   if (length(missing)) {
-    stop(endpoint, " endpoint lacks column(s): ", paste(missing, collapse = ", "), call. = FALSE)
+    log_message(
+      "{endpoint} endpoint lacks column(s): {paste(missing, collapse = \", \")}",
+      message_type = "error"
+    )
   }
   if (isTRUE(validate)) {
     key_list <- stats::setNames(lapply(keys, function(k) table[[k]]), keys)
     has_na <- any(vapply(key_list, anyNA, logical(1)))
     if (has_na || any(vapply(key_list, function(x) any(!nzchar(x)), logical(1)))) {
-      stop(endpoint, " endpoint has missing or duplicated keys.", call. = FALSE)
+      log_message("{endpoint} endpoint has missing or duplicated keys", message_type = "error")
     }
     if (length(key_list[[1L]]) > 1L) {
       dt <- data.table::setDT(key_list)
       if (anyDuplicated(dt, by = keys) > 0L) {
-        stop(endpoint, " endpoint has missing or duplicated keys.", call. = FALSE)
+        log_message("{endpoint} endpoint has missing or duplicated keys", message_type = "error")
       }
     }
   }
@@ -250,11 +267,11 @@ write_endpoint_table <- function(table, path, format, nThread = NULL) {
 
 read_endpoint_table <- function(path, keys = character()) {
   if (!file.exists(path)) {
-    stop("Endpoint file does not exist: ", path, call. = FALSE)
+    log_message("Endpoint file does not exist: {.file {path}}", message_type = "error")
   }
   sep <- if (grepl("[.]csv([.]gz)?$", path)) "," else "\t"
   if (endsWith(path, ".gz") && !R.utils::isGzipped(path, method = "content")) {
-    stop("Invalid gzip file: ", path, call. = FALSE)
+    log_message("Invalid gzip file: {.file {path}}", message_type = "error")
   }
   col_classes <- if (length(keys)) stats::setNames(rep("character", length(keys)), keys) else NULL
   problem <- NULL
@@ -269,7 +286,7 @@ read_endpoint_table <- function(path, keys = character()) {
     invokeRestart("muffleWarning")
   })
   if (!is.null(problem)) {
-    stop("Invalid table ", basename(path), ": ", problem, call. = FALSE)
+    log_message("Invalid table {basename(path)}: {problem}", message_type = "error")
   }
   result
 }

@@ -17,8 +17,9 @@ prepare_candidates(
   exclude_exons = TRUE,
   align_annotation = TRUE,
   verbose = TRUE,
-  motif_cores = 1L,
-  motif_batch_size = 80L
+  cores = 1L,
+  motif_batch_size = 80L,
+  motif_cores = NULL
 )
 }
 \arguments{
@@ -34,9 +35,9 @@ prepare_candidates(
 \item{targets}{Candidate target genes; defaults to every RNA gene.}
 
 \item{pfm, motif_tfs}{Motif matrices and motif-to-TF map; default to the
-bundled \code{\link{motifs}} and \code{\link{motif2tf}}.}
+bundled \link{motifs} and \link{motif2tf}.}
 
-\item{backend}{Motif scanning backend, see \code{\link{find_motifs}}.}
+\item{backend}{Motif scanning backend, see \code{\link[=find_motifs]{find_motifs()}}.}
 
 \item{exclude_exons}{Remove exonic peaks from the candidates.}
 
@@ -45,26 +46,21 @@ annotation to its sequence levels.}
 
 \item{verbose}{Print progress messages.}
 
-\item{motif_cores}{Number of parallel worker processes for batched
+\item{cores}{Number of parallel worker processes for batched
 \code{"motifmatchr"} scanning.}
 
 \item{motif_batch_size}{Number of motifs per batch when
-\code{motif_cores > 1}.}
+\code{cores > 1}.}
+
+\item{motif_cores}{Deprecated alias for \code{cores}. Supply only one of the two.}
 }
 \value{
 The object with candidate genes, peaks, transcription factors and
-  motif matches.
+motif matches.
 }
 \description{
-Builds the candidate catalogue used by \code{\link{fit_layered_network}}:
+Builds the candidate catalogue used by \code{\link[=fit_layered_network]{fit_layered_network()}}:
 it initializes the multiCSN state without marker filtering (every RNA gene
 is a candidate target), aligns the gene annotation with the peak chromosome
 names and scans the selected peaks for motifs.
-}
-\examples{
-\dontrun{
-genome <- BSgenome.Hsapiens.UCSC.hg38::BSgenome.Hsapiens.UCSC.hg38
-object <- prepare_candidates(object, group.by = "cell_type", genome = genome)
-fit <- fit_layered_network(object, cell_group = "HSC", preset = "state")
-}
 }

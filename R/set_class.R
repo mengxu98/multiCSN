@@ -4,6 +4,7 @@
 #'  perturbed expression matrix, TF states, prediction results,
 #'  and embedding results.
 #'
+#' @md
 #' @slot original A matrix.
 #' @slot perturbed A matrix.
 #' @slot tf_states A dataframe.
@@ -30,6 +31,7 @@ setClass(
 #' @description
 #'  The Modules object stores the TF modules extracted from the inferred network.
 #'
+#' @md
 #' @slot meta A dataframe with meta data about the modules.
 #' @slot features A named list with a set of fetures (genes/peaks) for each module.
 #' @slot params A named list with module selection parameters.
@@ -51,6 +53,7 @@ setClass(
 #'  The Network object stores the inferred network itself,
 #'  information about the fitting process as well as graph representations of the network.
 #'
+#' @md
 #' @slot data A matrix.
 #' @slot modules A list TF modules.
 #' @slot regulators A named list containing the transcription factors included in the network.
@@ -60,7 +63,7 @@ setClass(
 #' @slot graphs Graphical representations of the inferred network.
 #' @slot network A dataframe containing the network edges and their properties.
 #' @slot params A named list with GRN inference parameters.
-#' @slot perturbation A \code{Perturbation} object containing perturbation analysis results.
+#' @slot perturbation A `Perturbation` object containing perturbation analysis results.
 #'
 #' @name Network-class
 #' @rdname Network-class
@@ -87,9 +90,10 @@ setClass(
 #'  It stores their genomic positions, how they map to the peaks in the Seurat object
 #'  and motif matches.
 #'
-#' @slot motifs A \code{Motifs} object with matches of TF motifs.
+#' @md
+#' @slot motifs A `Motifs` object with matches of TF motifs.
 #' @slot motifs2tfs tfs.
-#' @slot ranges A \code{GenomicRanges} object.
+#' @slot ranges A `GenomicRanges` object.
 #' @slot peaks A numeric vector with peak indices for each region.
 #'
 #' @name Regions-class
@@ -107,14 +111,15 @@ setClass(
 
 #' @title The CSNObject class
 #' @description
-#'  The CSNObject object is an extended \code{Seurat} object
+#'  The CSNObject object is an extended `Seurat` object
 #'  for the storage and analysis of celltype-specific gene regulatory networks.
 #'
+#' @md
 #' @slot data Seurat object.
 #' @slot metadata A list with metadata about the object.
-#' @slot regions A \code{\linkS4class{Regions}} object containing information about
+#' @slot regions A [`Regions-class`] object containing information about
 #' the genomic regions included in the network.
-#' @slot networks A \code{\linkS4class{Network}} object containing the inferred regulatory
+#' @slot networks A [`Network-class`] object containing the inferred regulatory
 #' network and information about the model fit.
 #' @slot params A list storing parameters for network inference.
 #' @slot active_network A string indicating the active network.

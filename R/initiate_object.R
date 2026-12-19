@@ -1,15 +1,8 @@
-#' @include setClass.R
-#' @include setGenerics.R
+#' @include set_class.R
+#' @include set_generics.R
 #' @include utils_object.R
 NULL
 
-#' Internal helper to normalize regulators/targets specification
-#' into a per-celltype named list.
-#'
-#' @param x Regulators/targets specification: a character vector, or a named list
-#'   of character vectors with names matching \code{celltypes}.
-#' @param celltypes Cell types the specification is expanded to.
-#' @param arg_name Argument name used in error messages.
 parse_regulators_targets <- function(x, celltypes, arg_name = "targets") {
   if (is.null(x)) {
     return(NULL)
@@ -36,20 +29,19 @@ parse_regulators_targets <- function(x, celltypes, arg_name = "targets") {
     if (is.null(names(x)) ||
       length(x) != length(celltypes) ||
       !identical(sort(names(x)), sort(as.character(celltypes)))) {
-      stop(
-        sprintf(
-          "When %s is a list with multiple elements, length and names must match celltypes.",
-          arg_name
-        )
+      log_message(
+        "When {arg_name} is a list with multiple elements, length and names must match celltypes",
+        message_type = "error"
       )
     }
     x[] <- lapply(x, as.character)
     return(x[as.character(celltypes)])
   }
 
-  stop(sprintf("%s must be a vector or list.", arg_name))
+  log_message("{arg_name} must be a vector or list", message_type = "error")
 }
 
+#' @md
 #' @param object A Seurat object containing gene expression and/or chromatin accessibility data.
 #' @param regulators Regulators to consider for CSN inference.
 #' @param targets Targets to consider for CSN inference.
@@ -88,12 +80,13 @@ setMethod(
   }
 )
 
+#' @md
 #' @param object A Seurat object containing gene expression and/or chromatin accessibility data.
 #' @param regulators Regulators to consider for CSN inference. Can be a character
 #'   vector applied to all cell types, or a named list (names must match cell
 #'   types) of character vectors per cell type.
 #' @param targets Targets to consider for CSN inference. Same format rules as
-#'   \code{regulators}.
+#'   `regulators`.
 #' @param celltype Selected celltype(s) to analyze. If NULL, all cells will be used.
 #' @param group.by Column name in Seurat meta.data for cell type information.
 #' @param filter_mode Filter mode for identifying cell-type specific features.
@@ -108,25 +101,17 @@ setMethod(
 #' @param only_pos Only return positive markers.
 #' @param verbose Print progress messages.
 #' @param p_value Significance threshold for filtering features.
-#' @param ... Additional arguments passed to marker detection functions.
+#' @param ... Additional parameters to other functions.
+#'
 #' @return CSNObject object.
 #'
-#' @examples
-#' \dontrun{
-#' # Supply a Seurat object containing RNA and chromatin accessibility assays.
-#' object <- Seurat::NormalizeData(object, assay = "RNA", verbose = FALSE)
-#' object <- Signac::RunTFIDF(object, assay = "peaks", verbose = FALSE)
-#'
-#' object <- initiate_object(
-#'   object,
-#'   group.by = "CellType",
-#'   rna_assay = "RNA",
-#'   peak_assay = "peaks",
-#'   verbose = FALSE
-#' )
-#' }
+#' @details Arguments in `...` are forwarded to marker detection functions.
 #' @rdname initiate_object
 #' @export
+#'
+#' @examples
+#' data("example_matrix", package = "inferCSN")
+#' object <- initiate_object(example_matrix)
 setMethod(
   f = "initiate_object",
   signature = "Seurat",
@@ -161,7 +146,7 @@ setMethod(
                         ...) {
     if (!is.null(group.by) && group.by != "aggregate") {
       if (!group.by %in% colnames(object@meta.data)) {
-        stop(sprintf("Column '%s' not found in object metadata", group.by))
+        log_message("Column '{group.by}' not found in object metadata", message_type = "error")
       }
       Seurat::Idents(object) <- group.by
     } else {
@@ -170,7 +155,7 @@ setMethod(
 
     if (!is.null(celltype)) {
       if (!all(celltype %in% Seurat::Idents(object))) {
-        stop("Some specified clusters not found in data")
+        log_message("Some specified clusters not found in data", message_type = "error")
       }
       object <- subset(object, idents = celltype)
       if (length(celltype) == 1) {
@@ -509,9 +494,9 @@ process_celltype_specific_genes <- function(
   verbose
 ) {
   if (is.null(group.by) || identical(group.by, "aggregate")) {
-    stop(
-      "`filter_mode = 'celltype_specific'` requires a valid `group.by` ",
-      "column in Seurat metadata."
+    log_message(
+      "Setting {.arg filter_mode} to {.val celltype_specific} requires a valid {.arg group.by} column in Seurat metadata",
+      message_type = "error"
     )
   }
   gene_sets <- get_celltype_specific_genes(
@@ -731,7 +716,7 @@ process_regions <- function(
 
   gene_annot <- Signac::Annotation(object[[peak_assay]])
   if (is.null(gene_annot)) {
-    stop("Please provide a gene annotation for the ChromatinAssay.")
+    log_message("Please provide a gene annotation for the ChromatinAssay", message_type = "error")
   }
 
   peak_ranges <- string_to_ranges(

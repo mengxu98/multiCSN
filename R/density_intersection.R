@@ -1,24 +1,25 @@
 #' @title Partition pseudotime states by density intersections
 #'
-#' @param object A \code{Seurat} object or a metadata \code{data.frame}.
+#' @md
+#' @param object A `Seurat` object or a metadata `data.frame`.
 #' @param pseudotime_column Column name containing pseudotime values.
 #' @param group_column Optional metadata column containing ordered groups.
-#'   When \code{NULL}, the function reuses \code{celltype},
-#'   \code{seurat_clusters}, \code{cluster}, or \code{group} when available.
-#' @param meta_data Deprecated alias of \code{object} for backwards compatibility.
-#' @param store Logical. When \code{object} is a \code{Seurat} object, store the
-#'   partition result in \code{object@@tools}.
+#'   When `NULL`, the function reuses `celltype`,
+#'   `seurat_clusters`, `cluster`, or `group` when available.
+#' @param meta_data Deprecated alias of `object` for backwards compatibility.
+#' @param store Logical. When `object` is a `Seurat` object, store the
+#'   partition result in `object@@tools`.
 #' @param overwrite Logical. Overwrite an existing stored partition.
 #' @param posterior_threshold Maximum pairwise posterior dominance allowed inside
 #'   a transition window. Lower values make transition windows narrower.
 #' @param n_grid Number of grid points used for kernel density evaluation.
 #' @param n_boot Number of bootstrap resamples used to assess boundary stability.
-#' @param bandwidth Bandwidth passed to \code{stats::density()}.
-#' @param plot Logical. When \code{TRUE}, call \code{plot_states()} after
+#' @param bandwidth Bandwidth passed to `stats::density()`.
+#' @param plot Logical. When `TRUE`, call `plot_states()` after
 #'   computing the partition.
 #' @param verbose Logical.
 #'
-#' @return If \code{object} is a \code{Seurat} object, returns the updated
+#' @return If `object` is a `Seurat` object, returns the updated
 #'   object. Otherwise returns the partition result list.
 #' @export
 #'
@@ -47,9 +48,9 @@ density_points <- function(
     object <- meta_data
   }
   if (is.null(object)) {
-    stop(
-      "density_points: please supply a Seurat object or metadata data.frame.",
-      call. = FALSE
+    log_message(
+      "density_points: please supply a Seurat object or metadata data.frame",
+      message_type = "error"
     )
   }
 
@@ -86,9 +87,9 @@ density_points <- function(
   }
 
   if (!is.data.frame(object)) {
-    stop(
-      "density_points: object must be a Seurat object or metadata data.frame.",
-      call. = FALSE
+    log_message(
+      "density_points: object must be a Seurat object or metadata data.frame",
+      message_type = "error"
     )
   }
 
@@ -111,13 +112,14 @@ density_points <- function(
 
 #' @title Plot pseudotime states
 #'
-#' @param object A \code{Seurat} object.
+#' @md
+#' @param object A `Seurat` object.
 #' @param pseudotime_column Optional pseudotime column. If missing, the function
 #'   reuses the value stored in the active dynamic network or in
-#'   \code{DensityPoints_<pseudotime_column>}.
+#'   `DensityPoints_<pseudotime_column>`.
 #' @param group_column Optional grouping column for density curves.
 #' @param palette Optional colors.
-#' @param palette_name Palette name used by \code{csn_palette_colors()}.
+#' @param palette_name Palette name used by `csn_palette_colors()`.
 #'
 #' @return A data.frame of kept state windows.
 #' @export
@@ -128,9 +130,9 @@ plot_states <- function(
   palette = NULL,
   palette_name = "Chinese"
 ) {
-  check_r(c("thisplot"), strict = TRUE, verbose = FALSE)
+  check_r(c("thisplot"), install = FALSE, strict = TRUE, verbose = FALSE)
   if (!methods::is(object, "Seurat")) {
-    stop("plot_states: object must be a Seurat object.", call. = FALSE)
+    log_message("plot_states: object must be a Seurat object", message_type = "error")
   }
 
   pseudotime_column <- resolve_pseudotime_column(object, pseudotime_column)
@@ -142,7 +144,7 @@ plot_states <- function(
   state_windows <- density_result$windows
   state_windows <- state_windows[state_windows$keep, , drop = FALSE]
   if (nrow(state_windows) == 0) {
-    stop("plot_states: no kept states available.", call. = FALSE)
+    log_message("plot_states: no kept states available", message_type = "error")
   }
 
   prepared <- prepare_density_input(
@@ -157,7 +159,7 @@ plot_states <- function(
     drop = FALSE
   ]
   if (nrow(plot_data) == 0) {
-    stop("plot_states: no cells with valid group labels.", call. = FALSE)
+    log_message("plot_states: no cells with valid group labels", message_type = "error")
   }
 
   group_order <- density_result$group_order
@@ -289,6 +291,7 @@ plot_states <- function(
 
 #' @title Legacy dynamic windowing wrapper
 #'
+#' @md
 #' @param meta_data Metadata data.frame.
 #' @param pseudotime_column Pseudotime column.
 #' @param group_column Group column.
@@ -349,7 +352,7 @@ resolve_pseudotime_column <- function(object, pseudotime_column = NULL) {
   if (length(density_tools) > 0) {
     return(sub("^DensityPoints_", "", density_tools[[1]]))
   }
-  stop("Cannot determine pseudotime_column.", call. = FALSE)
+  log_message("Cannot determine pseudotime_column", message_type = "error")
 }
 
 get_density_points_result <- function(
@@ -408,7 +411,7 @@ prepare_density_input <- function(
       !nzchar(group_column) ||
       !group_column %in% colnames(meta)
   ) {
-    stop("density_points: unable to determine group_column.", call. = FALSE)
+    log_message("density_points: unable to determine group_column", message_type = "error")
   }
 
   meta <- meta[
@@ -420,9 +423,9 @@ prepare_density_input <- function(
     drop = FALSE
   ]
   if (nrow(meta) == 0) {
-    stop(
-      "density_points: no cells with finite pseudotime and valid groups.",
-      call. = FALSE
+    log_message(
+      "density_points: no cells with finite pseudotime and valid groups",
+      message_type = "error"
     )
   }
   meta$.group <- as.character(meta[[group_column]])
@@ -451,10 +454,7 @@ infer_state_partition <- function(
   global_min <- min(pt, na.rm = TRUE)
   global_max <- max(pt, na.rm = TRUE)
   if (length(groups) < 2) {
-    stop(
-      "density_points: at least two ordered groups are required.",
-      call. = FALSE
-    )
+    log_message("density_points: at least two ordered groups are required", message_type = "error")
   }
 
   group_stats <- map_dfr_list(groups, function(g) {

@@ -73,3 +73,13 @@ test_that("aggregate_assay still summarizes predefined metadata groups", {
     SeuratObject::LayerData(object, assay = "RNA", layer = "counts")
   )
 })
+
+test_that("seeded subsampling preserves caller randomness and matrix dimensions", {
+  input <- matrix(seq_len(24), nrow = 6)
+  withr::local_seed(42)
+  before <- .Random.seed
+  sampled <- subsampling(input, ratio = 1 / 6, seed = 9, verbose = FALSE)
+  expect_identical(.Random.seed, before)
+  expect_identical(dim(sampled), c(1L, 4L))
+  expect_equal(sampled, withr::with_seed(9, input[sample(6, 1), , drop = FALSE]))
+})

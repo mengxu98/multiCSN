@@ -1,17 +1,11 @@
-#' @include setClass.R
-#' @include inferCSN.R
+#' @include set_class.R
+#' @include infer_csn.R
 
-#' @param seed Stored on \code{Network} objects for provenance.
+#' @md
+#' @param seed Stored on `Network` objects for provenance.
 #' @rdname inferCSN
 #' @method inferCSN Network
 #' @export
-#'
-#' @examples
-#' \dontrun{
-#' data("example_matrix", package = "inferCSN")
-#' object <- initiate_object(example_matrix)
-#' object <- inferCSN(object)
-#' }
 setMethod(
   f = inferCSN,
   signature = signature(object = "Network"),
@@ -119,31 +113,32 @@ setMethod(
   }
 )
 
+#' @md
 #' @param celltypes Character vector of cell types to infer networks for.
-#' @param r_squared_threshold Threshold of \eqn{R^2} used when formatting \code{Network} / \code{Seurat} results.
+#' @param r_squared_threshold Threshold of \eqn{R^2} used when formatting `Network` / `Seurat` results.
 #' @param network_name Name of the stored network.
-#' @param peak_to_gene_method Method to link peaks to genes. One of \code{Signac} or \code{GREAT}.
+#' @param peak_to_gene_method Method to link peaks to genes. One of `Signac` or `GREAT`.
 #' @param upstream Distance upstream of the gene to consider as a potential regulatory region.
 #' @param downstream Distance downstream of the gene to consider as a potential regulatory region.
-#' @param extend Distance added to the basal regulatory region when \code{peak_to_gene_method = "GREAT"}.
-#' @param only_tss Measure distance from the TSS (\code{TRUE}) or from the gene body (\code{FALSE}).
-#' @param peak_to_gene_domains \code{GenomicRanges} object with regulatory regions for each gene.
+#' @param extend Distance added to the basal regulatory region when `peak_to_gene_method = "GREAT"`.
+#' @param only_tss Measure distance from the TSS (`TRUE`) or from the gene body (`FALSE`).
+#' @param peak_to_gene_domains `GenomicRanges` object with regulatory regions for each gene.
 #' @param gene_cor_threshold Threshold for TF-target gene correlation.
 #' @param peak_cor_threshold Threshold for binding peak-target gene correlation.
 #' @param aggregate_rna_col Metadata column used to aggregate RNA.
 #' @param aggregate_peaks_col Metadata column used to aggregate peaks.
-#' @param method For matrix input, \code{"greedy_l0"} (default) or the optional
-#'   L0Learn penalties \code{"L0"}, \code{"L0L1"}, and \code{"L0L2"}.
-#'   The \code{Network} and \code{Seurat} methods support only \code{"greedy_l0"}.
-#' @param interaction_term Interaction between TF and binding site: \code{"+"}, \code{":"}, or \code{"*"}.
+#' @param method For matrix input, `"greedy_l0"` (default) or the optional
+#'   L0Learn penalties `"L0"`, `"L0L1"`, and `"L0L2"`.
+#'   The `Network` and `Seurat` methods support only `"greedy_l0"`.
+#' @param interaction_term Interaction between TF and binding site: `"+"`, `":"`, or `"*"`.
 #' @param scale Whether to z-transform expression and accessibility matrices.
 #' @param adjust_method Method for adjusting p-values.
 #' @param pseudotime_column Metadata column for pseudotime. If set, runs state-dynamic inference.
-#' @param dynamic_features Optional dynamic-gene filter when \code{pseudotime_column} is set.
-#'   A list with \code{fit_method} (\code{"pretsa"} by default or \code{"gam"}),
-#'   \code{padjust_threshold} (default 0.05), and optional \code{n_candidates}
+#' @param dynamic_features Optional dynamic-gene filter when `pseudotime_column` is set.
+#'   A list with `fit_method` (`"pretsa"` by default or `"gam"`),
+#'   `padjust_threshold` (default 0.05), and optional `n_candidates`
 #'   (default NULL, no cap). Compatible cached statistics are reused; otherwise
-#'   \code{inferCSN::select_trend_features()} computes the candidates.
+#'   `inferCSN::select_trend_features()` computes the candidates.
 #'
 #' @rdname inferCSN
 #' @method inferCSN Seurat

@@ -65,10 +65,10 @@ get_trend_genes <- function(
     family = family, method = method, assay = assay
   )
   if (!length(selected$features)) {
-    stop(sprintf(
-      "No dynamic genes passed padjust_threshold = %s within %d candidates.",
-      threshold, length(genes_all)
-    ), call. = FALSE)
+    log_message(
+      "No dynamic genes passed padjust_threshold = {threshold} within {length(genes_all)} candidates",
+      message_type = "error"
+    )
   }
   thisutils::log_message(
     "{.val {length(selected$features)}} dynamic genes out of {.val {length(genes_all)}} candidates (method={method})",
@@ -79,10 +79,10 @@ get_trend_genes <- function(
 
 require_meta_column <- function(meta, col, what = "column") {
   if (is.null(col) || !nzchar(col)) {
-    stop(sprintf("%s must be a non-empty string.", what), call. = FALSE)
+    log_message("{what} must be a non-empty string", message_type = "error")
   }
   if (!col %in% colnames(meta)) {
-    stop(sprintf("%s '%s' not found in Seurat metadata.", what, col), call. = FALSE)
+    log_message("{what} '{col}' not found in Seurat metadata", message_type = "error")
   }
   invisible(TRUE)
 }
@@ -154,7 +154,7 @@ infer_state_skeleton <- function(meta, pseudotime_col, group_col = NULL) {
   df <- data.frame(group = grp, pseudotime = pt, stringsAsFactors = FALSE)
   df <- df[!is.na(df$pseudotime), , drop = FALSE]
   if (nrow(df) == 0) {
-    stop("No cells with non-NA pseudotime found.", call. = FALSE)
+    log_message("No cells with non-NA pseudotime found", message_type = "error")
   }
 
   med <- stats::aggregate(pseudotime ~ group, df, stats::median)
@@ -179,7 +179,8 @@ groups_col <- function(meta) {
 
 #' @title Infer dynamic state networks from density-partitioned pseudotime states
 #'
-#' @param object A \code{Seurat} object carrying CSNObject state.
+#' @md
+#' @param object A `Seurat` object carrying CSNObject state.
 #' @param pseudotime_column Metadata column containing pseudotime values.
 #' @param method The sole supported regression method, `"greedy_l0"`.
 #' @param r_squared_threshold R-squared threshold.
@@ -188,20 +189,22 @@ groups_col <- function(meta) {
 #' @param cores Number of cores.
 #' @param verbose Logical.
 #' @param dynamic_features Optional dynamic feature filtering config.
-#' @param group_column Optional grouping column reused by \code{density_points()}.
+#' @param group_column Optional grouping column reused by `density_points()`.
 #' @param posterior_threshold Maximum pairwise posterior dominance allowed inside a
 #'   transition window; lower values make transition windows narrower.
 #' @param n_grid Number of grid points used for kernel density evaluation.
 #' @param n_boot Number of bootstrap resamples used to assess boundary stability.
-#' @param bandwidth Bandwidth passed to \code{stats::density()}.
-#' @param overwrite_density_points Logical; when \code{TRUE}, recompute and overwrite
+#' @param bandwidth Bandwidth passed to `stats::density()`.
+#' @param overwrite_density_points Logical; when `TRUE`, recompute and overwrite
 #'   a cached density partition.
 #' @param min_cells Ignored. Retained for backwards compatibility; transition
 #'   states are determined automatically.
-#' @param ... Additional parameters forwarded to \code{inferCSN()} on
-#'   \code{Network} objects.
+#' @param ... Additional parameters to other functions.
 #'
-#' @return A \code{Seurat} object with a dynamic network stored in CSNObject state.
+#' @return A `Seurat` object with a dynamic network stored in CSNObject state.
+#'
+#' @details Arguments in `...` are forwarded to `inferCSN()` on `Network` objects.
+#'
 #' @export
 state_dynamic <- function(
   object,
@@ -319,7 +322,10 @@ state_dynamic <- function(
 
   windows_keep <- windows_all[windows_all$keep & windows_all$inferable, , drop = FALSE]
   if (nrow(windows_keep) == 0) {
-    stop("state_dynamic: no inferable states were produced by density_points().", call. = FALSE)
+    log_message(
+      "state_dynamic: no inferable states were produced by density_points()",
+      message_type = "error"
+    )
   }
 
   networks <- list()

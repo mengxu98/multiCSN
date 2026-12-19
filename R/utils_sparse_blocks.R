@@ -18,7 +18,7 @@ row_compressed_empty <- function(n_rows, n_columns) {
 row_compressed_block <- function(row_compressed, rows) {
   rows <- as.integer(rows)
   if (anyNA(rows) || any(rows < 1L | rows > nrow(row_compressed))) {
-    stop("Row indices must be within the sparse matrix.", call. = FALSE)
+    log_message("Row indices must be within the sparse matrix", message_type = "error")
   }
   if (!length(rows)) {
     return(row_compressed_empty(ncol(row_compressed), 0L))
@@ -33,7 +33,7 @@ row_compressed_block <- function(row_compressed, rows) {
   starts <- p[rows] + 1L
   lengths <- p[rows + 1L] - p[rows]
   if (sum(as.double(lengths)) > .Machine$integer.max) {
-    stop("Sparse block exceeds the compressed matrix index limit.", call. = FALSE)
+    log_message("Sparse block exceeds the compressed matrix index limit", message_type = "error")
   }
   positions <- rep.int(starts, lengths) + sequence(lengths) - 1L
   block <- methods::new("dgCMatrix")
@@ -47,7 +47,7 @@ row_compressed_block <- function(row_compressed, rows) {
 column_compressed_block <- function(column_compressed, columns) {
   columns <- as.integer(columns)
   if (anyNA(columns) || any(columns < 1L | columns > ncol(column_compressed))) {
-    stop("Column indices must be within the sparse matrix.", call. = FALSE)
+    log_message("Column indices must be within the sparse matrix", message_type = "error")
   }
   if (methods::is(column_compressed, "dgCMatrix")) {
     return(gather_sparse_block(
@@ -59,7 +59,7 @@ column_compressed_block <- function(column_compressed, columns) {
   starts <- p[columns] + 1L
   lengths <- p[columns + 1L] - p[columns]
   if (sum(as.double(lengths)) > .Machine$integer.max) {
-    stop("Sparse block exceeds the compressed matrix index limit.", call. = FALSE)
+    log_message("Sparse block exceeds the compressed matrix index limit", message_type = "error")
   }
   positions <- rep.int(starts, lengths) + sequence(lengths) - 1L
   block <- methods::new("dgCMatrix")

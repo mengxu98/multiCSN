@@ -1,4 +1,4 @@
-#' @include utils_sparse_blocks.R setClass.R
+#' @include utils_sparse_blocks.R set_class.R
 NULL
 
 empty_tf_gene_edges <- function() {
@@ -83,10 +83,10 @@ layered_lapply <- function(x, fun, cores = 1L) {
   failed <- which(vapply(result, inherits, logical(1), "parallelize_error"))
   if (length(failed)) {
     first <- result[[failed[[1L]]]]
-    stop(
-      "Layered parallel task ", first$index, " failed: ", first$error,
-      if (length(failed) > 1L) paste0(" (", length(failed), " tasks failed)") else "",
-      call. = FALSE
+    suffix <- if (length(failed) > 1L) paste0(" (", length(failed), " tasks failed)") else ""
+    log_message(
+      "Layered parallel task {first$index} failed: {first$error}{suffix}",
+      message_type = "error"
     )
   }
   result
@@ -131,7 +131,10 @@ layered_prepare_checkpoint <- function(root, inputs, settings) {
       dir.exists(path) && length(list.files(path, recursive = TRUE)) > 0L
     }, logical(1)))
     if (has_parts) {
-      stop("Layered checkpoints have no identity; use a new checkpoint directory.", call. = FALSE)
+      log_message(
+        "Layered checkpoints have no identity; use a new checkpoint directory",
+        message_type = "error"
+      )
     }
   }
   fitting_settings <- settings[setdiff(
@@ -155,14 +158,17 @@ layered_prepare_checkpoint <- function(root, inputs, settings) {
   if (file.exists(manifest)) {
     previous <- tryCatch(readRDS(manifest), error = function(e) NULL)
     if (!is.list(previous) || !identical(previous$sha256, identity)) {
-      stop("Layered checkpoints belong to a different input or fit configuration; use a new checkpoint directory.", call. = FALSE)
+      log_message(
+        "Layered checkpoints belong to a different input or fit configuration; use a new checkpoint directory",
+        message_type = "error"
+      )
     }
   } else {
     temporary <- tempfile("layered-identity-", tmpdir = root)
     on.exit(unlink(temporary), add = TRUE)
     saveRDS(list(sha256 = identity), temporary)
     if (!file.rename(temporary, manifest)) {
-      stop("Could not write layered checkpoint identity.", call. = FALSE)
+      log_message("Could not write layered checkpoint identity", message_type = "error")
     }
   }
   invisible(identity)
@@ -175,13 +181,13 @@ layered_candidate_functions <- function(gene_by_cell, peaks2gene, peak_tf_gate,
   if (is.null(gate_rows)) gate_rows <- row_compressed_matrix(peak_tf_gate)
   gate_values <- as.numeric(gate_rows@x)
   if (identical(endpoint, "tf_region")) {
-    fn <- function(response_index) {
+    region_candidates <- function(response_index) {
       positive_sparse_row(gate_rows@p, gate_rows@j, gate_values, response_index)
     }
-    attr(fn, "batch_candidates") <- function(indices) {
+    attr(region_candidates, "batch_candidates") <- function(indices) {
       batch_positive_sparse_rows(gate_rows@p, gate_rows@j, gate_values, as.integer(indices))
     }
-    return(fn)
+    return(region_candidates)
   }
   peaks2gene_rows <- row_compressed_matrix(peaks2gene)
   domain_values <- as.numeric(peaks2gene_rows@x)
@@ -195,7 +201,7 @@ layered_candidate_functions <- function(gene_by_cell, peaks2gene, peak_tf_gate,
     numeric()
   }
   n_reg <- length(regulators)
-  fn <- function(target_index) {
+  gene_candidates <- function(target_index) {
     if (min_detected > 0L && target_detected[[target_index]] < min_detected) {
       return(integer())
     }
@@ -217,7 +223,7 @@ layered_candidate_functions <- function(gene_by_cell, peaks2gene, peak_tf_gate,
     }
     as.integer(candidates)
   }
-  attr(fn, "batch_candidates") <- function(indices) {
+  attr(gene_candidates, "batch_candidates") <- function(indices) {
     batch_sparse_candidate_unions(
       peaks2gene_rows@p, peaks2gene_rows@j, domain_values,
       gate_rows@p, gate_rows@j, gate_values,
@@ -226,7 +232,7 @@ layered_candidate_functions <- function(gene_by_cell, peaks2gene, peak_tf_gate,
       as.integer(indices), as.integer(n_reg)
     )
   }
-  fn
+  gene_candidates
 }
 
 candidate_crossprod_compatible <- function() {
@@ -348,7 +354,10 @@ fit_layered_shared_design <- function(design, response, response_names,
     chunk_results, function(x) is.null(x$edges), logical(1)
   )
   if (any(failures)) {
-    stop("Layered fit failed for ", sum(failures), " ", endpoint, " chunk(s).", call. = FALSE)
+    log_message(
+      "Layered fit failed for {sum(failures)} {endpoint} chunk(s)",
+      message_type = "error"
+    )
   }
   edges <- layered_rbind(
     lapply(chunk_results, `[[`, "edges"),
@@ -584,7 +593,10 @@ fit_layered_region_gene <- function(peak_by_cell, gene_by_cell, features, peaks2
 
   failures <- vapply(chunk_results, function(x) is.null(x) || is.null(x$accounting), logical(1))
   if (any(failures)) {
-    stop("Layered region-gene fit failed for ", sum(failures), " chunk(s).", call. = FALSE)
+    log_message(
+      "Layered region-gene fit failed for {sum(failures)} chunk(s)",
+      message_type = "error"
+    )
   }
   edges_out <- layered_rbind(lapply(chunk_results, `[[`, "edges"), empty_region_gene_edges)
   if (nrow(edges_out) > 1L) {
@@ -609,7 +621,10 @@ layered_inputs <- function(object, cell_group, cells, regulators, targets,
   rna_assay <- params$rna_assay
   peak_assay <- params$peak_assay
   if (is.null(peak_assay)) {
-    stop("A layered multi-omic fit requires a chromatin accessibility assay.", call. = FALSE)
+    log_message(
+      "A layered multi-omic fit requires a chromatin accessibility assay",
+      message_type = "error"
+    )
   }
   check_layered_assay_layers(
     object, c(rna_assay, peak_assay),
@@ -622,15 +637,14 @@ layered_inputs <- function(object, cell_group, cells, regulators, targets,
   }
   selected <- if (is.null(cells)) catalogue else as.character(cells)
   if (is.null(selected) || !length(selected)) {
-    stop("No cells selected for the layered fit.", call. = FALSE)
+    log_message("No cells selected for the layered fit", message_type = "error")
   }
   if (!is.null(catalogue)) {
     outside <- setdiff(selected, catalogue)
     if (length(outside)) {
-      stop(
-        "Selected cells are not part of the '", cell_group, "' catalogue: ",
-        paste(utils::head(outside, 3L), collapse = ", "),
-        call. = FALSE
+      log_message(
+        "Selected cells are not part of the '{cell_group}' catalogue: {paste(utils::head(outside, 3L), collapse = \", \")}",
+        message_type = "error"
       )
     }
   }
@@ -669,7 +683,10 @@ layered_inputs <- function(object, cell_group, cells, regulators, targets,
     regulators <- sort(regulators)
   }
   if (!length(features) || !length(regulators)) {
-    stop("The layered fit requires both target genes and transcription factors.", call. = FALSE)
+    log_message(
+      "The layered fit requires both target genes and transcription factors",
+      message_type = "error"
+    )
   }
   regions <- NetworkRegions(object)
   peaks2motif <- regions@motifs@data[peaks_requested, , drop = FALSE]
@@ -863,34 +880,35 @@ layered_store <- function(object, fit, network_name, cell_group, settings) {
 #' layers. By default only the selected cells are used and the expression layers
 #' stored in the object are taken as-is.
 #'
-#' A typical workflow is \code{\link{prepare_candidates}()} followed by
-#' \code{fit_layered_network(object, cell_group = "state", output_dir = "out")}.
-#' Two presets cover the common designs: \code{"state"} fits cell states that
-#' share one normalization, and \code{"timepoint"} re-normalizes each group,
+#' A typical workflow is [prepare_candidates()] followed by
+#' `fit_layered_network(object, cell_group = "state", output_dir = "out")`.
+#' Two presets cover the common designs: `"state"` fits cell states that
+#' share one normalization, and `"timepoint"` re-normalizes each group,
 #' requires every target and TF to be detected in 20 cells and drops affine
 #' response aliases. Arguments supplied explicitly override the preset.
 #'
+#' @md
 #' @param object A Seurat object with chromatin accessibility and gene expression
-#'   assays plus the multiCSN state (see \code{\link{initiate_object}}).
+#'   assays plus the multiCSN state (see [initiate_object()]).
 #' @param cell_group Catalogue key (cell type, state or timepoint) used to select
 #'   cells, peaks and target genes.
-#' @param preset Default settings for \code{min_detected},
-#'   \code{tf_region_scope}, \code{exclude_response_alias}, \code{renormalize}
-#'   and \code{sort_regulators}: \code{"state"} or \code{"timepoint"}.
-#'   \code{NULL} keeps the individual defaults.
+#' @param preset Default settings for `min_detected`,
+#'   `tf_region_scope`, `exclude_response_alias`, `renormalize`
+#'   and `sort_regulators`: `"state"` or `"timepoint"`.
+#'   `NULL` keeps the individual defaults.
 #' @param cells Optional character vector of exact cells to fit; when supplied the
-#'   fit uses exactly these cells and validates them against \code{cell_group}.
+#'   fit uses exactly these cells and validates them against `cell_group`.
 #' @param regulators,targets Optional character vectors restricting the
 #'   transcription factors and target genes.
 #' @param min_detected Minimum number of cells in which a target gene or a
-#'   transcription factor must be detected; \code{0} disables the filter.
+#'   transcription factor must be detected; `0` disables the filter.
 #' @param min_peak_cells Minimum number of cells in which a candidate regulatory
 #'   region must be detected.
 #' @param upstream,downstream Window in base pairs used to assign candidate
 #'   regions to genes.
 #' @param tf_region_scope Candidate regions of the TF-region layer:
-#'   \code{"motif_peaks"} fits every motif-carrying accessible region, while
-#'   \code{"domain_peaks"} restricts the layer to regions inside gene domains.
+#'   `"motif_peaks"` fits every motif-carrying accessible region, while
+#'   `"domain_peaks"` restricts the layer to regions inside gene domains.
 #' @param exclude_response_alias Drop candidates whose standardized cross-product
 #'   with the response is an affine alias (|r| >= 1 - 1e-10).
 #' @param renormalize Re-normalize RNA counts and re-run TF-IDF on the selected
@@ -899,39 +917,30 @@ layered_store <- function(object, fit, network_name, cell_group, settings) {
 #' @param target_chunk Number of region-gene targets fitted per task; larger values
 #'   amortise the fork cost of the parallel backend.
 #' @param max_support_size,min_improvement Greedy-l0 stopping rules forwarded to
-#'   \code{inferCSN::fit_greedy_l0_batch()}.
+#'   `inferCSN::fit_greedy_l0_batch()`.
+#' @param ebic_gamma Non-negative extended BIC penalty weight for each layer.
+#'   Zero uses standard BIC.
 #' @param sort_regulators Sort the transcription factors before fitting.
 #' @param cores Number of workers used per chunk (fork on Unix, PSOCK on Windows).
 #' @param checkpoint_dir Optional directory storing per-chunk checkpoints so an
 #'   interrupted fit can resume. Existing checkpoints are reused only when the
 #'   selected inputs and fitting settings match. A SHA-256 identity is computed
-#'   when checkpointing is enabled; \code{NULL} keeps everything in memory.
-#' @param store Store the three layers as \code{Network} entries in the returned
+#'   when checkpointing is enabled; `NULL` keeps everything in memory.
+#' @param store Store the three layers as `Network` entries in the returned
 #'   object.
 #' @param network_name Name of the stored network entries.
 #' @param output_dir Optional directory receiving the endpoint tables (see
-#'   \code{\link{write_network_endpoints}}). The tables are written to a
+#'   [write_network_endpoints()]). The tables are written to a
 #'   temporary sibling directory and published only after the fit completes. Use
-#'   \code{checkpoint_dir} to retain resumable checkpoints. An existing
-#'   \code{output_dir} is never overwritten.
-#' @param format File format of \code{output_dir}.
+#'   `checkpoint_dir` to retain resumable checkpoints. An existing
+#'   `output_dir` is never overwritten.
+#' @param format File format of `output_dir`.
 #' @param verbose Print progress messages.
-#' @return A list with \code{tf_gene}, \code{tf_region}, \code{region_gene},
-#'   \code{triplets}, \code{mediated_tf_gene}, \code{accounting}, \code{summary},
-#'   \code{settings}, \code{cells} and, when \code{store = TRUE}, \code{object}.
-#'   With \code{output_dir} the list is returned invisibly and also holds the
-#'   written \code{paths}.
-#' @examples
-#' \dontrun{
-#' object <- prepare_candidates(object, group.by = "cell_type", genome = genome)
-#' fit <- fit_layered_network(
-#'   object,
-#'   cell_group = "Erythroblast",
-#'   preset = "state",
-#'   output_dir = "networks/erythroblast"
-#' )
-#' networks <- read_network_endpoints("networks/erythroblast")
-#' }
+#' @return A list with `tf_gene`, `tf_region`, `region_gene`,
+#'   `triplets`, `mediated_tf_gene`, `accounting`, `summary`,
+#'   `settings`, `cells` and, when `store = TRUE`, `object`.
+#'   With `output_dir` the list is returned invisibly and also holds the
+#'   written `paths`.
 #' @export
 fit_layered_network <- function(object,
                                 cell_group = NULL,
@@ -961,7 +970,7 @@ fit_layered_network <- function(object,
                                 ebic_gamma = 0) {
   format <- match.arg(format)
   if (!is.numeric(ebic_gamma) || length(ebic_gamma) != 1L || !is.finite(ebic_gamma) || ebic_gamma < 0) {
-    stop("`ebic_gamma` must be a finite non-negative number.", call. = FALSE)
+    log_message("{.arg ebic_gamma} must be a finite non-negative number", message_type = "error")
   }
   if (!is.null(preset)) {
     supplied <- names(match.call())[-1L]
@@ -977,19 +986,19 @@ fit_layered_network <- function(object,
   target_chunk <- as.integer(target_chunk)
   cores <- as.integer(cores)
   if (is.na(min_detected) || min_detected < 0L) {
-    stop("`min_detected` must be a non-negative integer.", call. = FALSE)
+    log_message("{.arg min_detected} must be a non-negative integer", message_type = "error")
   }
   if (is.na(min_peak_cells) || min_peak_cells < 1L) {
-    stop("`min_peak_cells` must be a positive integer.", call. = FALSE)
+    log_message("{.arg min_peak_cells} must be a positive integer", message_type = "error")
   }
   if (is.na(response_chunk) || response_chunk < 1L) {
-    stop("`response_chunk` must be a positive integer.", call. = FALSE)
+    log_message("{.arg response_chunk} must be a positive integer", message_type = "error")
   }
   if (length(target_chunk) != 1L || is.na(target_chunk) || target_chunk < 1L) {
-    stop("`target_chunk` must be a positive integer.", call. = FALSE)
+    log_message("{.arg target_chunk} must be a positive integer", message_type = "error")
   }
   if (is.na(cores) || cores < 1L) {
-    stop("`cores` must be a positive integer.", call. = FALSE)
+    log_message("{.arg cores} must be a positive integer", message_type = "error")
   }
   settings <- list(
     cell_group = cell_group, min_detected = min_detected,
@@ -1006,7 +1015,10 @@ fit_layered_network <- function(object,
   if (!is.null(output_dir)) {
     output_dir <- normalizePath(output_dir, mustWork = FALSE)
     if (file.exists(output_dir)) {
-      stop("Output exists and will not be overwritten: ", output_dir, call. = FALSE)
+      log_message(
+        "Output exists and will not be overwritten: {.file {output_dir}}",
+        message_type = "error"
+      )
     }
   }
   inputs <- layered_inputs(
@@ -1032,11 +1044,14 @@ fit_layered_network <- function(object,
   if (!is.null(output_dir)) {
     dir.create(dirname(output_dir), recursive = TRUE, showWarnings = FALSE)
     tables <- tempfile(".network-tables-", tmpdir = dirname(output_dir))
-    if (!dir.create(tables)) stop("Could not create a staging directory for ", output_dir, call. = FALSE)
+    if (!dir.create(tables)) log_message("Could not create a staging directory for {.file {output_dir}}", message_type = "error")
     on.exit(unlink(tables, recursive = TRUE), add = TRUE)
     write_network_endpoints(result, tables, format = format)
     if (file.exists(output_dir) || !file.rename(tables, output_dir)) {
-      stop("Could not publish the network tables to ", output_dir, call. = FALSE)
+      log_message(
+        "Could not publish the network tables to {.file {output_dir}}",
+        message_type = "error"
+      )
     }
     result$paths <- file.path(output_dir, basename(
       network_endpoint_files(format, accounting = TRUE)

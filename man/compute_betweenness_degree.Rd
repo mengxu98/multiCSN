@@ -21,7 +21,7 @@ compute_betweenness_degree(
 \item{directed}{if network is directed or not}
 }
 \value{
-list of each network, ranked by `betweenness*degree`
+list of each network, ranked by \code{betweenness*degree}
 }
 \description{
 Function to compute betweenness and degree

@@ -1,12 +1,14 @@
 #' Get pseudotime information
+#' @md
 #' @param object The input data (matrix, Seurat, etc.)
-#' @param ... Arguments for other methods
+#' @param ... Additional parameters to other functions.
 #' @return Pseudotime information corresponding to cells
 #' @export
 get_pseudotime <- function(object, ...) {
   UseMethod("get_pseudotime")
 }
 
+#' @md
 #' @param meta_data Input meta data.
 #' @param embeddings Embeddings information
 #' @param cluster_column The column used for slingshot.
@@ -49,20 +51,24 @@ get_pseudotime.default <- function(
     }
   }
 
+  check_r(c("slingshot", if (is.null(embeddings)) "uwot"),
+    install = FALSE, strict = TRUE, verbose = FALSE
+  )
   if (is.null(embeddings)) {
-    set.seed(seed)
+    withr::local_seed(seed)
     embeddings <- suppressMessages(
-      uwot::umap(object, n_threads = cores)
+      get_namespace_fun("uwot", "umap")(object, n_threads = cores)
     )
   }
 
   thisutils::log_message("Running {.pkg slingshot}", verbose = verbose)
-  pseudotime_res <- slingshot::slingshot(
+  pseudotime_res <- get_namespace_fun("slingshot", "slingshot")(
     embeddings,
     clusterLabels = meta_data$cluster,
     start.clus = start_cluster,
     end.clus = end_cluster
-  ) |> slingshot::slingPseudotime()
+  )
+  pseudotime_res <- get_namespace_fun("slingshot", "slingPseudotime")(pseudotime_res)
   pseudotime_res <- apply(
     pseudotime_res, 2, function(x) {
       thisutils::normalization(x)
@@ -74,6 +80,7 @@ get_pseudotime.default <- function(
   return(pseudotime_res)
 }
 
+#' @md
 #' @param layer The layer used for slingshot.
 #' @param reduction The reduction used for slingshot.
 #' @rdname get_pseudotime

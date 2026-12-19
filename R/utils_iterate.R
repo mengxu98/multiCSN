@@ -10,7 +10,7 @@ map_typed <- function(.x, .f, type, ...) {
   out <- vapply(.x, function(value) {
     result <- .f(value, ...)
     if (length(result) != 1L) {
-      stop("Result must be length 1, not ", length(result), ".", call. = FALSE)
+      log_message("Result must be length 1, not {length(result)}", message_type = "error")
     }
     coerce_scalar(result, type)
   }, type, USE.NAMES = FALSE)
@@ -28,7 +28,7 @@ coerce_scalar <- function(result, type) {
     if (is.character(result) || missing_logical) {
       return(as.character(result))
     }
-    stop("Can't coerce a ", typeof(result), " result to a character.", call. = FALSE)
+    log_message("Can't coerce a {typeof(result)} result to a character", message_type = "error")
   }
   if (is.logical(type)) {
     if (is.logical(result)) {
@@ -37,12 +37,12 @@ coerce_scalar <- function(result, type) {
     if (is.numeric(result) && (is.na(result) || unclass(result) %in% c(0, 1))) {
       return(as.logical(unclass(result)))
     }
-    stop("Can't coerce a ", typeof(result), " result to a logical.", call. = FALSE)
+    log_message("Can't coerce a {typeof(result)} result to a logical", message_type = "error")
   }
   if (is.numeric(result) || is.logical(result)) {
     return(as.numeric(unclass(result)))
   }
-  stop("Can't coerce a ", typeof(result), " result to a double.", call. = FALSE)
+  log_message("Can't coerce a {typeof(result)} result to a double", message_type = "error")
 }
 
 map_chr_list <- function(.x, .f, ...) map_typed(.x, .f, character(1), ...)
@@ -73,15 +73,15 @@ bind_rows_id <- function(x, .id = NULL) {
   dplyr::bind_rows(x, .id = .id)
 }
 
-map_dfr_list <- function(.x, .f, ..., .id = NULL) {
+map_dfr_list <- function(.x, .f, .id = NULL, ...) {
   bind_rows_id(map_list(.x, .f, ...), .id = .id)
 }
 
-imap_dfr_list <- function(.x, .f, ..., .id = NULL) {
+imap_dfr_list <- function(.x, .f, .id = NULL, ...) {
   bind_rows_id(imap_list(.x, .f, ...), .id = .id)
 }
 
-pmap_dfr_list <- function(.l, .f, ..., .id = NULL) {
+pmap_dfr_list <- function(.l, .f, .id = NULL, ...) {
   .f <- as_function(.f)
   rows <- do.call(Map, c(list(.f), as.list(.l), list(MoreArgs = list(...))))
   names(rows) <- names(.l[[1L]])
@@ -90,7 +90,7 @@ pmap_dfr_list <- function(.l, .f, ..., .id = NULL) {
 
 reduce_list <- function(.x, .f) {
   if (!length(.x)) {
-    stop("Must supply `.init` when `.x` is empty.", call. = FALSE)
+    log_message("Must supply {.arg .init} when {.arg .x} is empty", message_type = "error")
   }
   Reduce(as_function(.f), .x)
 }

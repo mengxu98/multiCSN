@@ -9,7 +9,7 @@ calculate_signed_epr(network_table, ground_truth)
 \arguments{
 \item{network_table}{A data frame of predicted network structure}
 
-\item{ground_truth}{A data frame with columns regulator, target and type (`+` or `-`)}
+\item{ground_truth}{A data frame with columns regulator, target and type (\code{+} or \code{-})}
 }
 \value{
 A list containing activation and inhibitory EPR metrics

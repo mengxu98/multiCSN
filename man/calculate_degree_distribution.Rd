@@ -27,13 +27,16 @@ calculate_degree_distribution(object, ...)
 \arguments{
 \item{object}{The input object.}
 
-\item{...}{Parameters for other methods.}
+\item{...}{Additional parameters to other functions.}
 
 \item{regulators}{regulators}
 
 \item{targets}{targets}
 
 \item{directed}{directed}
+}
+\value{
+A data frame of genes, degrees, degree frequencies and rank values.
 }
 \description{
 calculate_degree_distribution

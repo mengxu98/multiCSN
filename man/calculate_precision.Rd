@@ -12,12 +12,12 @@ calculate_precision(network_table, ground_truth, tf_edges = FALSE)
 \item{ground_truth}{A data frame of ground truth network.}
 
 \item{tf_edges}{Whether to restrict the candidate edge universe to
-TF-to-gene edges. Default is `FALSE`.}
+TF-to-gene edges. Default is \code{FALSE}.}
 }
 \value{
-A list with a `metrics` data frame containing Precision.
+A list with a \code{metrics} data frame containing Precision.
 }
 \description{
 Calculates precision (positive predictive value) for predicted edges
-  against a ground truth network after optimal thresholding.
+against a ground truth network after optimal thresholding.
 }

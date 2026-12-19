@@ -11,17 +11,20 @@ fit_model(formula, data, method = "greedy_l0", max_support_size = NULL, ...)
 
 \item{data}{A data frame containing the response and predictors.}
 
-\item{method}{The sole supported method, `"greedy_l0"`.}
+\item{method}{The sole supported method, \code{"greedy_l0"}.}
 
 \item{max_support_size}{Maximum selected support size.}
 
-\item{...}{Additional arguments passed to [fit_srm2()].}
+\item{...}{Additional parameters to other functions.}
 }
 \value{
 A list containing the model, fit metrics, and selected coefficients.
 }
 \description{
-Fits a sparse regression model through [inferCSN::fit_greedy_l0()].
+Fits a sparse regression model through \code{\link[inferCSN:fit_greedy_l0]{inferCSN::fit_greedy_l0()}}.
+}
+\details{
+Arguments in \code{...} are forwarded to \code{\link[=fit_srm2]{fit_srm2()}}.
 }
 \examples{
 data("example_matrix", package = "inferCSN")

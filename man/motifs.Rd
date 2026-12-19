@@ -3,7 +3,8 @@
 \docType{data}
 \name{motifs}
 \alias{motifs}
-\title{motifs}
+\title{Transcription factor binding motifs}
 \description{
-motifs
+Position frequency matrices for scanning candidate regions.
+Reading this dataset requires the \code{TFBSTools} package.
 }

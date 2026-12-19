@@ -1,33 +1,34 @@
-#' @include setClass.R
-#' @include setGenerics.R
+#' @include set_class.R
+#' @include set_generics.R
 
 #' @title Plot static networks
 #'
+#' @md
 #' @param network_table The weight data table of network.
 #' @param regulators A character vector of regulators to include.
 #' @param targets A character vector of targets to include.
-#' @param legend_position The position of legend. Default is \code{"right"}.
-#' @param theme_use Theme function name or choice: \code{"theme_this"},
-#' \code{"theme_blank"}, or \code{"theme_void"}.
-#' Default is \code{"theme_this"}.
-#' @param cols Optional named color vector for Interaction (\code{Activation} and \code{Repression}).
-#' Default is \code{c("Activation" = "#1F78B4", "Repression" = "#E31A1C")}.
-#' @param palette Palette name used by \code{thisplot::palette_colors()}. Default is \code{"Chinese"}.
+#' @param legend_position The position of legend. Default is `"right"`.
+#' @param theme_use Theme function name or choice: `"theme_this"`,
+#' `"theme_blank"`, or `"theme_void"`.
+#' Default is `"theme_this"`.
+#' @param cols Optional named color vector for Interaction (`Activation` and `Repression`).
+#' Default is `c("Activation" = "#1F78B4", "Repression" = "#E31A1C")`.
+#' @param palette Palette name used by `thisplot::palette_colors()`. Default is `"Chinese"`.
 #' @param palcolor Optional named color vector overriding default node colors.
-#' @param aspect.ratio Aspect ratio of panel. Default is \code{1}.
-#' @param label.size Label text size. Default is \code{3.5}.
-#' @param label.fg Label foreground text color. Default is \code{"black"}.
-#' @param label.bg Label outline/background color. Default is \code{"white"}.
-#' @param label.bg.r Label outline radius. Default is \code{0.12}.
+#' @param aspect.ratio Aspect ratio of panel. Default is `1`.
+#' @param label.size Label text size. Default is `3.5`.
+#' @param label.fg Label foreground text color. Default is `"black"`.
+#' @param label.bg Label outline/background color. Default is `"white"`.
+#' @param label.bg.r Label outline radius. Default is `0.12`.
 #' @param tf_nodes Optional character vector of focal TF nodes. When supplied,
 #' these nodes are drawn as diamonds and other nodes as circles.
 #' @param node_state Optional node-state mapping. Supply either a named character
-#' vector or a data.frame with columns \code{name} and \code{state}.
-#' @param state_colors Optional named vector of colors for \code{node_state}.
+#' vector or a data.frame with columns `name` and `state`.
+#' @param state_colors Optional named vector of colors for `node_state`.
 #' @param node_size Optional named numeric vector of node sizes.
 #' @param label_nodes Optional character vector of nodes to label. Default labels all nodes.
 #' @param seed Optional integer seed for the force-directed layout.
-#' @param edge_alpha Edge alpha. Default is \code{0.7}.
+#' @param edge_alpha Edge alpha. Default is `0.7`.
 #'
 #' @return A ggplot2 object
 #' @export
@@ -70,7 +71,7 @@ plot_static_networks <- function(
   seed = NULL,
   edge_alpha = 0.7
 ) {
-  check_r(c("ggnetwork", "thisplot"), strict = TRUE, verbose = FALSE)
+  check_r(c("ggnetwork", "igraph", "thisplot"), install = FALSE, strict = TRUE, verbose = FALSE)
   theme_use <- if (is.character(theme_use)) theme_use[1] else "theme_this"
   network_table <- inferCSN::network_format(
     network_table,
@@ -89,9 +90,9 @@ plot_static_networks <- function(
   if (!is.null(node_state)) {
     if (is.data.frame(node_state)) {
       if (!all(c("name", "state") %in% names(node_state))) {
-        stop(
-          "`node_state` data.frame must contain `name` and `state` columns.",
-          call. = FALSE
+        log_message(
+          "{.arg node_state} data.frame must contain {.arg name} and {.arg state} columns",
+          message_type = "error"
         )
       }
       state_map <- stats::setNames(
@@ -101,15 +102,15 @@ plot_static_networks <- function(
     } else if (is.character(node_state) && !is.null(names(node_state))) {
       state_map <- node_state
     } else {
-      stop(
-        "`node_state` must be a named character vector or a data.frame with `name` and `state` columns.",
-        call. = FALSE
+      log_message(
+        "{.arg node_state} must be a named character vector or a data.frame with {.arg name} and {.arg state} columns",
+        message_type = "error"
       )
     }
   }
 
   if (!is.null(node_size) && is.null(names(node_size))) {
-    stop("`node_size` must be a named numeric vector.", call. = FALSE)
+    log_message("{.arg node_size} must be a named numeric vector", message_type = "error")
   }
 
   net <- igraph::graph_from_data_frame(
@@ -118,7 +119,7 @@ plot_static_networks <- function(
   )
 
   if (!is.null(seed)) {
-    set.seed(seed)
+    withr::local_seed(seed)
   }
   layout <- igraph::layout_with_fr(net)
   rownames(layout) <- igraph::V(net)$name
@@ -327,11 +328,11 @@ plot_static_networks <- function(
 #' Default is `0`.
 #' @param weight_value Weight value to filter edges.
 #' Default is `0`.
-#' @param cols Named vector of colors for edge interactions. Default uses \code{c("Activation" = "#1F78B4", "Repression" = "#E31A1C")}.
-#' @param regulator_color Color of regulator nodes. Default is \code{"#8C4985"}.
-#' @param target_color Color of target nodes. Default is \code{"#B0C4DE"}.
-#' @param label.size Node label font size. Default is \code{3.5}.
-#' @param base_family Font family for graph theme. Default is \code{""}.
+#' @param cols Named vector of colors for edge interactions. Default uses `c("Activation" = "#1F78B4", "Repression" = "#E31A1C")`.
+#' @param regulator_color Color of regulator nodes. Default is `"#894276"`.
+#' @param target_color Color of target nodes. Default is `"#A3BBDB"`.
+#' @param label.size Node label font size. Default is `3.5`.
+#' @param base_family Font family for graph theme. Default is `""`.
 #' @param legend_position The position of legend.
 #' Default is `"bottom"`.
 #'
@@ -348,13 +349,13 @@ plot_contrast_networks <- function(
   degree_value = 0,
   weight_value = 0,
   cols = NULL,
-  regulator_color = "#8C4985",
-  target_color = "#B0C4DE",
+  regulator_color = "#894276",
+  target_color = "#A3BBDB",
   label.size = 3.5,
   base_family = "",
   legend_position = "bottom"
 ) {
-  check_r(c("ggraph", "tidygraph"), strict = TRUE, verbose = FALSE)
+  check_r(c("ggraph", "tidygraph"), install = FALSE, strict = TRUE, verbose = FALSE)
   if (is.null(cols)) {
     cols <- c("Activation" = "#1F78B4", "Repression" = "#E31A1C")
   }
@@ -415,8 +416,9 @@ plot_contrast_networks <- function(
 
 #' @title Plot dynamic networks
 #'
+#' @md
 #' @param object Network table (data.frame with regulator, target, weight, celltype) or CSNObject.
-#' @param ... Arguments passed to methods.
+#' @param ... Additional parameters to other functions.
 #' @rdname plot_dynamic_networks
 #' @export
 setGeneric(
@@ -427,9 +429,10 @@ setGeneric(
   }
 )
 
+#' @md
 #' @param object CSNObject with dynamic network.
-#' @param network Name of the network; default uses \code{DefaultNetwork(object)}.
-#' @param celltypes Character vector of states/cell types; \code{NULL} for all.
+#' @param network Name of the network; default uses `DefaultNetwork(object)`.
+#' @param celltypes Character vector of states/cell types; `NULL` for all.
 #' @param weight_cutoff Numeric threshold for edge weight filtering.
 #' @rdname plot_dynamic_networks
 #' @export
@@ -444,7 +447,7 @@ setMethod(
            ntop = 10,
            filter_by_ntop = TRUE,
            ...) {
-    check_r(c("ggnetwork", "thisplot"), strict = TRUE, verbose = FALSE)
+    check_r(c("ggnetwork", "thisplot"), install = FALSE, strict = TRUE, verbose = FALSE)
     network <- csn_resolve_network(
       object,
       network = network,
@@ -455,11 +458,14 @@ setMethod(
     )
     nets <- GetNetwork(object, network = network)
     if (is.null(nets) || !is.list(nets)) {
-      stop("No dynamic network found. Ensure object has a network with multiple states.")
+      log_message(
+        "No dynamic network found. Ensure object has a network with multiple states",
+        message_type = "error"
+      )
     }
     if (is.null(celltypes)) celltypes <- names(nets)
     celltypes <- intersect(celltypes, names(nets))
-    if (length(celltypes) == 0) stop("No matching cell types/states in network.")
+    if (length(celltypes) == 0) log_message("No matching cell types/states in network", message_type = "error")
     dyn_list <- lapply(celltypes, function(sid) {
       net <- nets[[sid]]
       df <- export_csn(net, weight_cutoff = weight_cutoff)
@@ -471,7 +477,7 @@ setMethod(
       df
     })
     dyn_list <- dyn_list[!sapply(dyn_list, is.null)]
-    if (length(dyn_list) == 0) stop("No network edges to plot.")
+    if (length(dyn_list) == 0) log_message("No network edges to plot", message_type = "error")
     dyn_table <- dplyr::bind_rows(dyn_list)
     if (is.null(celltypes_order)) celltypes_order <- celltypes
     plot_dynamic_networks(dyn_table, celltypes_order = celltypes_order, ntop = ntop, filter_by_ntop = filter_by_ntop, ...)
@@ -488,18 +494,19 @@ setMethod(
   }
 )
 
+#' @md
 #' @param object Data.frame with columns regulator, target, weight, celltype.
 #' @param celltypes_order The order of cell types.
 #' @param ntop The number of top regulators to show (labels and edge filtering).
-#' When \code{filter_by_ntop=TRUE}, only edges from top \code{ntop} regulators are plotted to avoid huge networks.
+#' When `filter_by_ntop=TRUE`, only edges from top `ntop` regulators are plotted to avoid huge networks.
 #' Default is `10`.
-#' @param filter_by_ntop Logical. If \code{TRUE} (default), filter edges to top \code{ntop} regulators per celltype.
+#' @param filter_by_ntop Logical. If `TRUE` (default), filter edges to top `ntop` regulators per celltype.
 #' @param title The title of figure.
 #' Default is `NULL`.
-#' @param theme_use Theme function name or choice: \code{"theme_this"}, \code{"theme_blank"}, or \code{"theme_void"}.
-#' Default is \code{"theme_this"}.
-#' @param theme_type Legacy theme choice: \code{"theme_void"},
-#' \code{"theme_blank"}, or \code{"theme_facet"}.
+#' @param theme_use Theme function name or choice: `"theme_this"`, `"theme_blank"`, or `"theme_void"`.
+#' Default is `"theme_this"`.
+#' @param theme_type Legacy theme choice: `"theme_void"`,
+#' `"theme_blank"`, or `"theme_facet"`.
 #' @param plot_type The type of figure.
 #' Could be `"ggplot"`, `"animate"`, or `"ggplotly"`.
 #' Default is `"ggplot"`.
@@ -507,25 +514,25 @@ setMethod(
 #' Could be `"anchor"` (temporally aligned coordinates across states),
 #' `"fruchtermanreingold"` or `"kamadakawai"`.
 #' Default is `"anchor"`.
-#' @param align_nodes Logical. If \code{TRUE} (default), anchor node positions across all states
+#' @param align_nodes Logical. If `TRUE` (default), anchor node positions across all states
 #' based on the union graph to ensure temporal coherence and avoid jumping nodes.
-#' @param cols Optional named color vector for Interaction (\code{Activation} and \code{Repression}).
-#' Default is \code{c("Activation" = "#1F78B4", "Repression" = "#E31A1C")}.
-#' @param palette Palette name used by \code{thisplot::palette_colors()}. Default is \code{"Chinese"}.
+#' @param cols Optional named color vector for Interaction (`Activation` and `Repression`).
+#' Default is `c("Activation" = "#1F78B4", "Repression" = "#E31A1C")`.
+#' @param palette Palette name used by `thisplot::palette_colors()`. Default is `"Chinese"`.
 #' @param palcolor Optional named color vector overriding default node colors.
-#' @param regulator_color Fill color for regulator nodes. Default is \code{NULL} (resolved via \code{palette}).
-#' @param target_color Fill color for target nodes. Default is \code{NULL} (resolved via \code{palette}).
-#' @param aspect.ratio Numeric aspect ratio for panels. Default is \code{1}.
-#' @param aspect_ratio Alias for \code{aspect.ratio}.
-#' @param label.size Label text size. Default is \code{3.5}.
-#' @param label.fg Label foreground text color. Default is \code{"black"}.
-#' @param label.bg Label outline/background color. Default is \code{"white"}.
-#' @param label.bg.r Label outline radius. Default is \code{0.12}.
-#' @param nrow The number of rows of figure (for \code{facet_wrap} when \code{combine=TRUE}).
+#' @param regulator_color Fill color for regulator nodes. Default is `NULL` (resolved via `palette`).
+#' @param target_color Fill color for target nodes. Default is `NULL` (resolved via `palette`).
+#' @param aspect.ratio Numeric aspect ratio for panels. Default is `1`.
+#' @param aspect_ratio Alias for `aspect.ratio`.
+#' @param label.size Label text size. Default is `3.5`.
+#' @param label.fg Label foreground text color. Default is `"black"`.
+#' @param label.bg Label outline/background color. Default is `"white"`.
+#' @param label.bg.r Label outline radius. Default is `0.12`.
+#' @param nrow The number of rows of figure (for `facet_wrap` when `combine=TRUE`).
 #' Default is `2`.
-#' @param ncol Integer or \code{NULL}. Number of columns for \code{facet_wrap}.
-#' @param byrow Logical. If \code{TRUE}, fill facets by row (\code{as.table=TRUE} in \code{facet_wrap}).
-#' @param combine Logical. If \code{TRUE} (default), return a single faceted plot; if \code{FALSE}, return a named list of plots per celltype.
+#' @param ncol Integer or `NULL`. Number of columns for `facet_wrap`.
+#' @param byrow Logical. If `TRUE`, fill facets by row (`as.table=TRUE` in `facet_wrap`).
+#' @param combine Logical. If `TRUE` (default), return a single faceted plot; if `FALSE`, return a named list of plots per celltype.
 #' @param figure_save Whether to save the figure file.
 #' Default is `FALSE`.
 #' @param figure_name The name of figure file.
@@ -539,6 +546,7 @@ setMethod(
 #'
 #' @return
 #' A dynamic figure object.
+#' @rdname plot_dynamic_networks
 #' @export
 #'
 #' @examples
@@ -570,8 +578,6 @@ setMethod(
 #'   celltypes_order = celltypes_order,
 #'   plot_type = "ggplotly"
 #' )
-#' @rdname plot_dynamic_networks
-#' @export
 setMethod(
   "plot_dynamic_networks",
   signature(object = "data.frame"),
@@ -605,7 +611,7 @@ setMethod(
            figure_width = 6,
            figure_height = 6,
            seed = 1) {
-    check_r(c("ggnetwork", "thisplot"), strict = TRUE, verbose = FALSE)
+    check_r(c("ggnetwork", "thisplot"), install = FALSE, strict = TRUE, verbose = FALSE)
     network_table <- as.data.frame(object)
     names(network_table)[1:4] <- c("regulator", "target", "weight", "celltype")
     if (is.null(celltypes_order)) celltypes_order <- unique(network_table$celltype)
@@ -667,7 +673,10 @@ setMethod(
 
     edges <- edges[edges$from != edges$to, , drop = FALSE]
     if (nrow(edges) == 0) {
-      stop("No edges remaining after removing self-loops. Check network_table.")
+      log_message(
+        "No edges remaining after removing self-loops. Check network_table",
+        message_type = "error"
+      )
     }
 
     dedges <- edges |>
@@ -678,6 +687,7 @@ setMethod(
         .groups = "drop"
       )
     dnodes$label <- gsub("\\.", "-", dnodes$label)
+    check_r("network", install = FALSE, strict = TRUE, verbose = FALSE)
     network_data <- network::network(
       dedges,
       vertex.attr = dnodes,
@@ -687,13 +697,14 @@ setMethod(
       multiple = TRUE
     )
 
-    set.seed(seed)
+    withr::local_seed(seed)
     layout <- if (is.character(layout)) layout[1] else "anchor"
     if (!layout %in% c("anchor", "fruchtermanreingold", "kamadakawai")) {
       layout <- "anchor"
     }
 
     if (identical(layout, "anchor") || isTRUE(align_nodes)) {
+      check_r(c("igraph", "scales"), install = FALSE, strict = TRUE, verbose = FALSE)
       union_g <- igraph::graph_from_data_frame(
         dedges[, c("from", "to", "weight"), drop = FALSE],
         directed = FALSE,
@@ -792,6 +803,7 @@ setMethod(
     )
     p <- ggplot(ggnetwork_data, aes(x, y, xend = xend, yend = yend))
     if (plot_type == "ggplotly") {
+      check_r("plotly", install = FALSE, strict = TRUE, verbose = FALSE)
       p <- p + ggnetwork::geom_edges(
         aes(color = Interaction),
         linewidth = 0.65,
@@ -922,6 +934,7 @@ setMethod(
     }
 
     if (plot_type == "animate") {
+      check_r("gganimate", install = FALSE, strict = TRUE, verbose = FALSE)
       p <- p + gganimate::transition_states(states = celltype)
       p <- gganimate::animate(
         p,
@@ -936,6 +949,7 @@ setMethod(
     }
 
     if (plot_type == "ggplotly") {
+      p$theme$aspect.ratio <- NULL
       if (combine) {
         p <- p +
           facet_wrap(~celltype, nrow = nrow, ncol = ncol, as.table = byrow)
@@ -960,36 +974,37 @@ setMethod(
 #' by cell state, connecting regulators to targets with quadratic Bezier chords
 #' colored by interaction sign and weighted by edge magnitude.
 #'
-#' @param edges Data frame or \code{data.table} with columns \code{regulator},
-#'   \code{target}, and \code{weight} (plus optional \code{direction}; when
-#'   omitted, \code{sign(weight)} is used).
-#' @param nodes Optional data frame with columns \code{name} and \code{state}
-#'   (plus optional \code{kind}, \code{is_tf}, and \code{size}). When omitted,
-#'   nodes are inferred from \code{edges} and placed in a single sector.
+#' @md
+#' @param edges Data frame or `data.table` with columns `regulator`,
+#'   `target`, and `weight` (plus optional `direction`; when
+#'   omitted, `sign(weight)` is used).
+#' @param nodes Optional data frame with columns `name` and `state`
+#'   (plus optional `kind`, `is_tf`, and `size`). When omitted,
+#'   nodes are inferred from `edges` and placed in a single sector.
 #' @param state_order Optional character vector specifying the clockwise order
 #'   of state sectors.
 #' @param tf_nodes Optional character vector of focal transcription factors
-#'   drawn as diamonds (overrides \code{nodes$is_tf} / \code{nodes$kind}).
+#'   drawn as diamonds (overrides `nodes$is_tf` / `nodes$kind`).
 #' @param state_colors Optional named vector of colors for states.
-#' @param sign_colors Named length-2 color vector for \code{"Positive"} and
-#'   \code{"Negative"} interactions.
+#' @param sign_colors Named length-2 color vector for `"Positive"` and
+#'   `"Negative"` interactions.
 #' @param gap_angle Angular gap (radians) between adjacent state sectors.
 #' @param start_angle Starting angle (radians) of the first sector.
-#' @param tension Quadratic Bezier pull toward the origin (\code{0} = straight
-#'   chord, \code{1} = through origin).
+#' @param tension Quadratic Bezier pull toward the origin (`0` = straight
+#'   chord, `1` = through origin).
 #' @param label_size Text size for target gene labels.
 #' @param tf_label_size Text size for TF labels (defaults to
-#'   \code{label_size * 1.1}).
+#'   `label_size * 1.1`).
 #' @param point_size Point size for target nodes.
 #' @param tf_point_size Point size for TF diamond nodes.
 #' @param arc_width Line width of outer state sector arcs.
 #' @param linewidth_range Length-2 numeric range for chord line widths.
 #' @param alpha_range Length-2 numeric range for chord alpha transparency.
-#' @param legend_position Legend position passed to \code{ggplot2::theme()}.
+#' @param legend_position Legend position passed to `ggplot2::theme()`.
 #' @param base_size Base text size in points.
 #' @param base_family Font family.
 #'
-#' @return A \code{ggplot2} object.
+#' @return A `ggplot2` object.
 #' @export
 plot_circular_network <- function(
   edges,
@@ -1014,12 +1029,15 @@ plot_circular_network <- function(
 ) {
   ed <- as.data.frame(edges, stringsAsFactors = FALSE)
   if (!all(c("regulator", "target", "weight") %in% names(ed))) {
-    stop("`edges` must contain `regulator`, `target`, and `weight` columns.", call. = FALSE)
+    log_message(
+      "{.arg edges} must contain {.arg regulator}, {.arg target}, and {.arg weight} columns",
+      message_type = "error"
+    )
   }
   ed$weight <- as.numeric(ed$weight)
   ed <- ed[is.finite(ed$weight) & ed$weight != 0, , drop = FALSE]
   if (nrow(ed) == 0L) {
-    stop("`edges` has no finite non-zero interactions to plot.", call. = FALSE)
+    log_message("{.arg edges} has no finite non-zero interactions to plot", message_type = "error")
   }
   if (!"direction" %in% names(ed)) {
     ed$direction <- sign(ed$weight)
@@ -1037,7 +1055,7 @@ plot_circular_network <- function(
   } else {
     nodes_df <- as.data.frame(nodes, stringsAsFactors = FALSE)
     if (!"name" %in% names(nodes_df)) {
-      stop("`nodes` must contain a `name` column.", call. = FALSE)
+      log_message("{.arg nodes} must contain a {.arg name} column", message_type = "error")
     }
     if (!"state" %in% names(nodes_df)) {
       nodes_df$state <- "All"
@@ -1063,7 +1081,7 @@ plot_circular_network <- function(
   state_order <- state_order[state_order %in% as.character(nodes_df$state)]
   nodes_df <- nodes_df[as.character(nodes_df$state) %in% state_order, , drop = FALSE]
   if (nrow(nodes_df) == 0L) {
-    stop("No nodes match `state_order`.", call. = FALSE)
+    log_message("No nodes match {.arg state_order}", message_type = "error")
   }
   nodes_df$state <- factor(as.character(nodes_df$state), levels = state_order)
   ord <- order(nodes_df$state, -as.integer(nodes_df$is_tf), -as.numeric(nodes_df$size), as.character(nodes_df$name))
@@ -1109,7 +1127,7 @@ plot_circular_network <- function(
   keep_ed <- !is.na(reg_idx) & !is.na(tgt_idx)
   ed_plot <- ed[keep_ed, , drop = FALSE]
   if (nrow(ed_plot) == 0L) {
-    stop("No edges match node names in `nodes`.", call. = FALSE)
+    log_message("No edges match node names in {.arg nodes}", message_type = "error")
   }
   ed_plot$x0 <- nodes_df$x[reg_idx[keep_ed]]
   ed_plot$y0 <- nodes_df$y[reg_idx[keep_ed]]
@@ -1172,7 +1190,7 @@ plot_circular_network <- function(
       ggplot2::aes(x = x, y = y, fill = state),
       shape = 23,
       size = tf_point_size,
-      colour = "#182126",
+      colour = "#1E2732",
       stroke = 0.38,
       show.legend = FALSE
     ) +
@@ -1181,7 +1199,7 @@ plot_circular_network <- function(
       ggplot2::aes(x = lx, y = ly, label = name, angle = text_ang, hjust = hjust_v),
       size = label_size,
       fontface = "italic",
-      colour = "#334155",
+      colour = "#3C4654",
       family = base_family
     ) +
     ggplot2::geom_text(
@@ -1189,7 +1207,7 @@ plot_circular_network <- function(
       ggplot2::aes(x = lx, y = ly, label = name, angle = text_ang, hjust = hjust_v),
       size = tf_label_size,
       fontface = "italic",
-      colour = "#162739",
+      colour = "#142334",
       family = base_family
     ) +
     ggplot2::scale_colour_manual(

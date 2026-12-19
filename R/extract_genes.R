@@ -1,5 +1,5 @@
-#' @include setClass.R
-#' @include setGenerics.R
+#' @include set_class.R
+#' @include set_generics.R
 NULL
 
 extract_genes <- function(
@@ -149,9 +149,11 @@ extract_genes_transition_list <- function(
 }
 
 #' @title Extract transition-specific regulators and targets
+#' @md
 #' @name extract_genes_transition
 #' @param object Named list of network tables or CSNObject.
-#' @param ... Passed to methods.
+#' @param ... Additional parameters to other functions.
+#' @return Transition-specific gene sets or the object with these results stored.
 #' @rdname extract_genes_transition
 #' @export
 setGeneric(
@@ -162,18 +164,19 @@ setGeneric(
   }
 )
 
+#' @md
 #' @param regulators Optional regulator subset; kept for backward compatibility
 #'   and currently not used in the ranking.
 #' @param targets Optional target subset; kept for backward compatibility
 #'   and currently not used in the ranking.
 #' @param transition_networks Optional list of state triplets defining transitions;
-#'   \code{NULL} derives triplets from consecutive states.
+#'   `NULL` derives triplets from consecutive states.
 #' @param top_regulators_num Number of top regulators kept per state.
 #' @param top_targets_num Number of top targets kept per regulator.
-#' @param common_regulators Logical; when \code{TRUE}, restrict regulators to those
+#' @param common_regulators Logical; when `TRUE`, restrict regulators to those
 #'   shared across the states of a transition.
-#' @param common_targets Logical; when \code{TRUE}, split targets into
-#'   transition-specific sets and a shared \code{intersect} set.
+#' @param common_targets Logical; when `TRUE`, split targets into
+#'   transition-specific sets and a shared `intersect` set.
 #' @rdname extract_genes_transition
 #' @export
 setMethod(
@@ -200,9 +203,10 @@ setMethod(
   }
 )
 
-#' @param network Name of dynamic network in \code{object@networks}.
-#' @param celltypes States to include; \code{NULL} for all (sorted by name for transition triplets).
-#' @param weight_cutoff Passed to \code{export_csn}.
+#' @md
+#' @param network Name of dynamic network in `object@networks`.
+#' @param celltypes States to include; `NULL` for all (sorted by name for transition triplets).
+#' @param weight_cutoff Passed to `export_csn`.
 #' @rdname extract_genes_transition
 #' @export
 setMethod(
@@ -229,7 +233,7 @@ setMethod(
     )
     nets <- GetNetwork(object, network = network)
     if (is.null(nets) || !is.list(nets) || length(nets) == 0) {
-      stop("No networks found for the specified network.")
+      log_message("No networks found for the specified network", message_type = "error")
     }
     if (is.null(celltypes)) celltypes <- names(nets)
     celltypes <- intersect(celltypes, names(nets))

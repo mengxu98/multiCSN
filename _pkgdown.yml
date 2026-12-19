@@ -278,7 +278,7 @@ reference:
   - plot_tf_case_study
   - plot_tf_peak_overlap_scenic_style
 
-- subtitle: "Peak annotation and internal helpers"
+- subtitle: "Peak annotation and network utilities"
 - contents:
   - collapse_peak_gene_domains
   - factorized_chain_support
@@ -288,7 +288,6 @@ reference:
   - network_ordinal_weight
   - normalize_chromatin_assay
   - parse_peak_ranges
-  - parse_regulators_targets
 
 - subtitle: "Classes and methods"
 - contents:

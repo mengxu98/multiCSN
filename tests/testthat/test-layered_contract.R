@@ -32,3 +32,12 @@ test_that("per-group normalization requires joined counts", {
     "Assay 'RNA' requires one joined 'counts' layer.*JoinLayers"
   )
 })
+
+test_that("motif worker controls accept the legacy name and reject conflicting names", {
+  expect_error(prepare_candidates(NULL, genome = NULL, cores = 1L, motif_cores = 2L), "only one")
+  expect_warning(
+    expect_error(prepare_candidates(NULL, genome = NULL, motif_cores = 2L), "Seurat"),
+    "deprecated"
+  )
+  expect_error(prepare_candidates(NULL, genome = NULL, cores = 2L), "Seurat")
+})

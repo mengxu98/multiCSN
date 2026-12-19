@@ -1,10 +1,11 @@
-#' @include setClass.R
+#' @include set_class.R
 NULL
 
 #' @title Get any attribute from a CSNObject object
 #'
+#' @md
 #' @param object A CSNObject object
-#' @param ... Additional arguments
+#' @param ... Additional parameters to other functions.
 #'
 #' @return A character vector of regulatory genes
 #' @export
@@ -20,9 +21,11 @@ setGeneric(
 
 #' @title Get active network
 #'
+#' @md
 #' @param object The input data, a csn object.
-#' @param ... Arguments for other methods
+#' @param ... Additional parameters to other functions.
 #'
+#' @return The name of the active network.
 #' @export
 #'
 #' @rdname DefaultNetwork
@@ -36,9 +39,11 @@ setGeneric(
 
 #' @title Get summary of seurat assay
 #'
+#' @md
 #' @param object The input data, a csn object.
-#' @param ... Arguments for other methods
+#' @param ... Additional parameters to other functions.
 #'
+#' @return A summary of the selected assay.
 #' @export
 #'
 #' @rdname GetAssaySummary
@@ -52,9 +57,11 @@ setGeneric(
 
 #' @title Get network
 #'
+#' @md
 #' @param object The input data, a csn object.
-#' @param ... Arguments for other methods
+#' @param ... Additional parameters to other functions.
 #'
+#' @return The requested network or a named list of networks by cell type.
 #' @export
 #'
 #' @rdname GetNetwork
@@ -68,9 +75,11 @@ setGeneric(
 
 #' @title Get network graph
 #'
+#' @md
 #' @param object The input data.
-#' @param ... Arguments for other methods
+#' @param ... Additional parameters to other functions.
 #'
+#' @return The graph stored for the selected network.
 #' @export
 #'
 #' @rdname NetworkGraph
@@ -83,8 +92,10 @@ setGeneric(
 )
 
 #' @title Get gene ranks from Network/CSNObject
+#' @md
 #' @param object The input data.
-#' @param ... Arguments for other methods
+#' @param ... Additional parameters to other functions.
+#' @return The stored gene rankings, or NULL if unavailable.
 #' @rdname GeneRanks
 #' @export
 setGeneric(
@@ -96,8 +107,10 @@ setGeneric(
 )
 
 #' @title Get stored shortest-path results from Network/CSNObject
+#' @md
 #' @param object The input data.
-#' @param ... Arguments for other methods
+#' @param ... Additional parameters to other functions.
+#' @return The stored shortest paths, or NULL if unavailable.
 #' @rdname ShortestPaths
 #' @export
 setGeneric(
@@ -109,8 +122,10 @@ setGeneric(
 )
 
 #' @title Get stored edge_uniqueness results from CSNObject
+#' @md
 #' @param object The input data.
-#' @param ... Arguments for other methods
+#' @param ... Additional parameters to other functions.
+#' @return The stored edge uniqueness results, or NULL if unavailable.
 #' @rdname EdgeUniqueness
 #' @export
 setGeneric(
@@ -122,8 +137,10 @@ setGeneric(
 )
 
 #' @title Get stored extract_genes_transition results from CSNObject
+#' @md
 #' @param object The input data.
-#' @param ... Arguments for other methods
+#' @param ... Additional parameters to other functions.
+#' @return The stored transition-specific gene sets, or NULL if unavailable.
 #' @rdname ExtractGenesTransition
 #' @export
 setGeneric(
@@ -136,9 +153,11 @@ setGeneric(
 
 #' @title Get network modules
 #'
+#' @md
 #' @param object The input data.
-#' @param ... Arguments for other methods
+#' @param ... Additional parameters to other functions.
 #'
+#' @return The modules of the selected network.
 #' @export
 #'
 #' @rdname NetworkModules
@@ -152,9 +171,11 @@ setGeneric(
 
 #' @title Get network parameters
 #'
+#' @md
 #' @param object The input data.
-#' @param ... Arguments for other methods
+#' @param ... Additional parameters to other functions.
 #'
+#' @return The parameters used to construct the selected network.
 #' @export
 #'
 #' @rdname NetworkParams
@@ -168,9 +189,11 @@ setGeneric(
 
 #' @title Get network regions
 #'
+#' @md
 #' @param object The input data.
-#' @param ... Arguments for other methods
+#' @param ... Additional parameters to other functions.
 #'
+#' @return The regions associated with the network.
 #' @export
 #'
 #' @rdname NetworkRegions
@@ -184,9 +207,11 @@ setGeneric(
 
 #' @title Get network TFs
 #'
+#' @md
 #' @param object The input data.
-#' @param ... Arguments for other methods
+#' @param ... Additional parameters to other functions.
 #'
+#' @return The motif-to-transcription-factor assignments for the network.
 #' @export
 #'
 #' @rdname NetworkTFs
@@ -200,9 +225,11 @@ setGeneric(
 
 #' @title Get parameters
 #'
+#' @md
 #' @param object The input data.
-#' @param ... Arguments for other methods
+#' @param ... Additional parameters to other functions.
 #'
+#' @return The parameters stored in the object.
 #' @export
 #'
 #' @rdname Params
@@ -216,6 +243,7 @@ setGeneric(
 
 #' @title Embed perturbation
 #'
+#' @md
 #' @param object The input data.
 #'
 #' @export
@@ -231,8 +259,9 @@ setGeneric(
 
 #' @title Export CSN
 #'
+#' @md
 #' @param object The input data.
-#' @param ... Arguments for other methods
+#' @param ... Additional parameters to other functions.
 #'
 #' @export
 #'
@@ -247,8 +276,9 @@ setGeneric(
 
 #' @title Get network graph
 #'
+#' @md
 #' @param object The input data.
-#' @param ... Arguments for other methods
+#' @param ... Additional parameters to other functions.
 #'
 #' @export
 #'
@@ -263,8 +293,9 @@ setGeneric(
 
 #' @title Get TF network
 #'
+#' @md
 #' @param object The input data.
-#' @param ... Arguments for other methods
+#' @param ... Additional parameters to other functions.
 #'
 #' @export
 #'
@@ -279,8 +310,9 @@ setGeneric(
 
 #' @title Initiate object
 #'
+#' @md
 #' @param object The input data.
-#' @param ... Arguments for other methods
+#' @param ... Additional parameters to other functions.
 #'
 #' @export
 #'
@@ -295,9 +327,11 @@ setGeneric(
 
 #' @title Metrics
 #'
+#' @md
 #' @param object The input data.
-#' @param ... Arguments for other methods
+#' @param ... Additional parameters to other functions.
 #'
+#' @return The stored network metrics or a list of metrics by cell type.
 #' @export
 #'
 #' @rdname metrics
@@ -311,6 +345,7 @@ setGeneric(
 
 #' @title Plot perturbation
 #'
+#' @md
 #' @param object The input data.
 #'
 #' @export
@@ -326,8 +361,9 @@ setGeneric(
 
 #' @title Plot perturbation trajectory
 #'
+#' @md
 #' @param object The input data.
-#' @param ... Arguments for other methods
+#' @param ... Additional parameters to other functions.
 #'
 #' @export
 #'
@@ -342,8 +378,9 @@ setGeneric(
 
 #' @title Plot goodness of fit
 #'
+#' @md
 #' @param object The input data.
-#' @param ... Arguments for other methods
+#' @param ... Additional parameters to other functions.
 #'
 #' @export
 #'
@@ -358,8 +395,9 @@ setGeneric(
 
 #' @title Plot module metrics
 #'
+#' @md
 #' @param object The input data.
-#' @param ... Arguments for other methods
+#' @param ... Additional parameters to other functions.
 #'
 #' @export
 #'
@@ -374,8 +412,9 @@ setGeneric(
 
 #' @title Plot network graph
 #'
+#' @md
 #' @param object The input data.
-#' @param ... Arguments for other methods
+#' @param ... Additional parameters to other functions.
 #'
 #' @export
 #'
@@ -390,8 +429,9 @@ setGeneric(
 
 #' @title Plot TF network
 #'
+#' @md
 #' @param object The input data.
-#' @param ... Arguments for other methods
+#' @param ... Additional parameters to other functions.
 #'
 #' @export
 #'
@@ -406,6 +446,7 @@ setGeneric(
 
 #' @title Predict perturbation
 #'
+#' @md
 #' @param object The input data.
 #'
 #' @export
@@ -418,9 +459,10 @@ setGeneric(
     standardGeneric("predictPerturbation")
   }
 )
-#' @title Initiate the \code{CSNObject} object
+#' @title Initiate the `CSNObject` object
+#' @md
 #' @param object The input data, a seurat object.
-#' @param ... Arguments for other methods
+#' @param ... Additional parameters to other functions.
 #' @rdname initiate_object
 #' @export initiate_object
 setGeneric(
@@ -432,8 +474,9 @@ setGeneric(
 )
 
 #' @title Get network regions
+#' @md
 #' @param object The input data, a csn object.
-#' @param ... Arguments for other methods
+#' @param ... Additional parameters to other functions.
 #' @rdname NetworkRegions
 #' @export NetworkRegions
 setGeneric(
@@ -445,8 +488,9 @@ setGeneric(
 )
 
 #' @title Get network modules
+#' @md
 #' @param object The input data, a csn object.
-#' @param ... Arguments for other methods
+#' @param ... Additional parameters to other functions.
 #' @rdname NetworkModules
 #' @export NetworkModules
 setGeneric(
@@ -458,8 +502,9 @@ setGeneric(
 )
 
 #' @title Get network parameters
+#' @md
 #' @param object The input data, a csn object.
-#' @param ... Arguments for other methods
+#' @param ... Additional parameters to other functions.
 #' @rdname NetworkParams
 #' @export NetworkParams
 setGeneric(
@@ -471,8 +516,9 @@ setGeneric(
 )
 
 #' @title Get network graph
+#' @md
 #' @param object The input data, a csn object.
-#' @param ... Arguments for other methods
+#' @param ... Additional parameters to other functions.
 #' @rdname NetworkGraph
 #' @export NetworkGraph
 setGeneric(
@@ -484,8 +530,9 @@ setGeneric(
 )
 
 #' @title Get network
+#' @md
 #' @param object The input data, a csn object.
-#' @param ... Arguments for other methods
+#' @param ... Additional parameters to other functions.
 #' @rdname GetNetwork
 #' @export GetNetwork
 setGeneric(
@@ -496,8 +543,9 @@ setGeneric(
   }
 )
 
+#' @md
 #' @param object The input data, a csn object.
-#' @param ... Arguments for other methods
+#' @param ... Additional parameters to other functions.
 #' @rdname Params
 #' @export Params
 setGeneric(
@@ -509,8 +557,9 @@ setGeneric(
 )
 
 #' @title Get network TFs
+#' @md
 #' @param object The input data, a csn object.
-#' @param ... Arguments for other methods
+#' @param ... Additional parameters to other functions.
 #' @rdname NetworkTFs
 #' @export NetworkTFs
 setGeneric(
@@ -522,8 +571,9 @@ setGeneric(
 )
 
 #' @title Get any attribute from a CSNObject
+#' @md
 #' @param object The input data, a csn object.
-#' @param ... Arguments for other methods
+#' @param ... Additional parameters to other functions.
 #' @rdname get_attribute
 #' @export get_attribute
 setGeneric(
@@ -535,8 +585,9 @@ setGeneric(
 )
 
 #' @title Get active network name
+#' @md
 #' @param object The input data, a csn object.
-#' @param ... Arguments for other methods
+#' @param ... Additional parameters to other functions.
 #' @rdname DefaultNetwork
 #' @export DefaultNetwork
 setGeneric(
@@ -547,6 +598,7 @@ setGeneric(
   }
 )
 
+#' @md
 #' @param value Name of the active network to set.
 #' @rdname DefaultNetwork
 #' @export DefaultNetwork<-
@@ -559,8 +611,9 @@ setGeneric(
 )
 
 #' @title Get metrics
+#' @md
 #' @param object The input data, a csn object.
-#' @param ... Arguments for other methods
+#' @param ... Additional parameters to other functions.
 #' @rdname metrics
 #' @export metrics
 setGeneric(
@@ -572,8 +625,9 @@ setGeneric(
 )
 
 #' @title Get summary of seurat assay
+#' @md
 #' @param object The input data, a csn object.
-#' @param ... Arguments for other methods
+#' @param ... Additional parameters to other functions.
 #' @rdname GetAssaySummary
 #' @export GetAssaySummary
 setGeneric(
@@ -586,8 +640,9 @@ setGeneric(
 
 #' @title Export network from CSN object
 #' @description Export network data from a CSN object with optional filtering
+#' @md
 #' @param object A CSNObject object
-#' @param ... Additional arguments
+#' @param ... Additional parameters to other functions.
 #' @return A list of network data frames by cell type
 #' @export
 setGeneric(

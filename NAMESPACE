@@ -10,8 +10,8 @@ S3method(print,CSNObject)
 S3method(print,Modules)
 S3method(print,Network)
 S3method(print,Regions)
-S3method(print,network_heatmap_grid)
 S3method(print,multicsn_logo)
+S3method(print,network_heatmap_grid)
 export("DefaultNetwork<-")
 export(CSNObject)
 export(DefaultNetwork)
@@ -250,13 +250,19 @@ importClassesFrom(GenomicRanges,GRanges)
 importClassesFrom(SeuratObject,Seurat)
 importClassesFrom(Signac,Motif)
 importFrom(Rcpp,evalCpp)
-importFrom(dplyr,"%>%")
-importFrom(dplyr,n)
-importFrom(methods,as)
-importFrom(methods,new)
-importFrom(stats,approx)
-importFrom(stats,ave)
-importFrom(stats,coef)
-importFrom(stats,setNames)
-importFrom(stats,xtabs)
+importFrom(dplyr,
+  "%>%",
+  n
+)
+importFrom(methods,
+  as,
+  new
+)
+importFrom(stats,
+  approx,
+  ave,
+  coef,
+  setNames,
+  xtabs
+)
 useDynLib(multiCSN, .registration = TRUE)

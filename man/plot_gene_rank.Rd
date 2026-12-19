@@ -45,7 +45,7 @@ plot_gene_rank(object, ...)
 \arguments{
 \item{object}{Network object}
 
-\item{...}{Other params}
+\item{...}{Additional parameters to other functions.}
 
 \item{method}{Character, ranking method: "page_rank" or "degree_distribution"}
 

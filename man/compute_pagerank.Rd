@@ -14,7 +14,7 @@ compute_pagerank(networks_list, regulators = NULL, targets = NULL)
 \item{targets}{list of targets}
 }
 \value{
-list of each network, ranked by `page_rank`
+list of each network, ranked by \code{page_rank}
 }
 \description{
 Function to compute page rank of TF+target networks

@@ -18,9 +18,9 @@ calculate_motif_ratios(
 
 \item{top_k}{Number of top-ranked edges to retain. Defaults to the number of ground-truth edges.}
 
-\item{strategy}{Edge-selection strategy. Use `"beeline"` to match the
-BEELINE motif evaluator, or `"default"` to use the package's general
-top-ranked edge selector. Default is `"beeline"`.}
+\item{strategy}{Edge-selection strategy. Use \code{"beeline"} to match the
+BEELINE motif evaluator, or \code{"default"} to use the package's general
+top-ranked edge selector. Default is \code{"beeline"}.}
 }
 \value{
 A list containing motif ratios

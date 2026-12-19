@@ -5,11 +5,13 @@
 #' @param ground_truth Ground-truth edge table.
 #' @param metric_type Metrics to compute.
 #' @param return_plot Whether to return a plot.
-#' @details Binary summaries use a Youden-optimal threshold. When the candidate
-#' pool contains only one class, Youden is undefined and no positive calls are made.
 #' @param line_color,line_width Plot line style.
 #' @param tf_edges Whether to restrict regulators to transcription factors.
+#'
 #' @return A list with metrics and an optional plot.
+#'
+#' @details Binary summaries use a Youden-optimal threshold. When the candidate
+#' pool contains only one class, Youden is undefined and no positive calls are made.
 #' @export
 calculate_metrics <- function(
   network_table,
@@ -30,7 +32,7 @@ calculate_metrics <- function(
   ),
   return_plot = FALSE,
   tf_edges = FALSE,
-  line_color = "#1563cc",
+  line_color = "#1661AB",
   line_width = 1
 ) {
   metric_type <- match.arg(metric_type)
@@ -142,7 +144,7 @@ safe_metric_divide <- function(numerator, denominator, default = 0) {
 calculate_auroc_from_gold <- function(
   gold,
   return_plot = FALSE,
-  line_color = "#1563cc",
+  line_color = "#1661AB",
   line_width = 1
 ) {
   auroc <- as.numeric(sprintf(
@@ -152,6 +154,7 @@ calculate_auroc_from_gold <- function(
   result <- data.frame(Metric = "AUROC", Value = auroc)
 
   if (return_plot) {
+    check_r("precrec", install = FALSE, strict = TRUE, verbose = FALSE)
     auc_curves <- precrec::evalmod(scores = gold$weight, labels = gold$label)
     return(list(
       metrics = result,
@@ -165,7 +168,7 @@ calculate_auroc_from_gold <- function(
 calculate_auprc_from_gold <- function(
   gold,
   return_plot = FALSE,
-  line_color = "#1563cc",
+  line_color = "#1661AB",
   line_width = 1
 ) {
   auprc <- as.numeric(sprintf(
@@ -175,6 +178,7 @@ calculate_auprc_from_gold <- function(
   result <- data.frame(Metric = "AUPRC", Value = auprc)
 
   if (return_plot) {
+    check_r("precrec", install = FALSE, strict = TRUE, verbose = FALSE)
     auc_curves <- precrec::evalmod(scores = gold$weight, labels = gold$label)
     return(list(
       metrics = result,
@@ -188,7 +192,7 @@ calculate_auprc_from_gold <- function(
 calculate_auc_from_pred_data <- function(
   pred_data,
   return_plot = FALSE,
-  line_color = "#1563cc",
+  line_color = "#1661AB",
   line_width = 1,
   tag_levels = "A"
 ) {
@@ -207,7 +211,7 @@ calculate_auc_from_pred_data <- function(
   )
 
   if (return_plot) {
-    check_r(c("patchwork", "precrec"), strict = TRUE, verbose = FALSE)
+    check_r(c("patchwork", "precrec"), install = FALSE, strict = TRUE, verbose = FALSE)
     auc_curves <- precrec::evalmod(scores = gold$weight, labels = gold$label)
     final_plot <- patchwork::wrap_plots(
       list(
@@ -242,7 +246,7 @@ calculate_all_metrics_from_pred_data <- function(
   include_epr = TRUE,
   tf_edges = FALSE,
   return_plot = FALSE,
-  line_color = "#1563cc",
+  line_color = "#1661AB",
   line_width = 1
 ) {
   auc_result <- calculate_auc_from_pred_data(
@@ -331,7 +335,10 @@ normalize_signed_predicted_edges <- function(network_table) {
   pred <- as.data.frame(network_table, stringsAsFactors = FALSE)
   keep <- intersect(c("regulator", "target", "weight"), names(pred))
   if (length(keep) < 3) {
-    stop("network_table must contain columns: regulator, target, weight")
+    log_message(
+      "network_table must contain columns: regulator, target, weight",
+      message_type = "error"
+    )
   }
   pred <- pred[, keep, drop = FALSE]
   pred$weight <- suppressWarnings(as.numeric(pred$weight))
@@ -643,6 +650,7 @@ plot_auprc <- function(auc_curves, auprc, line_color, line_width) {
 
 #' @title Calculate AUROC Metric
 #' @description Calculates AUROC metric with optional visualization
+#' @md
 #' @param network_table A data frame of predicted network structure
 #' @param ground_truth A data frame of ground truth network
 #' @param return_plot Logical value indicating whether to generate plot
@@ -656,7 +664,7 @@ calculate_auroc <- function(
   network_table,
   ground_truth,
   return_plot = FALSE,
-  line_color = "#1563cc",
+  line_color = "#1661AB",
   line_width = 1,
   tf_edges = FALSE
 ) {
@@ -675,6 +683,7 @@ calculate_auroc <- function(
 
 #' @title Calculate AUPRC Metric
 #' @description Calculates AUPRC metric with optional visualization
+#' @md
 #' @param network_table A data frame of predicted network structure
 #' @param ground_truth A data frame of ground truth network
 #' @param return_plot Logical value indicating whether to generate plot
@@ -688,7 +697,7 @@ calculate_auprc <- function(
   network_table,
   ground_truth,
   return_plot = FALSE,
-  line_color = "#1563cc",
+  line_color = "#1661AB",
   line_width = 1,
   tf_edges = FALSE
 ) {
@@ -712,6 +721,7 @@ calculate_auprc <- function(
 #' All non-zero predictions tied at the reference edge-count cutoff are retained;
 #' the precision denominator is the actual selected count. Empty or all-zero
 #' predictions have EPR zero. Saved score precision is retained.
+#' @md
 #' @param network_table A data frame of predicted network structure
 #' @param ground_truth A data frame of ground truth network
 #' @param tf_edges Whether to restrict the candidate universe to regulator-to-gene edges
@@ -770,6 +780,7 @@ calculate_epr <- function(
 
 #' @title Calculate AUC Metrics
 #' @description Calculates AUROC and AUPRC metrics with optional visualization
+#' @md
 #' @param network_table A data frame of predicted network structure
 #' @param ground_truth A data frame of ground truth network
 #' @param return_plot Logical value indicating whether to generate plots
@@ -784,7 +795,7 @@ calculate_auc <- function(
   network_table,
   ground_truth,
   return_plot = FALSE,
-  line_color = "#1563cc",
+  line_color = "#1661AB",
   line_width = 1,
   tag_levels = "A",
   tf_edges = FALSE
@@ -815,6 +826,7 @@ metric_from_binary <- function(network_table, ground_truth, tf_edges = FALSE) {
 #' @title Calculate Precision
 #' @description Calculates precision (positive predictive value) for predicted edges
 #'   against a ground truth network after optimal thresholding.
+#' @md
 #' @param network_table A data frame of predicted network structure.
 #' @param ground_truth A data frame of ground truth network.
 #' @param tf_edges Whether to restrict the candidate edge universe to
@@ -833,6 +845,7 @@ calculate_precision <- function(network_table, ground_truth, tf_edges = FALSE) {
 #' @title Calculate Recall
 #' @description Calculates recall (true positive rate) for predicted edges
 #'   against a ground truth network after optimal thresholding.
+#' @md
 #' @param network_table A data frame of predicted network structure.
 #' @param ground_truth A data frame of ground truth network.
 #' @param tf_edges Whether to restrict the candidate edge universe to
@@ -851,6 +864,7 @@ calculate_recall <- function(network_table, ground_truth, tf_edges = FALSE) {
 #' @title Calculate F1 Score
 #' @description Calculates the F1 score (harmonic mean of precision and recall)
 #'   for predicted edges against a ground truth network after optimal thresholding.
+#' @md
 #' @param network_table A data frame of predicted network structure.
 #' @param ground_truth A data frame of ground truth network.
 #' @param tf_edges Whether to restrict the candidate edge universe to
@@ -881,6 +895,7 @@ calculate_f1 <- function(network_table, ground_truth, tf_edges = FALSE) {
 #' @title Calculate Accuracy
 #' @description Calculates overall classification accuracy for predicted edges
 #'   against a ground truth network after optimal thresholding.
+#' @md
 #' @param network_table A data frame of predicted network structure.
 #' @param ground_truth A data frame of ground truth network.
 #' @param tf_edges Whether to restrict the candidate edge universe to
@@ -897,8 +912,9 @@ calculate_accuracy <- function(network_table, ground_truth, tf_edges = FALSE) {
 }
 
 #' @title Calculate Set Intersection
-#' @description Calculates the Set Intersection (SI) — the number of predicted
+#' @description Counts the predicted
 #'   edges that exactly match true edges in the ground truth network.
+#' @md
 #' @param network_table A data frame of predicted network structure.
 #' @param ground_truth A data frame of ground truth network.
 #' @param tf_edges Whether to restrict the candidate edge universe to
@@ -916,8 +932,9 @@ calculate_si <- function(network_table, ground_truth, tf_edges = FALSE) {
 }
 
 #' @title Calculate Jaccard Index
-#' @description Calculates the Jaccard Index (JI) — the size of the intersection
+#' @description Computes the Jaccard index as the size of the intersection
 #'   divided by the size of the union of predicted and true edge sets.
+#' @md
 #' @param network_table A data frame of predicted network structure.
 #' @param ground_truth A data frame of ground truth network.
 #' @param tf_edges Whether to restrict the candidate edge universe to
@@ -941,6 +958,7 @@ calculate_ji <- function(network_table, ground_truth, tf_edges = FALSE) {
 #' @description Calculates activation and inhibitory early precision ratios using a signed ground truth.
 #' These metrics evaluate positive and negative regulatory edges separately,
 #' using the same random-baseline normalization as EPR.
+#' @md
 #' @param network_table A data frame of predicted network structure
 #' @param ground_truth A data frame with columns regulator, target and type (`+` or `-`)
 #' @return A list containing activation and inhibitory EPR metrics
@@ -1005,6 +1023,7 @@ calculate_signed_epr <- function(network_table, ground_truth) {
 #' @description Calculates mutual interaction, feedforward-loop and feedback-loop ratios against the ground truth network.
 #' These ratios compare local network motif counts in the predicted top-ranked
 #' network against the corresponding motif counts in the reference network.
+#' @md
 #' @param network_table A data frame of predicted network structure
 #' @param ground_truth A data frame of ground truth network
 #' @param top_k Number of top-ranked edges to retain. Defaults to the number of ground-truth edges.
@@ -1019,7 +1038,7 @@ calculate_motif_ratios <- function(
   top_k = NULL,
   strategy = "beeline"
 ) {
-  check_r("igraph", strict = TRUE, verbose = FALSE)
+  check_r("igraph", install = FALSE, strict = TRUE, verbose = FALSE)
   strategy <- match.arg(strategy, c("beeline", "default"))
 
   truth <- normalize_ground_truth_edges(ground_truth)
@@ -1030,7 +1049,10 @@ calculate_motif_ratios <- function(
     pred_raw <- as.data.frame(network_table, stringsAsFactors = FALSE)
     keep <- intersect(c("regulator", "target", "weight"), names(pred_raw))
     if (length(keep) < 3) {
-      stop("network_table must contain columns: regulator, target, weight")
+      log_message(
+        "network_table must contain columns: regulator, target, weight",
+        message_type = "error"
+      )
     }
     pred_raw <- pred_raw[, keep, drop = FALSE]
     names(pred_raw) <- c("regulator", "target", "weight")
@@ -1145,13 +1167,14 @@ calculate_motif_ratios <- function(
 #' @description Characterises false-positive predicted edges by their shortest-path distances in the ground truth network.
 #' This helps distinguish arbitrary false positives from edges that are close to
 #' the true network topology, such as shortcut edges across 2-5 step paths.
+#' @md
 #' @param network_table A data frame of predicted network structure
 #' @param ground_truth A data frame of ground truth network
 #' @param top_k Number of top-ranked edges to retain. Defaults to the number of ground-truth edges.
 #' @return A list containing path statistics
 #' @export
 calculate_path_stats <- function(network_table, ground_truth, top_k = NULL) {
-  check_r("igraph", strict = TRUE, verbose = FALSE)
+  check_r("igraph", install = FALSE, strict = TRUE, verbose = FALSE)
 
   truth <- normalize_ground_truth_edges(ground_truth)
   if (is.null(top_k)) {
@@ -1255,13 +1278,17 @@ calculate_path_stats <- function(network_table, ground_truth, top_k = NULL) {
 #' @title Calculate Jaccard Stability Across Runs
 #' @description Calculates the median and dispersion of pairwise top-k Jaccard overlap across multiple predicted networks.
 #' This metric measures edge-set stability across repeated runs or perturbations.
+#' @md
 #' @param network_tables A list of predicted network tables
 #' @param ground_truth A data frame of ground truth network
 #' @return A list containing Jaccard stability metrics
 #' @export
 calculate_stability_jaccard <- function(network_tables, ground_truth) {
   if (!is.list(network_tables) || !length(network_tables)) {
-    stop("network_tables must be a non-empty list of predicted networks")
+    log_message(
+      "network_tables must be a non-empty list of predicted networks",
+      message_type = "error"
+    )
   }
 
   truth <- normalize_ground_truth_edges(ground_truth)
@@ -1293,13 +1320,17 @@ calculate_stability_jaccard <- function(network_tables, ground_truth) {
 #' @title Calculate Spearman Stability Across Runs
 #' @description Calculates the median and dispersion of pairwise Spearman correlations across multiple predicted networks.
 #' This metric measures ranking stability across repeated runs or perturbations.
+#' @md
 #' @param network_tables A list of predicted network tables
 #' @param ground_truth A data frame of ground truth network
 #' @return A list containing Spearman stability metrics
 #' @export
 calculate_stability_spearman <- function(network_tables, ground_truth) {
   if (!is.list(network_tables) || !length(network_tables)) {
-    stop("network_tables must be a non-empty list of predicted networks")
+    log_message(
+      "network_tables must be a non-empty list of predicted networks",
+      message_type = "error"
+    )
   }
 
   truth <- normalize_ground_truth_edges(ground_truth)
@@ -1340,7 +1371,7 @@ calculate_stability_spearman <- function(network_tables, ground_truth) {
   )
 }
 
-plot_all_metrics <- function(plot_metrics, line_color = "#1563cc") {
+plot_all_metrics <- function(plot_metrics, line_color = "#1661AB") {
   plot_metrics$Metric <- factor(
     plot_metrics$Metric,
     levels = c(
@@ -1377,6 +1408,7 @@ plot_all_metrics <- function(plot_metrics, line_color = "#1563cc") {
 #' @title Plot Edges Comparison
 #' @description Creates a heatmap and count summary of predicted, ground truth, and
 #'   overlapping edges between two gene regulatory networks.
+#' @md
 #' @param network_table A data frame of predicted network structure with
 #'   `regulator` and `target` columns.
 #' @param ground_truth A data frame of ground truth network with `regulator`
@@ -1395,7 +1427,7 @@ plot_edges_comparison <- function(
     total = "#6C757D"
   )
 ) {
-  check_r(c("ComplexHeatmap", "circlize", "patchwork"), strict = TRUE, verbose = FALSE)
+  check_r(c("ComplexHeatmap", "circlize", "patchwork"), install = FALSE, strict = TRUE, verbose = FALSE)
   all_genes <- sort(
     unique(
       c(

@@ -2,6 +2,7 @@
 #'
 #' Adds columns for mean binding score, maximum binding score, and percent frequency target is a hit based on threshold
 #'
+#' @md
 #' @param aList list of dataframes containing binding data for each effector
 #' @param threshold binding score threshold to compute hit frequency
 #'
@@ -55,6 +56,7 @@ score_targets <- function(aList, threshold = 50) {
 
 #' Finds binding targets given list of dataframes containing binding info for effectors
 #'
+#' @md
 #' @param aList the result of running score_targets
 #' @param column column name used in either ranking or thresholding the possible targets
 #' @param by_rank if TRUE will return top n_targets; if FALSE will use thresholds
@@ -82,7 +84,7 @@ find_targets <- function(
       x[(x[, column] > threshold), ]
     })
   } else {
-    stop("Insufficient parameters.")
+    log_message("Insufficient parameters", message_type = "error")
   }
 
   res <- lapply(aList, function(x) {
@@ -95,6 +97,7 @@ find_targets <- function(
 
 #' Computes mean expression of groups of genes
 #'
+#' @md
 #' @param matrix genes-by-cells expression matrix
 #' @param module_list list containing grouped genes, each element is a module of genes
 #'
@@ -122,6 +125,7 @@ mean_module_expression <- function(
 
 #' Computes mean expression of groups of genes in a dynamic network
 #'
+#' @md
 #' @param matrix genes-by-cells expression matrix
 #' @param community_list list of dataframes with community assginemnts. Each dataframe is the result of running subnets.
 #'
@@ -160,6 +164,7 @@ mean_subnetwork_expression <- function(
 
 #' Function to assign nodes to communities via Louvain clustering
 #'
+#' @md
 #' @param df dataframe containing a static network
 #' @param tfs TFs
 #' @param tfonly if TRUE will limit network to TFs only
@@ -178,6 +183,7 @@ subnets <- function(
 
   df <- df[, c("regulator", "target", "weight", "interaction")]
 
+  check_r("igraph", install = FALSE, strict = TRUE, verbose = FALSE)
   net <- igraph::graph_from_data_frame(df, directed = FALSE)
 
   c <- as.data.frame(
@@ -193,6 +199,7 @@ subnets <- function(
 #' @description
 #'  returns rough roots in the network, rough roots selected as those connected to most number of nodes
 #'
+#' @md
 #' @param network_table The weight data table of network.
 #' @param abs_weight Whether to use absolute weight values.
 #' @param directed Whether the network is directed.
@@ -209,6 +216,7 @@ rough_hierarchy <- function(
   abs_weight = TRUE,
   directed = TRUE
 ) {
+  check_r("igraph", install = FALSE, strict = TRUE, verbose = FALSE)
   if (!igraph::is.igraph(network_table)) {
     if (abs_weight) {
       network_table$weight <- abs(network_table$weight)
@@ -237,6 +245,7 @@ rough_hierarchy <- function(
 
 #' Function to return shortest path from 1 regulator to 1 target in a static network
 #'
+#' @md
 #' @param network_table The weight data table of network.
 #' @param regulator The starting gene.
 #' @param target The end gene.
@@ -268,6 +277,7 @@ static_shortest_path <- function(
   )
   network_table$edge_length <- 1 - network_table$normalized_score
 
+  check_r("igraph", install = FALSE, strict = TRUE, verbose = FALSE)
   ig <- igraph::graph_from_data_frame(
     network_table[, c("regulator", "target", "edge_length", "weight")],
     directed = TRUE
@@ -282,7 +292,7 @@ static_shortest_path <- function(
   )[1, 1]
 
   if (!is.finite(distance)) {
-    stop("No path")
+    log_message("No path", message_type = "error")
   }
 
 
@@ -323,6 +333,7 @@ static_shortest_path <- function(
 
 #' Function to return shortest path from 1 regulator to 1 target in a dynamic network
 #'
+#' @md
 #' @param network_table a dyanmic network
 #' @param regulator the starting regulator
 #' @param target the end regulator
@@ -356,7 +367,8 @@ dynamic_shortest_path <- function(
 
 #' Function to return shortest path from multiple TFs to multiple targets in a dynamic network
 #'
-#' @param ... Arguments for other methods.
+#' @md
+#' @param ... Additional parameters to other functions.
 #' @param regulators the starting TFs
 #' @param targets the end TFs
 #' @param weight_column column name in network_table with edge weights that will be converted to distances
@@ -372,6 +384,7 @@ setGeneric(
   }
 )
 
+#' @md
 #' @param object A dynamic network list (each element a data.frame with regulator/target/weight and optional corr).
 #' @rdname dynamic_shortest_path_multiple
 #' @export
@@ -424,6 +437,7 @@ setMethod(
       method = "maximum"
     )
     network_table$edge_length <- 1 - network_table$normalized_score
+    check_r("igraph", install = FALSE, strict = TRUE, verbose = FALSE)
     ig <- igraph::graph_from_data_frame(
       network_table[, c("regulator", "target", "edge_length", "corr")],
       directed = TRUE
@@ -436,6 +450,7 @@ setMethod(
   }
 )
 
+#' @md
 #' @param object A Network object (single network).
 #' @param regulators Starting genes/TFs.
 #' @param targets End genes.
@@ -451,7 +466,7 @@ setMethod(
            weight_column = "weight") {
     network_table <- export_csn(object)
     if (is.null(network_table) || nrow(network_table) == 0) {
-      stop("No network edges found.")
+      log_message("No network edges found", message_type = "error")
     }
     network_table <- as.data.frame(network_table)
     if (!"corr" %in% colnames(network_table)) {
@@ -470,6 +485,7 @@ setMethod(
   }
 )
 
+#' @md
 #' @param object A CSNObject with a dynamic network (states in object@networks[[network]]).
 #' @param network Name of the dynamic network.
 #' @param celltypes States/cell types to include; NULL for all.
@@ -498,11 +514,11 @@ setMethod(
     )
     nets <- GetNetwork(object, network = network)
     if (is.null(nets) || !is.list(nets) || length(nets) == 0) {
-      stop("No networks found for the specified network.")
+      log_message("No networks found for the specified network", message_type = "error")
     }
     if (is.null(celltypes)) celltypes <- names(nets)
     celltypes <- intersect(celltypes, names(nets))
-    if (length(celltypes) == 0) stop("No matching states/cell types.")
+    if (length(celltypes) == 0) log_message("No matching states/cell types", message_type = "error")
 
     net_list <- lapply(celltypes, function(sid) {
       net <- nets[[sid]]
@@ -518,7 +534,7 @@ setMethod(
     })
     names(net_list) <- celltypes
     net_list <- net_list[!sapply(net_list, is.null)]
-    if (length(net_list) == 0) stop("No edges to compute shortest paths.")
+    if (length(net_list) == 0) log_message("No edges to compute shortest paths", message_type = "error")
 
     res <- dynamic_shortest_path_multiple(net_list, regulators = regulators, targets = targets, weight_column = weight_column)
     state <- read_csn_state(object, init = TRUE)
@@ -549,6 +565,7 @@ setMethod(
 
 #' Adds an extra column to the result of dynamic_shortest_path_multiple that predicts overall action based on correlation between "from" and "to"
 #'
+#' @md
 #' @param spDF the result of running dynamic_shortest_path_multiple
 #' @param matrix corresponding genes-by-cells expression matrix
 #'
@@ -574,6 +591,7 @@ cor_and_add_action <- function(
 
 #' Useful plotting function to plot heatmap of module expression across time with pre-split matrix
 #'
+#' @md
 #' @param expList list of expression matrices
 #' @param meta_data sample table
 #' @param pseudotime_column column in sample table containing pseudotime annotation
@@ -600,7 +618,7 @@ heatmap_by_treatment_group <- function(
   fontSize = 8,
   anno_colors = NA
 ) {
-  check_r(c("ComplexHeatmap"), strict = TRUE, verbose = FALSE)
+  check_r(c("ComplexHeatmap"), install = FALSE, strict = TRUE, verbose = FALSE)
   if (!is.list(expList)) {
     expList <- list(A = expList)
   }
@@ -677,6 +695,7 @@ heatmap_by_treatment_group <- function(
 
 #' Useful plotting function to plot heatmap with pre-split matrix
 #'
+#' @md
 #' @param expList list of expression matrices
 #' @param meta_data sample table
 #' @param pseudotime_column column in sample table containing pseudotime annotation
@@ -699,7 +718,7 @@ plot_heatmap_by_treatment <- function(
   anno_colors = NA,
   fontSize = 8
 ) {
-  check_r(c("ComplexHeatmap"), strict = TRUE, verbose = FALSE)
+  check_r(c("ComplexHeatmap"), install = FALSE, strict = TRUE, verbose = FALSE)
   if (!is.list(expList)) {
     expList <- list(A = expList)
   }
@@ -777,6 +796,7 @@ plot_heatmap_by_treatment <- function(
 
 #' Function that orders genes based on peak expression
 #'
+#' @md
 #' @param matrix expression matrix
 #' @param meta_data sample table
 #' @param pseudotime_column column in sample table containing pseudotime annotation

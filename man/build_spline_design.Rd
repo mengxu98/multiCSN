@@ -25,7 +25,7 @@ percentiles.}
 
 \item{width}{Bin width used when \code{rule = "density"}. Defaults to
 \code{5} for 0--100 scaled pseudotime and \code{diff(range_limits) / 20}
-for other scales (e.g., \code{[0, 1]}).}
+for other scales (e.g., \verb{[0, 1]}).}
 
 \item{minimum}{Minimum number of cells per bin when \code{rule = "density"}.}
 
@@ -37,17 +37,17 @@ the 25th, 50th, and 75th percentiles of \code{pseudotime}.}
 
 \item{range_limits}{Optional length-2 numeric vector defining bin boundaries
 for \code{rule = "density"}. Defaults to \code{c(0, 100)} when
-\code{pseudotime} lies inside \code{[0, 100]}, or \code{range(pseudotime)}
+\code{pseudotime} lies inside \verb{[0, 100]}, or \code{range(pseudotime)}
 otherwise.}
 }
 \value{
 A list containing \code{design} (metadata list), \code{basis}
-  (numeric matrix of spline basis values per cell), \code{grid} (numeric
-  evaluation grid), and \code{grid_basis} (intercept-augmented basis matrix
-  evaluated on \code{grid}).
+(numeric matrix of spline basis values per cell), \code{grid} (numeric
+evaluation grid), and \code{grid_basis} (intercept-augmented basis matrix
+evaluated on \code{grid}).
 }
 \description{
 Constructs interior knots, a well-supported reporting interval, a natural
 cubic spline basis evaluated across cells, and an evaluation grid matrix
-suitable for \code{\link{fit_within_state_dynamics}()}.
+suitable for \code{\link[=fit_within_state_dynamics]{fit_within_state_dynamics()}}.
 }

@@ -1,6 +1,6 @@
 multiome_fixture <- function(seed = 7) {
   set.seed(seed)
-  motif2tf <- multiCSN:::bundled_dataset("motif2tf")
+  motif2tf <- bundled_dataset("motif2tf")
   tfs <- sample(unique(motif2tf$tf), 25)
   targets <- paste0("GENE", 1:40)
   genes <- c(tfs, targets)

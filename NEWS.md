@@ -1,3 +1,8 @@
+# multiCSN (development version)
+
+* fix: Use gene identifiers for PageRank plots and preserve state labels in transition networks.
+* feat: Use `cores` for motif scanning in `find_motifs()` and `prepare_candidates()`. The `motif_cores` argument is deprecated.
+
 # multiCSN 0.1.0
 
 * Added compiled C++ (`RcppArmadillo`) within-state conditional natural-cubic-spline

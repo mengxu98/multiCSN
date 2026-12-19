@@ -34,7 +34,7 @@ get_pseudotime(object, ...)
 \arguments{
 \item{object}{The input data (matrix, Seurat, etc.)}
 
-\item{...}{Arguments for other methods}
+\item{...}{Additional parameters to other functions.}
 
 \item{meta_data}{Input meta data.}
 

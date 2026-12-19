@@ -12,7 +12,7 @@ create_seurat_object(
 )
 }
 \arguments{
-\item{sim_data}{Output from \code{\link{simulate_csn_data}}, or a list with
+\item{sim_data}{Output from \code{\link[=simulate_csn_data]{simulate_csn_data()}}, or a list with
 \code{expression_matrix}, \code{peak_matrix}, \code{tfs}, \code{targets},
 \code{cell_metadata}, and \code{peak_annotations}.}
 
@@ -29,8 +29,8 @@ A Seurat object with RNA and ATAC assays
 Create a Seurat object from simulated data
 }
 \examples{
-\dontrun{
-sim_data <- simulate_csn_data()
-seurat_obj <- create_seurat_object(sim_data)
-}
+set.seed(1)
+sim_data <- simulate_csn_data(n_genes = 80, n_tfs = 30, n_peaks = 300)
+seurat_obj <- create_seurat_object(sim_data, variable_features = 50)
+SeuratObject::Assays(seurat_obj)
 }

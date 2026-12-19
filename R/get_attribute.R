@@ -1,4 +1,4 @@
-#' @include setGenerics.R
+#' @include set_generics.R
 NULL
 
 get_attribute_impl <- function(
@@ -125,6 +125,7 @@ get_attribute_impl <- function(
   attributes
 }
 
+#' @md
 #' @param celltypes A character vector specifying the celltypes to get attributes for.
 #' @param active_network A character string specifying the active network.
 #' @param attribute Attribute to get: genes, tfs, peaks, regulators, targets, celltypes, cells, modules, coefficients.

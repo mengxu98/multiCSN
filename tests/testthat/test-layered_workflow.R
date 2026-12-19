@@ -104,11 +104,11 @@ test_that("layered outputs work with a fixed motif catalogue", {
     nrow = length(peaks), dimnames = list(peaks, motifs)
   )
   regions@motifs <- methods::new("Motif", data = Matrix::Matrix(hits, sparse = TRUE))
-  object <- multiCSN:::csn_set_regions(multiCSN:::csn_set(object, "tfs", tfs), regions)
+  object <- csn_set_regions(csn_set(object, "tfs", tfs), regions)
   check_layered_outputs(object)
 })
 
 test_that("presets are validated", {
-  expect_error(multiCSN:::layered_preset("weekly"), "should be one of")
-  expect_identical(multiCSN:::layered_preset("timepoint")$min_detected, 20L)
+  expect_error(layered_preset("weekly"), "should be one of")
+  expect_identical(layered_preset("timepoint")$min_detected, 20L)
 })

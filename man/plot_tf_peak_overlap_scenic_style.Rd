@@ -16,7 +16,7 @@ plot_tf_peak_overlap_scenic_style(
 \arguments{
 \item{object}{A \code{Seurat} object.}
 
-\item{key_target_tbl}{Output of \code{\link{prioritize_features}} with \code{type = "targets"} and \code{strategy = "integrated"}.}
+\item{key_target_tbl}{Output of \code{\link[=prioritize_features]{prioritize_features()}} with \code{type = "targets"} and \code{strategy = "integrated"}.}
 
 \item{tfs}{TFs to visualize.}
 

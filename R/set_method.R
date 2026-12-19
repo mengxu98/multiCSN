@@ -1,8 +1,9 @@
-#' @include setClass.R
-#' @include setGenerics.R
+#' @include set_class.R
+#' @include set_generics.R
 NULL
 
 #' @title Get GRN inference parameters
+#' @md
 #' @rdname Params
 #' @export
 setMethod(
@@ -21,6 +22,7 @@ setMethod(
   }
 )
 
+#' @md
 #' @param network network
 #' @param celltypes cell types to analyze, NULL for all cell types
 #' @rdname GetNetwork
@@ -113,6 +115,7 @@ setMethod(
   }
 )
 
+#' @md
 #' @param network network
 #' @param celltypes cell types to analyze, NULL for all cell types
 #' @rdname NetworkModules
@@ -185,6 +188,7 @@ setMethod(
   }
 )
 
+#' @md
 #' @param network network
 #' @param celltypes cell types to analyze, NULL for all cell types
 #' @rdname NetworkParams
@@ -236,6 +240,7 @@ setMethod(
   }
 )
 
+#' @md
 #' @param network network
 #' @param graph graph
 #' @param celltypes cell types to analyze, NULL for all cell types
@@ -300,17 +305,16 @@ setMethod(
                         graph = "module_graph",
                         ...) {
     if (!graph %in% names(object@graphs)) {
-      stop(
-        paste0(
-          "The requested graph '", graph, "' does not exist. ",
-          "Try (re-)running `get_network_graph()`."
-        )
+      log_message(
+        "The requested graph {.val {graph}} does not exist. Try running {.fn get_network_graph} again",
+        message_type = "error"
       )
     }
     return(object@graphs[[graph]])
   }
 )
 
+#' @md
 #' @param network Name of the network.
 #' @param celltypes Cell types to get ranks for; NULL for all.
 #' @rdname GeneRanks
@@ -359,6 +363,7 @@ setMethod(
   }
 )
 
+#' @md
 #' @param network Name of the network.
 #' @param celltypes Cell types/states to get paths for; NULL for all.
 #' @rdname ShortestPaths
@@ -412,6 +417,7 @@ setMethod(
   }
 )
 
+#' @md
 #' @param network Name of the network.
 #' @rdname EdgeUniqueness
 #' @export
@@ -444,8 +450,9 @@ setMethod(
   }
 )
 
+#' @md
 #' @param network Name of the stored network whose transition results are returned;
-#'   defaults to \code{DefaultNetwork(object)}.
+#'   defaults to `DefaultNetwork(object)`.
 #' @rdname ExtractGenesTransition
 #' @export
 setMethod(
@@ -495,6 +502,7 @@ setMethod(
   }
 )
 
+#' @md
 #' @param value Name of the network to activate.
 #' @rdname DefaultNetwork
 #' @export
@@ -512,14 +520,15 @@ setReplaceMethod(
   definition = function(object, value) {
     value <- value[1] %ss% ""
     if (is.na(value) || !nzchar(value)) {
-      stop("DefaultNetwork<-: value must be a non-empty character string")
+      log_message(
+        "DefaultNetwork<-: value must be a non-empty character string",
+        message_type = "error"
+      )
     }
     if (!value %in% names(object@networks)) {
-      stop(
-        sprintf(
-          "DefaultNetwork<-: network '%s' not found in object@networks",
-          value
-        )
+      log_message(
+        "DefaultNetwork<-: network '{value}' not found in object@networks",
+        message_type = "error"
       )
     }
     object@active_network <- value
@@ -527,6 +536,7 @@ setReplaceMethod(
   }
 )
 
+#' @md
 #' @param group_name group_name
 #' @param assay assay
 #' @param verbose verbose
@@ -594,8 +604,9 @@ setMethod(
 )
 
 #' @title Get fitted coefficients
+#' @md
 #' @param object Network object
-#' @param ... Other parameters
+#' @param ... Additional parameters to other functions.
 #' @method coef Network
 #' @return Return the fitted coefficients
 #' @export
@@ -604,10 +615,11 @@ coef.Network <- function(object, ...) {
 }
 
 #' @title Get fitted coefficients
+#' @md
 #' @param object CSNObject object
 #' @param network Name of the network to use.
 #' @param celltypes Celltypes to plot.
-#' @param ... Other parameters
+#' @param ... Additional parameters to other functions.
 #' @method coef CSNObject
 #' @return Return the fitted coefficients
 #' @export
@@ -634,6 +646,7 @@ coef.CSNObject <- function(
   return(networks@coefficients)
 }
 
+#' @md
 #' @param network network
 #' @param celltypes cell types to analyze, NULL for all cell types
 #' @rdname metrics
@@ -717,9 +730,12 @@ setMethod(
   }
 )
 
-#' @title Print Network objects
-#' @param x x
-#' @param ... other parameters
+#' @title Print network objects
+#' @md
+#' @param x A Network, Modules, Regions or CSNObject instance.
+#' @param ... Additional parameters to other functions.
+#'
+#' @return The object, invisibly, after printing its summary.
 #' @rdname print
 #' @export
 #' @method print Network
@@ -739,6 +755,7 @@ print.Network <- function(x, ...) {
     "A Network object\n", "with ", n_tfs, " TFs and ",
     n_genes, " targets"
   ))
+  invisible(x)
 }
 
 setMethod(
@@ -749,15 +766,15 @@ setMethod(
   }
 )
 
-#' @title Print Modules objects
 #' @rdname print
 #' @export
 #' @method print Modules
 print.Modules <- function(x, ...) {
   n_mods <- length(x@features$genes_pos)
   cat(paste0(
-    "An Modules object with ", n_mods, " TF modules"
+    "A Modules object with ", n_mods, " TF modules"
   ))
+  invisible(x)
 }
 
 setMethod(
@@ -768,7 +785,6 @@ setMethod(
   }
 )
 
-#' @title Print Regions objects
 #' @rdname print
 #' @export
 #' @method print Regions
@@ -776,9 +792,10 @@ print.Regions <- function(x, ...) {
   n_regs <- length(x@ranges)
   n_peaks <- length(unique(x@peaks))
   cat(paste0(
-    "An Regions object\n", "with ", n_regs, " candidate genomic regions ",
+    "A Regions object\n", "with ", n_regs, " candidate genomic regions ",
     "in ", n_peaks, " peaks"
   ))
+  invisible(x)
 }
 
 setMethod(
@@ -821,16 +838,10 @@ setMethod(
       name %in% colnames(x@data@meta.data)) {
       return(x@data@meta.data[[name]])
     }
-    stop(
-      sprintf("Unknown metadata field '%s' for CSNObject", name),
-      call. = FALSE
-    )
+    log_message("Unknown metadata field '{name}' for CSNObject", message_type = "error")
   }
 )
 
-#' @title Print CSNObject objects
-#' @param x x
-#' @param ... other parameters
 #' @rdname print
 #' @export
 #' @method print CSNObject
@@ -941,6 +952,7 @@ print.CSNObject <- function(x, ...) {
       }
     }
   }
+  invisible(x)
 }
 
 setMethod(
@@ -1043,17 +1055,11 @@ process_csn <- function(
   return(object)
 }
 
+#' @md
 #' @param active_network Character string specifying which network to export
 #' @param celltypes Character vector of cell types to export
 #' @param weight_cutoff Numeric threshold for filtering edges by absolute weight
 #'
-#' @examples
-#' \dontrun{
-#' # Supply a multiome Seurat object with a completed CSN.
-#'
-#' networks <- export_csn(object)
-#' head(networks[[1]])
-#' }
 #' @rdname export_csn
 #' @export
 setMethod(

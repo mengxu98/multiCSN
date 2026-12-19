@@ -1,4 +1,4 @@
-#' @include setClass.R
+#' @include set_class.R
 NULL
 
 normalize_state_labels <- function(labels) {
@@ -18,7 +18,7 @@ normalize_state_data <- function(data) {
       old <- normalize_state_labels(data[["epoch"]])
       if ("state" %in% names(data) &&
         !identical(as.character(normalize_state_labels(data$state)), as.character(old))) {
-        stop("Legacy and current state assignments disagree.", call. = FALSE)
+        log_message("Legacy and current state assignments disagree", message_type = "error")
       }
       if ("state" %in% names(data)) {
         data$state <- old
@@ -39,7 +39,7 @@ normalize_state_data <- function(data) {
   names(data) <- normalize_state_labels(names(data))
   if (!is.null(names(data))) names(data)[names(data) == "epoch"] <- "state"
   if (anyDuplicated(names(data))) {
-    stop("Saved and current state identifiers collide.", call. = FALSE)
+    log_message("Saved and current state identifiers collide", message_type = "error")
   }
   if (legacy_genes && is.data.frame(data$cells) && "state" %in% names(data$cells)) {
     cell_states <- unique(as.character(data$cells$state))
@@ -88,7 +88,7 @@ normalize_csn_state <- function(state) {
   }
 
   if (!is.list(state)) {
-    stop("CSNObject state must be a list.", call. = FALSE)
+    log_message("CSNObject state must be a list", message_type = "error")
   }
 
   for (nm in names(template)) {
@@ -120,16 +120,15 @@ get_csn_seurat <- function(object, require_state = FALSE) {
         error = function(e) NULL
       )
       if (is.null(state)) {
-        stop(
-          "This Seurat object has not been initialized for CSNObject state. ",
-          "Please run `initiate_object()` first.",
-          call. = FALSE
+        log_message(
+          "This Seurat object has not been initialized for CSNObject state. Please run {.fn initiate_object} first",
+          message_type = "error"
         )
       }
     }
     return(object)
   }
-  stop("Expected a Seurat object.", call. = FALSE)
+  log_message("Expected a Seurat object", message_type = "error")
 }
 
 read_csn_state <- function(object, init = FALSE) {
@@ -143,12 +142,12 @@ read_csn_state <- function(object, init = FALSE) {
     }
     return(normalize_csn_state(state))
   }
-  stop("Expected a Seurat object.", call. = FALSE)
+  log_message("Expected a Seurat object", message_type = "error")
 }
 
 write_csn_state <- function(object, state) {
   if (!methods::is(object, "Seurat")) {
-    stop("CSNObject state can only be written to Seurat objects.", call. = FALSE)
+    log_message("CSNObject state can only be written to Seurat objects", message_type = "error")
   }
 
   normalized_state <- normalize_csn_state(state)
@@ -184,13 +183,16 @@ csn_get_active_network <- function(object) {
 csn_set_active_network <- function(object, value) {
   value <- value[1] %ss% ""
   if (is.na(value) || !nzchar(value)) {
-    stop("DefaultNetwork<-: value must be a non-empty character string", call. = FALSE)
+    log_message(
+      "DefaultNetwork<-: value must be a non-empty character string",
+      message_type = "error"
+    )
   }
   nets <- csn_get(object, "networks", default = list())
   if (!value %in% names(nets)) {
-    stop(
-      sprintf("DefaultNetwork<-: network '%s' not found in CSNObject state", value),
-      call. = FALSE
+    log_message(
+      "DefaultNetwork<-: network '{value}' not found in CSNObject state",
+      message_type = "error"
     )
   }
   csn_set(object, "active_network", value)
@@ -346,7 +348,7 @@ csn_resolve_network <- function(
   }
 
   if (length(net_names) == 0) {
-    stop("No networks found in Seurat::Misc(object, 'CSNObject').", call. = FALSE)
+    log_message("No networks found in Seurat::Misc(object, 'CSNObject')", message_type = "error")
   }
 
   if (!is.null(celltypes) && length(celltypes) > 0) {
@@ -380,7 +382,7 @@ csn_resolve_network <- function(
   )
 
   if (is.null(chosen) || !nzchar(chosen)) {
-    stop("Unable to resolve a network automatically.", call. = FALSE)
+    log_message("Unable to resolve a network automatically", message_type = "error")
   }
 
   thisutils::log_message(
@@ -391,18 +393,19 @@ csn_resolve_network <- function(
 }
 
 stop_csnobject_runtime <- function() {
-  stop(
-    "CSNObject runtime is unsupported; use a Seurat object.",
-    call. = FALSE
-  )
+  log_message("CSNObject runtime is unsupported; use a Seurat object", message_type = "error")
 }
 
 #' Show a compact summary of CSNObject state stored in a Seurat object
 #'
-#' @param object A \code{Seurat} object initialized by \code{multiCSN}.
-#' @param ... Unused.
+#' @md
+#' @param object A `Seurat` object initialized by `multiCSN`.
+#' @param ... Additional parameters to other functions.
 #'
-#' @return Invisibly returns \code{object}.
+#' @return Invisibly returns `object`.
+#'
+#' @details This method ignores additional arguments.
+#'
 #' @export
 CSNObject <- function(object, ...) {
   object <- get_csn_seurat(object, require_state = TRUE)

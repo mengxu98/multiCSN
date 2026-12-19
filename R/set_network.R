@@ -1,6 +1,7 @@
-#' @include setClass.R
+#' @include set_class.R
 #' @title Set Network object
 #' @description Set or replace a network in a CSNObject.
+#' @md
 #' @param object CSNObject
 #' @param network Network object to set
 #' @param name Character, name of the network (optional)
@@ -10,7 +11,7 @@ SetNetwork <- function(object, network, name = NULL) {
   if (methods::is(object, "Seurat")) {
     name <- name %ss% DefaultNetwork(object)
     if (is.null(name) || !nzchar(name)) {
-      stop("No active network specified")
+      log_message("No active network specified", message_type = "error")
     }
     return(csn_set_networks(object, name, network))
   }
@@ -20,7 +21,7 @@ SetNetwork <- function(object, network, name = NULL) {
   }
 
   if (is.null(name)) {
-    stop("No active network specified")
+    log_message("No active network specified", message_type = "error")
   }
 
   object@networks[[name]] <- network

@@ -24,7 +24,7 @@ subsampling(
 
 \item{verbose}{Whether to report progress.}
 
-\item{...}{Additional arguments.}
+\item{...}{Additional parameters to other functions.}
 }
 \value{
 The subsampled matrix.

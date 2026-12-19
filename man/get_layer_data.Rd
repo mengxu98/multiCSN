@@ -9,11 +9,14 @@ get_layer_data(object, ...)
 \arguments{
 \item{object}{A Seurat object or a legacy CSNObject.}
 
-\item{...}{Arguments passed to SeuratObject::LayerData.}
+\item{...}{Additional parameters to other functions.}
 }
 \value{
 An assay layer matrix.
 }
 \description{
 Read assay layer data
+}
+\details{
+Arguments in \code{...} are forwarded to SeuratObject::LayerData.
 }

@@ -2,31 +2,32 @@
 #'
 #' Constructs interior knots, a well-supported reporting interval, a natural
 #' cubic spline basis evaluated across cells, and an evaluation grid matrix
-#' suitable for \code{\link{fit_within_state_dynamics}()}.
+#' suitable for [fit_within_state_dynamics()].
 #'
+#' @md
 #' @param pseudotime Numeric vector of cell pseudotime values within a single
 #'   state.
 #' @param rule Interval selection rule for reporting dynamic curves:
-#'   \code{"density"} selects contiguous histogram bins around the median with
-#'   at least \code{minimum} cells; \code{"quantile"} uses the 10th to 90th
+#'   `"density"` selects contiguous histogram bins around the median with
+#'   at least `minimum` cells; `"quantile"` uses the 10th to 90th
 #'   percentiles.
-#' @param width Bin width used when \code{rule = "density"}. Defaults to
-#'   \code{5} for 0--100 scaled pseudotime and \code{diff(range_limits) / 20}
-#'   for other scales (e.g., \code{[0, 1]}).
-#' @param minimum Minimum number of cells per bin when \code{rule = "density"}.
+#' @param width Bin width used when `rule = "density"`. Defaults to
+#'   `5` for 0--100 scaled pseudotime and `diff(range_limits) / 20`
+#'   for other scales (e.g., `[0, 1]`).
+#' @param minimum Minimum number of cells per bin when `rule = "density"`.
 #' @param points Number of equally spaced evaluation points across the
 #'   reporting interval.
 #' @param knots Optional numeric vector of interior spline knots. Defaults to
-#'   the 25th, 50th, and 75th percentiles of \code{pseudotime}.
+#'   the 25th, 50th, and 75th percentiles of `pseudotime`.
 #' @param range_limits Optional length-2 numeric vector defining bin boundaries
-#'   for \code{rule = "density"}. Defaults to \code{c(0, 100)} when
-#'   \code{pseudotime} lies inside \code{[0, 100]}, or \code{range(pseudotime)}
+#'   for `rule = "density"`. Defaults to `c(0, 100)` when
+#'   `pseudotime` lies inside `[0, 100]`, or `range(pseudotime)`
 #'   otherwise.
 #'
-#' @return A list containing \code{design} (metadata list), \code{basis}
-#'   (numeric matrix of spline basis values per cell), \code{grid} (numeric
-#'   evaluation grid), and \code{grid_basis} (intercept-augmented basis matrix
-#'   evaluated on \code{grid}).
+#' @return A list containing `design` (metadata list), `basis`
+#'   (numeric matrix of spline basis values per cell), `grid` (numeric
+#'   evaluation grid), and `grid_basis` (intercept-augmented basis matrix
+#'   evaluated on `grid`).
 #' @export
 build_spline_design <- function(
   pseudotime,
@@ -40,11 +41,14 @@ build_spline_design <- function(
   rule <- match.arg(rule)
   time <- as.numeric(pseudotime)
   if (!length(time) || any(!is.finite(time))) {
-    stop("`pseudotime` must be a non-empty finite numeric vector.", call. = FALSE)
+    log_message(
+      "{.arg pseudotime} must be a non-empty finite numeric vector",
+      message_type = "error"
+    )
   }
   points <- as.integer(points)
   if (is.na(points) || points < 2L) {
-    stop("`points` must be an integer >= 2.", call. = FALSE)
+    log_message("{.arg points} must be an integer >= 2", message_type = "error")
   }
   if (is.null(knots)) {
     knots <- unname(stats::quantile(time, c(0.25, 0.5, 0.75)))
@@ -109,20 +113,24 @@ build_spline_design <- function(
 #' Samples cell indices with replacement within equal-quantile pseudotime
 #' strata so bootstrap resamples preserve coverage across the state trajectory.
 #'
+#' @md
 #' @param pseudotime Numeric vector of cell pseudotime values.
 #' @param strata Positive integer number of quantile strata.
 #'
 #' @return Integer vector of 1-based row indices of the same length as
-#'   \code{pseudotime}.
+#'   `pseudotime`.
 #' @export
 stratified_bootstrap_rows <- function(pseudotime, strata = 10L) {
   time <- as.numeric(pseudotime)
   strata <- as.integer(strata)
   if (!length(time) || any(!is.finite(time))) {
-    stop("`pseudotime` must be a non-empty finite numeric vector.", call. = FALSE)
+    log_message(
+      "{.arg pseudotime} must be a non-empty finite numeric vector",
+      message_type = "error"
+    )
   }
   if (is.na(strata) || strata < 1L) {
-    stop("`strata` must be a positive integer.", call. = FALSE)
+    log_message("{.arg strata} must be a positive integer", message_type = "error")
   }
   brks <- stats::quantile(time, seq(0, 1, length.out = strata + 1L))
   group <- pmin.int(pmax.int(findInterval(time, brks, rightmost.closed = TRUE), 1L), strata)
@@ -142,38 +150,39 @@ stratified_bootstrap_rows <- function(pseudotime, strata = 10L) {
 #' for the same target and a baseline spline trend. Uses the compiled C++
 #' block-wise Cholesky/FWL solver.
 #'
-#' @param predictors Sparse \code{dgCMatrix} (cells by candidate regulators).
-#' @param response Sparse \code{dgCMatrix} (cells by targets).
-#' @param edges Data frame or \code{data.table} with columns \code{regulator}
-#'   and \code{target} (and optionally \code{static_beta}).
+#' @md
+#' @param predictors Sparse `dgCMatrix` (cells by candidate regulators).
+#' @param response Sparse `dgCMatrix` (cells by targets).
+#' @param edges Data frame or `data.table` with columns `regulator`
+#'   and `target` (and optionally `static_beta`).
 #' @param basis Numeric spline basis matrix (cells by spline degrees of
-#'   freedom), typically from \code{\link{build_spline_design}()}.
+#'   freedom), typically from [build_spline_design()].
 #' @param grid_basis Intercept-augmented spline basis matrix evaluated on the
-#'   reporting grid (grid points by \code{ncol(basis) + 1}).
+#'   reporting grid (grid points by `ncol(basis) + 1`).
 #' @param grid Optional numeric vector of reporting grid coordinates (length
-#'   \code{nrow(grid_basis)}) used to compute \code{change_time}.
+#'   `nrow(grid_basis)`) used to compute `change_time`.
 #' @param rows Optional integer vector of 1-based cell row indices (e.g., for
-#'   bootstrap resampling or sub-window evaluation). When provided, \code{basis}
-#'   must correspond either to the full cell rows of \code{predictors} (it will
-#'   be subset to \code{rows} automatically) or already to \code{rows} when
-#'   \code{length(rows) != nrow(predictors)}.
+#'   bootstrap resampling or sub-window evaluation). When provided, `basis`
+#'   must correspond either to the full cell rows of `predictors` (it will
+#'   be subset to `rows` automatically) or already to `rows` when
+#'   `length(rows) != nrow(predictors)`.
 #' @param cores Number of parallel worker processes across target blocks.
 #' @param block_size Number of targets per block.
 #' @param tolerance Optional minimum variance fraction threshold enforced inside
-#'   the C++ kernel (default \code{0}, returning raw fractions for downstream
+#'   the C++ kernel (default `0`, returning raw fractions for downstream
 #'   filtering).
 #' @param static_min_fraction Minimum conditioning variance fraction required
-#'   for \code{static_estimable}.
+#'   for `static_estimable`.
 #' @param local_min_fraction Minimum local spline variance fraction required
-#'   for \code{estimable}.
+#'   for `estimable`.
 #'
-#' @return A \code{data.table} with fitted spline coefficients (\code{beta0},
-#'   \code{b1}..\code{bd}), curve summaries (\code{beta_start},
-#'   \code{beta_end}, \code{delta}, \code{amplitude}, \code{beta_min},
-#'   \code{beta_max}, \code{change_time_index}, \code{change_time}),
-#'   \code{delta_bic_dynamic}, \code{status}, \code{static_beta_spline},
-#'   \code{static_fraction}, \code{local_fraction}, \code{static_estimable}, and
-#'   \code{estimable}.
+#' @return A `data.table` with fitted spline coefficients (`beta0`,
+#'   `b1`..`bd`), curve summaries (`beta_start`,
+#'   `beta_end`, `delta`, `amplitude`, `beta_min`,
+#'   `beta_max`, `change_time_index`, `change_time`),
+#'   `delta_bic_dynamic`, `status`, `static_beta_spline`,
+#'   `static_fraction`, `local_fraction`, `static_estimable`, and
+#'   `estimable`.
 #' @export
 fit_within_state_dynamics <- function(
   predictors,
@@ -196,15 +205,24 @@ fit_within_state_dynamics <- function(
     response <- methods::as(response, "dgCMatrix")
   }
   if (nrow(predictors) != nrow(response)) {
-    stop("`predictors` and `response` must have the same number of rows (cells).", call. = FALSE)
+    log_message(
+      "{.arg predictors} and {.arg response} must have the same number of rows (cells)",
+      message_type = "error"
+    )
   }
   if (!is.null(rownames(predictors)) && !is.null(rownames(response)) &&
       !identical(rownames(predictors), rownames(response))) {
-    stop("`predictors` and `response` must have identical cell row order.", call. = FALSE)
+    log_message(
+      "{.arg predictors} and {.arg response} must have identical cell row order",
+      message_type = "error"
+    )
   }
   edges_dt <- data.table::as.data.table(edges)
   if (!all(c("regulator", "target") %in% names(edges_dt))) {
-    stop("`edges` must contain `regulator` and `target` columns.", call. = FALSE)
+    log_message(
+      "{.arg edges} must contain {.arg regulator} and {.arg target} columns",
+      message_type = "error"
+    )
   }
   has_static <- "static_beta" %in% names(edges_dt)
   basis <- as.matrix(basis)
@@ -212,29 +230,44 @@ fit_within_state_dynamics <- function(
   grid_basis <- as.matrix(grid_basis)
   storage.mode(grid_basis) <- "double"
   if (ncol(basis) < 1L || nrow(basis) < 2L) {
-    stop("`basis` must have at least 2 rows and 1 column.", call. = FALSE)
+    log_message("{.arg basis} must have at least 2 rows and 1 column", message_type = "error")
   }
   if (nrow(grid_basis) < 2L || ncol(grid_basis) != ncol(basis) + 1L) {
-    stop("`grid_basis` must have at least 2 rows and `ncol(basis) + 1` columns.", call. = FALSE)
+    log_message(
+      "{.arg grid_basis} must have at least 2 rows and {.code ncol(basis) + 1} columns",
+      message_type = "error"
+    )
   }
   if (!is.null(grid) && length(grid) != nrow(grid_basis)) {
-    stop("`grid` length must equal `nrow(grid_basis)`.", call. = FALSE)
+    log_message("{.arg grid} length must equal {.code nrow(grid_basis)}", message_type = "error")
   }
   if (!is.null(rows)) {
     rows <- as.integer(rows)
     if (anyNA(rows) || any(rows < 1L) || any(rows > nrow(predictors))) {
-      stop("`rows` must be valid 1-based row indices within `predictors`.", call. = FALSE)
+      log_message(
+        "{.arg rows} must be valid 1-based row indices within {.arg predictors}",
+        message_type = "error"
+      )
     }
     if (nrow(basis) == nrow(predictors)) {
       basis <- basis[rows, , drop = FALSE]
     } else if (nrow(basis) != length(rows)) {
-      stop("`basis` row count must match either `nrow(predictors)` or `length(rows)`.", call. = FALSE)
+      log_message(
+        "{.arg basis} row count must match either {.code nrow(predictors)} or {.code length(rows)}",
+        message_type = "error"
+      )
     }
   } else if (nrow(basis) != nrow(predictors)) {
-    stop("`basis` row count must match `nrow(predictors)` when `rows` is NULL.", call. = FALSE)
+    log_message(
+      "{.arg basis} row count must match {.code nrow(predictors)} when {.arg rows} is NULL",
+      message_type = "error"
+    )
   }
   if (any(!is.finite(basis)) || any(!is.finite(grid_basis))) {
-    stop("`basis` and `grid_basis` must contain only finite values.", call. = FALSE)
+    log_message(
+      "{.arg basis} and {.arg grid_basis} must contain only finite values",
+      message_type = "error"
+    )
   }
 
   d <- ncol(basis)
@@ -262,7 +295,10 @@ fit_within_state_dynamics <- function(
   regulator_columns <- match(as.character(edges_dt$regulator), colnames(predictors))
   response_columns <- match(runs$values, colnames(response))
   if (anyNA(regulator_columns) || anyNA(response_columns)) {
-    stop("All `edges` regulators and targets must be present in matrix column names.", call. = FALSE)
+    log_message(
+      "All {.arg edges} regulators and targets must be present in matrix column names",
+      message_type = "error"
+    )
   }
 
   block_size <- max(1L, as.integer(block_size))
@@ -308,7 +344,10 @@ fit_within_state_dynamics <- function(
       cond <- attr(piece, "condition")
       if (is.list(cond)) cond$message else as.character(piece)
     }, character(1L)))
-    stop("Within-state dynamics block failed: ", paste(msgs, collapse = "; "), call. = FALSE)
+    log_message(
+      "Within-state dynamics block failed: {paste(msgs, collapse = \"; \")}",
+      message_type = "error"
+    )
   }
 
   result <- data.table::rbindlist(pieces)
@@ -346,6 +385,7 @@ fit_within_state_dynamics <- function(
 #' Visualizes time-varying regulatory coefficients \eqn{\beta(u)} along
 #' pseudotime with optional bootstrap confidence bands and multi-panel faceting.
 #'
+#' @md
 #' @param curves Data frame with pseudotime, fitted coefficient, optional
 #'   confidence band columns, and optional state/facet columns.
 #' @param pseudotime_col Column name for pseudotime.
@@ -355,18 +395,18 @@ fit_within_state_dynamics <- function(
 #' @param state_col Optional column name mapping curves to discrete states for
 #'   color encoding.
 #' @param facet_col Optional column name used to facet curves across panels.
-#' @param state_colors Optional named vector of colors for \code{state_col}.
+#' @param state_colors Optional named vector of colors for `state_col`.
 #' @param nrow,ncol Optional facet grid layout dimensions.
 #' @param scales Facet scales specification passed to
-#'   \code{ggplot2::facet_wrap()}.
-#' @param label_parsed Logical; if \code{TRUE}, parse facet labels as plotmath
+#'   `ggplot2::facet_wrap()`.
+#' @param label_parsed Logical; if `TRUE`, parse facet labels as plotmath
 #'   expressions.
 #' @param zero_line Logical; draw a dashed horizontal reference line at 0.
 #' @param x_label,y_label Axis titles.
 #' @param base_size Base text size in points.
 #' @param base_family Font family.
 #'
-#' @return A \code{ggplot2} object.
+#' @return A `ggplot2` object.
 #' @export
 plot_within_state_curves <- function(
   curves,
@@ -389,7 +429,10 @@ plot_within_state_curves <- function(
 ) {
   df <- as.data.frame(curves)
   if (!all(c(pseudotime_col, beta_col) %in% names(df))) {
-    stop("`curves` must contain `pseudotime_col` and `beta_col`.", call. = FALSE)
+    log_message(
+      "{.arg curves} must contain {.arg pseudotime_col} and {.arg beta_col}",
+      message_type = "error"
+    )
   }
   df$.pt <- as.numeric(df[[pseudotime_col]])
   df$.beta <- as.numeric(df[[beta_col]])
@@ -408,7 +451,7 @@ plot_within_state_curves <- function(
 
   p <- ggplot2::ggplot(df, ggplot2::aes(x = .pt, y = .beta, colour = .state, fill = .state))
   if (isTRUE(zero_line)) {
-    p <- p + ggplot2::geom_hline(yintercept = 0, linetype = "dashed", colour = "#98A4AE", linewidth = 0.35)
+    p <- p + ggplot2::geom_hline(yintercept = 0, linetype = "dashed", colour = "#9AA7B1", linewidth = 0.35)
   }
   if (has_ci) {
     ci_df <- df[is.finite(df$.lo) & is.finite(df$.hi), , drop = FALSE]
@@ -449,10 +492,10 @@ plot_within_state_curves <- function(
     ggplot2::theme_classic(base_size = base_size, base_family = base_family) +
     ggplot2::theme(
       strip.background = ggplot2::element_blank(),
-      strip.text = ggplot2::element_text(size = base_size * 0.92, colour = "#162739"),
-      axis.line = ggplot2::element_line(linewidth = 0.4, colour = "#354961"),
-      axis.ticks = ggplot2::element_line(linewidth = 0.4, colour = "#354961"),
-      panel.grid.major = ggplot2::element_line(colour = "#E4EAF0", linewidth = 0.3),
+      strip.text = ggplot2::element_text(size = base_size * 0.92, colour = "#142334"),
+      axis.line = ggplot2::element_line(linewidth = 0.4, colour = "#354E6B"),
+      axis.ticks = ggplot2::element_line(linewidth = 0.4, colour = "#354E6B"),
+      panel.grid.major = ggplot2::element_line(colour = "#EAEEF1", linewidth = 0.3),
       legend.position = "bottom"
     )
 }

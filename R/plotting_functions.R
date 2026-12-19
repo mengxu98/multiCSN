@@ -17,18 +17,13 @@
 #' Default is `3`.
 #' @param show_values Whether to show weight values on bars.
 #' Default is `TRUE`.
-#' @param ... Additional arguments passed to [thisplot::plot_stat].
+#' @param ... Additional parameters to other functions.
 #'
 #' @return A ggplot object
-#' @export
 #'
-#' @examples
-#' \dontrun{
-#' data(example_matrix, package = "inferCSN")
-#' network_table <- inferCSN::inferCSN(example_matrix, targets = "g1")
-#' plot_coefficient(network_table)
-#' plot_coefficient(network_table, style = "binary")
-#' }
+#' @details Arguments in `...` are forwarded to [thisplot::plot_stat].
+#'
+#' @export
 plot_coefficient <- function(
   data,
   style = c("continuous", "binary"),
@@ -40,7 +35,7 @@ plot_coefficient <- function(
   show_values = TRUE,
   ...
 ) {
-  check_r(c("thisplot"), strict = TRUE, verbose = FALSE)
+  check_r(c("thisplot"), install = FALSE, strict = TRUE, verbose = FALSE)
   style <- match.arg(style)
   data <- as.data.frame(data)
   if (!all(c("regulator", "weight") %in% colnames(data))) {
@@ -76,33 +71,26 @@ plot_coefficient <- function(
 
 #' @title Plot coefficients for multiple targets
 #'
+#' @md
 #' @param data Input data.
 #' @param targets Targets to plot.
 #' Default is `NULL`.
 #' @param nrow Number of rows for the plot.
 #' Default is `NULL`.
-#' @param ... Other arguments passed to [plot_coefficient].
+#' @param ... Additional parameters to other functions.
 #'
 #' @return A patchwork of ggplot objects
-#' @export
 #'
-#' @examples
-#' \dontrun{
-#' data(example_matrix, package = "inferCSN")
-#' network_table <- inferCSN::inferCSN(
-#'   example_matrix,
-#'   targets = c("g1", "g2", "g3")
-#' )
-#' plot_coefficients(network_table, show_values = FALSE)
-#' plot_coefficients(network_table, targets = "g1")
-#' }
+#' @details Arguments in `...` are forwarded to [plot_coefficient].
+#'
+#' @export
 plot_coefficients <- function(
   data,
   targets = NULL,
   nrow = NULL,
   ...
 ) {
-  check_r(c("patchwork", "thisplot"), strict = TRUE, verbose = FALSE)
+  check_r(c("patchwork", "thisplot"), install = FALSE, strict = TRUE, verbose = FALSE)
   if (is.null(targets)) {
     targets <- unique(data$target)
   }

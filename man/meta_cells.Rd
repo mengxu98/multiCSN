@@ -61,7 +61,7 @@ meta_cells(
 
 \item{do_median_norm}{Whether to median-normalize the result.}
 
-\item{...}{Additional arguments.}
+\item{...}{Additional parameters to other functions.}
 }
 \value{
 A metacell-by-gene matrix.
@@ -70,7 +70,7 @@ A metacell-by-gene matrix.
 Build metacells
 }
 \details{
-Unlike [aggregate_assay()], which summarizes predefined cell groups
-  within a Seurat object, this function infers groups using PCA, a neighbor
-  graph and community detection. Input and output matrices are cell-by-gene.
+Unlike \code{\link[=aggregate_assay]{aggregate_assay()}}, which summarizes predefined cell groups
+within a Seurat object, this function infers groups using PCA, a neighbor
+graph and community detection. Input and output matrices are cell-by-gene.
 }

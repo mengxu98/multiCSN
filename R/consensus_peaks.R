@@ -2,16 +2,17 @@
 #'
 #' Merges the peak sets of several samples into one non-overlapping universe.
 #' Overlapping and adjacent intervals are collapsed with
-#' \code{GenomicRanges::reduce()}, optionally restricted to a set of sequence
-#' levels and annotated with a \code{Seqinfo} (for example the UCSC hg38
+#' `GenomicRanges::reduce()`, optionally restricted to a set of sequence
+#' levels and annotated with a `Seqinfo` (for example the UCSC hg38
 #' chromosome lengths), which is what downstream count projection needs.
 #'
-#' @param peaks A \code{GRanges}, a character vector of \code{"chr:start-end"}
+#' @md
+#' @param peaks A `GRanges`, a character vector of `"chr:start-end"`
 #'   regions, or a list of either (one element per sample).
 #' @param seqlevels Optional character vector of sequence levels to keep.
-#' @param seqinfo Optional \code{Seqinfo} used to annotate the kept sequence
+#' @param seqinfo Optional `Seqinfo` used to annotate the kept sequence
 #'   levels.
-#' @return A named \code{GRanges} whose names are \code{"chr:start-end"}.
+#' @return A named `GRanges` whose names are `"chr:start-end"`.
 #' @export
 consensus_peak_set <- function(peaks, seqlevels = NULL, seqinfo = NULL) {
   if (is.list(peaks) && !methods::is(peaks, "GRanges")) {
@@ -19,20 +20,23 @@ consensus_peak_set <- function(peaks, seqlevels = NULL, seqinfo = NULL) {
   } else {
     ranges <- list(as_peak_ranges(peaks))
   }
-  if (!length(ranges)) stop("At least one peak set is required.", call. = FALSE)
+  if (!length(ranges)) log_message("At least one peak set is required", message_type = "error")
   combined <- do.call(c, unname(ranges))
-  if (!length(combined)) stop("The peak sets are empty.", call. = FALSE)
+  if (!length(combined)) log_message("The peak sets are empty", message_type = "error")
   consensus <- GenomicRanges::reduce(combined, ignore.strand = TRUE)
   if (!is.null(seqlevels)) {
     keep <- intersect(as.character(seqlevels), GenomeInfoDb::seqlevels(consensus))
-    if (!length(keep)) stop("No sequence level of the peak sets is retained.", call. = FALSE)
+    if (!length(keep)) log_message("No sequence level of the peak sets is retained", message_type = "error")
     consensus <- GenomeInfoDb::keepSeqlevels(consensus, keep, pruning.mode = "coarse")
   }
   if (!is.null(seqinfo)) {
     levels_used <- GenomeInfoDb::seqlevels(consensus)
     missing <- setdiff(levels_used, GenomeInfoDb::seqlevels(seqinfo))
     if (length(missing)) {
-      stop("Seqinfo lacks sequence levels: ", paste(missing, collapse = ", "), call. = FALSE)
+      log_message(
+        "Seqinfo lacks sequence levels: {paste(missing, collapse = \", \")}",
+        message_type = "error"
+      )
     }
     GenomeInfoDb::seqinfo(consensus) <- seqinfo[levels_used]
   }
@@ -42,9 +46,10 @@ consensus_peak_set <- function(peaks, seqlevels = NULL, seqinfo = NULL) {
 
 #' Map sample peaks into a consensus peak set
 #'
-#' @param peaks A \code{GRanges} or \code{"chr:start-end"} character vector.
-#' @param consensus Consensus ranges from \code{\link{consensus_peak_set}}.
-#' @param type Overlap type forwarded to \code{GenomicRanges::findOverlaps()}.
+#' @md
+#' @param peaks A `GRanges` or `"chr:start-end"` character vector.
+#' @param consensus Consensus ranges from [consensus_peak_set()].
+#' @param type Overlap type forwarded to `GenomicRanges::findOverlaps()`.
 #'   The default requires each peak to fall inside one consensus region.
 #' @param require_one_to_one Fail when a peak maps to zero or several consensus
 #'   regions; that is the condition under which count projection is well defined.
@@ -62,10 +67,9 @@ map_peaks_to_consensus <- function(peaks, consensus, type = "within",
   subject <- S4Vectors::subjectHits(hits)
   if (anyDuplicated(query)) {
     if (require_one_to_one) {
-      stop(
-        "Peaks map to several consensus regions; consensus aggregation would ",
-        "double-count entries.",
-        call. = FALSE
+      log_message(
+        "Peaks map to several consensus regions; consensus aggregation would double-count entries",
+        message_type = "error"
       )
     }
     keep <- !duplicated(query)
@@ -74,23 +78,24 @@ map_peaks_to_consensus <- function(peaks, consensus, type = "within",
   }
   index[query] <- subject
   if (require_one_to_one && (anyNA(index) || !length(index))) {
-    stop("Peaks do not map one-to-one into the consensus regions.", call. = FALSE)
+    log_message("Peaks do not map one-to-one into the consensus regions", message_type = "error")
   }
   index
 }
 
 #' Project a peak count matrix onto consensus regions
 #'
+#' @md
 #' @param counts Peak-by-cell count matrix.
-#' @param peaks Peak identifiers of \code{counts} (defaults to its row names).
-#' @param consensus Consensus ranges from \code{\link{consensus_peak_set}}.
-#' @param type,require_one_to_one Passed to \code{\link{map_peaks_to_consensus}}.
+#' @param peaks Peak identifiers of `counts` (defaults to its row names).
+#' @param consensus Consensus ranges from [consensus_peak_set()].
+#' @param type,require_one_to_one Passed to [map_peaks_to_consensus()].
 #' @return Count matrix with one row per consensus region.
 #' @export
 project_counts_to_consensus <- function(counts, peaks = rownames(counts), consensus,
                                         type = "within", require_one_to_one = TRUE) {
   if (!length(peaks) || nrow(counts) != length(peaks)) {
-    stop("Peak identifiers and count rows disagree.", call. = FALSE)
+    log_message("Peak identifiers and count rows disagree", message_type = "error")
   }
   index <- map_peaks_to_consensus(
     peaks, consensus,
@@ -112,7 +117,7 @@ as_peak_ranges <- function(x) {
     return(x)
   }
   if (!is.character(x) || !length(x)) {
-    stop("Peaks must be GRanges or 'chr:start-end' strings.", call. = FALSE)
+    log_message("Peaks must be GRanges or 'chr:start-end' strings", message_type = "error")
   }
   ranges <- string_to_ranges(x)
   ranges

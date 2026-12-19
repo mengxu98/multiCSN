@@ -1,5 +1,6 @@
 #' Function to compute page rank of TF+target networks
 #'
+#' @md
 #' @param networks_list result of dynamic network reconstruction
 #' @param regulators list of regulators
 #' @param targets list of targets
@@ -27,6 +28,7 @@ compute_pagerank <- function(
 
 #' Function to compute betweenness and degree
 #'
+#' @md
 #' @inheritParams compute_pagerank
 #' @param directed if network is directed or not
 #'
@@ -39,6 +41,7 @@ compute_betweenness_degree <- function(
   directed = FALSE
 ) {
   ranked_networks <- sapply(names(networks_list), function(x) NULL)
+  check_r("igraph", install = FALSE, strict = TRUE, verbose = FALSE)
   for (net_name in names(networks_list)) {
     df <- networks_list[[net_name]]
     df <- inferCSN::network_format(
@@ -77,6 +80,7 @@ compute_betweenness_degree <- function(
 #' @description
 #'  Add interaction type to static or dynamic network
 #'
+#' @md
 #' @param network a network table/list
 #'
 #' @return a network table/list with network_add interaction type
@@ -85,10 +89,7 @@ compute_betweenness_degree <- function(
 add_interaction_type <- function(network) {
   if (is.data.frame(network)) {
     if (!("weight" %in% names(network))) {
-      stop(
-        "Missing 'weight' information.
-        Run `inferCSN` first."
-      )
+      log_message("Missing 'weight' information. Run {.arg inferCSN} first", message_type = "error")
     } else {
       network_add <- network
       network_add$interaction <- ifelse(
@@ -100,9 +101,9 @@ add_interaction_type <- function(network) {
       ("weight" %in% names(x))
     })
     if (any(keep == FALSE)) {
-      stop(
-        "At least one network is missing 'weight' information.
-        Run `inferCSN` first."
+      log_message(
+        "At least one network is missing 'weight' information. Run {.arg inferCSN} first",
+        message_type = "error"
       )
     } else {
       network_add <- lapply(
@@ -112,7 +113,7 @@ add_interaction_type <- function(network) {
       )
     }
   } else {
-    stop("Invalid network.")
+    log_message("Invalid network", message_type = "error")
   }
 
   return(network_add)
@@ -123,6 +124,7 @@ add_interaction_type <- function(network) {
 #' @description
 #'  smooths expression across cells in path.
 #'
+#' @md
 #' @param matrix expression matrix.
 #' @param meta_data meta_data includes "cell_name", "pseudotime", "group".
 #' @param pseudotime_column pseudotime_column.
@@ -170,6 +172,7 @@ expression_ksmooth <- function(
 #' @description
 #'  Calculate and return a smoothed pseudotime matrix for the given gene list
 #'
+#' @md
 #' @param matrix matrix
 #' @param gene_list A vector of gene names
 #'
@@ -207,6 +210,7 @@ pre_pseudotime_matrix <- function(
 #' @description
 #'  Find communities in a static or dynamic network
 #'
+#' @md
 #' @param network_table network_table
 #' @param use_weights whether or not to use edge weights (for weighted graphs)
 #' @param directed Default set to `FALSE`.
@@ -220,6 +224,7 @@ find_communities <- function(
   use_weights = FALSE,
   directed = FALSE
 ) {
+  check_r("igraph", install = FALSE, strict = TRUE, verbose = FALSE)
   if (is.data.frame(network_table)) {
     graphs <- igraph::graph_from_data_frame(network_table, directed = directed)
 
@@ -280,7 +285,7 @@ find_communities <- function(
       })
     }
   } else {
-    stop("Invalid network.")
+    log_message("Invalid network", message_type = "error")
   }
 
   return(communities)
@@ -292,6 +297,7 @@ find_communities <- function(
 #' @description
 #'  compiles results from findDynGenes run on separate paths into a single result
 #'
+#' @md
 #' @param dynReslist list of results from findDynGenes
 #'
 #' @return a new dynRes a.k.a. the compiled result of findDynGenes
@@ -318,6 +324,7 @@ compileDynGenes <- function(dynReslist) {
 #' @description
 #'  compile networks based on matching network label in result of running assign_network.
 #'
+#' @md
 #' @param networks_list list of results of running assign_network on each path.
 #'
 #' @return a compiled list of network genes

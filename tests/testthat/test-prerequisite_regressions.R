@@ -2,7 +2,7 @@ test_that("checkpoint hashes use the existing SHA-256 byte contract", {
   object <- list(value = c(NA_real_, Inf, pi), text = "基因", matrix = Matrix::Diagonal(3))
   bytes <- serialize(object, NULL, xdr = FALSE, version = 3L)
   expected <- digest::digest(bytes, algo = "sha256", serialize = FALSE)
-  expect_identical(multiCSN:::layered_sha256(object), expected)
+  expect_identical(layered_sha256(object), expected)
   if ("sha256sum" %in% getNamespaceExports("tools")) {
     expect_identical(expected, unname(tools::sha256sum(bytes = bytes)))
   }
@@ -16,7 +16,7 @@ test_that("checkpoint hashes use the existing SHA-256 byte contract", {
     function(path) digest::digest(file = file.path(root, path), algo = "sha256"),
     character(1)
   )
-  expect_identical(multiCSN:::layered_package_identity(root), expected_files)
+  expect_identical(layered_package_identity(root), expected_files)
 })
 
 test_that("explicit peak separators preserve literal coordinate boundaries", {
@@ -65,4 +65,21 @@ test_that("normalizing a plain peak assay honors sep and preserves counts", {
   automatic_object <- SeuratObject::CreateSeuratObject(automatic_counts, assay = "ATAC")
   automatic <- suppressWarnings(normalize_chromatin_assay(automatic_object, peak_assay = "ATAC"))
   expect_equal(SeuratObject::LayerData(automatic, assay = "ATAC", layer = "counts"), actual)
+})
+
+test_that("row mappers keep identifiers separate from forwarded arguments", {
+  x <- list(a = 1L, b = 2L)
+  expected <- data.frame(key = names(x), value = c(3L, 4L))
+  mapped <- map_dfr_list(x, function(v, offset) {
+    data.frame(value = v + offset)
+  }, "key", offset = 2L)
+  indexed <- imap_dfr_list(x, function(v, index, offset) {
+    data.frame(value = v + offset, label = index)
+  }, .id = "key", offset = 2L)
+  parallel_rows <- pmap_dfr_list(list(x, c(1L, 1L)), function(v, w, offset) {
+    data.frame(value = v + w + offset)
+  }, .id = "key", offset = 1L)
+  expect_identical(mapped, expected)
+  expect_identical(indexed, transform(expected, label = key))
+  expect_identical(parallel_rows, expected)
 })

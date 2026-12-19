@@ -1,11 +1,14 @@
 #' Rank signed network edges by deletion evidence
+#' @md
 #' @param coefficient Signed coefficients.
 #' @param deletion_delta_bic Nonnegative deletion delta-BIC values, one per coefficient.
-#' @details Uses \code{\link[inferCSN:deletion_rank_weight]{inferCSN::deletion_rank_weight()}}:
+#'
+#' @return Signed ordinal weights; invalid or zero coefficients receive zero.
+#'
+#' @details Uses [inferCSN::deletion_rank_weight()]:
 #'   descending evidence is grouped against each group's maximum using
 #'   absolute difference <= 1e-12 * (1 + abs(maximum)). This numerical rule does
 #'   not change fitted support, coefficients or raw deletion evidence.
-#' @return Signed ordinal weights; invalid or zero coefficients receive zero.
 #' @export
 network_ordinal_weight <- function(coefficient, deletion_delta_bic) {
   inferCSN::deletion_rank_weight(coefficient, deletion_delta_bic)
@@ -27,7 +30,10 @@ signed_ordinal_from_evidence <-
     evidence <- as.numeric(evidence)
     if (length(direction) != length(evidence) || any(!is.finite(direction) | direction == 0) || any(!is.finite(evidence) |
       evidence < 0)) {
-      stop("Invalid direction or evidence supplied to the ordinal transform.", call. = FALSE)
+      log_message(
+        "Invalid direction or evidence supplied to the ordinal transform",
+        message_type = "error"
+      )
     }
     if (!length(direction)) {
       return(numeric())
@@ -39,22 +45,27 @@ validate_factorized_endpoint <-
   function(x, keys, beta_column = "standardized_beta", evidence_column = "deletion_delta_bic", label = "endpoint") {
     required <- c(keys, beta_column, evidence_column)
     if (!is.data.frame(x) || !all(required %in% names(x))) {
-      stop(label, " is missing required columns: ", paste(setdiff(required, names(x)), collapse = ", "),
-        call. = FALSE
+      log_message(
+        "{label} is missing required columns: {paste(setdiff(required, names(x)), collapse = \", \")}",
+        message_type = "error"
       )
     }
     if (anyDuplicated(as.data.frame(x)[, keys, drop = FALSE])) {
-      stop(label, " contains duplicated endpoint keys.", call. = FALSE)
+      log_message("{label} contains duplicated endpoint keys", message_type = "error")
     }
     beta <- as.numeric(x[[beta_column]])
     evidence <- as.numeric(x[[evidence_column]])
     if (any(!is.finite(beta) | beta == 0) || any(!is.finite(evidence) | evidence < 0)) {
-      stop(label, " contains invalid coefficients or deletion evidence.", call. = FALSE)
+      log_message(
+        "{label} contains invalid coefficients or deletion evidence",
+        message_type = "error"
+      )
     }
     invisible(TRUE)
   }
 
 #' Assemble factorized TF-region-target support
+#' @md
 #' @param tf_region TF-region edges with regulator, region, standardized_beta and deletion_delta_bic columns.
 #' @param region_gene Region-gene edges with region, target, standardized_beta and deletion_delta_bic columns.
 #' @param tf_gene Optional TF-gene backbone with regulator, target and the same evidence columns.
@@ -99,17 +110,23 @@ factorized_chain_support <-
     ]
     rownames(chains) <- NULL
     if (anyDuplicated(chains[, c("regulator", "region", "target")])) {
-      stop("The assembled factorized network contains duplicated keys.", call. = FALSE)
+      log_message(
+        "The assembled factorized network contains duplicated keys",
+        message_type = "error"
+      )
     }
     chains
   }
 
 #' Project strongest sign-consistent mediated paths
+#' @md
 #' @param chains Output of factorized_chain_support.
+#'
+#' @return One strongest path per regulator-target pair; inconsistent direction ties are excluded.
+#'
 #' @details Paths within 1e-12 * (1 + abs(maximum evidence)) of the maximum
 #'   are numerical ties. Opposite-sign ties are excluded. The representative
 #'   region is lexicographically first; pair evidence remains the maximum.
-#' @return One strongest path per regulator-target pair; inconsistent direction ties are excluded.
 #' @export
 strongest_mediated_projection <-
   function(chains) {
@@ -119,7 +136,7 @@ strongest_mediated_projection <-
       keys,
       drop = FALSE
     ])) {
-      stop("Invalid factorized chain table.", call. = FALSE)
+      log_message("Invalid factorized chain table", message_type = "error")
     }
     if (!nrow(chains)) {
       return(data.frame(

@@ -19,7 +19,7 @@ fit_perturbation_effects(
 }
 \arguments{
 \item{pseudobulk}{Named list of pseudobulk matrices (see
-\code{\link{pseudobulk_perturbation}}).}
+\code{\link[=pseudobulk_perturbation]{pseudobulk_perturbation()}}).}
 
 \item{sample_metadata}{Sample metadata with \code{sample_id}, \code{replicate},
 \code{timepoint}, \code{target}, \code{cells}.}
@@ -33,7 +33,7 @@ timepoint present.}
 
 \item{min_replicates}{Minimum number of paired replicates per contrast.}
 
-\item{output_dir}{Optional directory receiving one \code{<timepoint>__<target>.tsv.gz}
+\item{output_dir}{Optional directory receiving one \verb{<timepoint>__<target>.tsv.gz}
 table per contrast; when \code{NULL} the tables are returned in memory.}
 
 \item{output_subdirs}{Optional named vector mapping modality names to the
@@ -43,7 +43,7 @@ subdirectory created below \code{output_dir} (defaults to the modality name).}
 }
 \value{
 A list with \code{effects} (per modality, one table or path per
-  contrast) and \code{summary} (one row per modality x timepoint x target).
+contrast) and \code{summary} (one row per modality x timepoint x target).
 }
 \description{
 Fits one quasi-likelihood negative-binomial model per timepoint and target

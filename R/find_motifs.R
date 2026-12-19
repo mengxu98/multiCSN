@@ -1,10 +1,11 @@
-#' @include setClass.R
-#' @include setGenerics.R
+#' @include set_class.R
+#' @include set_generics.R
 NULL
 
 #' @title Scan for motifs in candidate regions
+#' @md
 #' @param object The input data, a csn object.
-#' @param ... Arguments for other methods
+#' @param ... Additional parameters to other functions.
 #' @rdname find_motifs
 #' @export find_motifs
 setGeneric(
@@ -15,44 +16,22 @@ setGeneric(
   }
 )
 
+#' @md
 #' @param pfm A PFMatrixList object with position weight matrices. Defaults to
-#'   the bundled \code{\link{motifs}}.
+#'   the bundled [motifs].
 #' @param genome A BSgenome object.
 #' @param motif_tfs A data frame matching motifs with TFs. First column motif,
-#'   second TF. Defaults to the bundled \code{\link{motif2tf}}.
+#'   second TF. Defaults to the bundled [motif2tf].
 #' @param backend Motif scanning backend. `"signac"` uses `Signac::AddMotifs()`;
 #'   `"motifmatchr"` uses `motifmatchr::matchMotifs()` directly and wraps the
 #'   result into a Signac `Motif` object.
 #' @param verbose Display messages.
-#' @param motif_cores Number of parallel worker processes for batched
+#' @param motif_cores Deprecated alias for `cores`. Supply only one of the two.
+#' @param cores Number of parallel worker processes for batched
 #'   `"motifmatchr"` scanning (ignored on Windows or for `"signac"`).
-#' @param motif_batch_size Number of motifs per batch when `motif_cores > 1`.
+#' @param motif_batch_size Number of motifs per batch when `cores > 1`.
 #' @return A Seurat object with updated motif info.
 #'
-#' @examples
-#' \dontrun{
-#' # Supply a Seurat object containing RNA and chromatin accessibility assays.
-#' data(motifs)
-#'
-#' object <- Seurat::NormalizeData(object, assay = "RNA", verbose = FALSE)
-#' object <- Signac::RunTFIDF(object, assay = "peaks", verbose = FALSE)
-#' object <- initiate_object(
-#'   object,
-#'   group.by = "CellType",
-#'   rna_assay = "RNA",
-#'   peak_assay = "peaks",
-#'   verbose = FALSE
-#' )
-#'
-#' genome <- BSgenome.Hsapiens.UCSC.hg38::BSgenome.Hsapiens.UCSC.hg38
-#' object <- find_motifs(
-#'   object,
-#'   pfm = motifs,
-#'   genome = genome,
-#'   backend = "motifmatchr",
-#'   verbose = FALSE
-#' )
-#' }
 #' @rdname find_motifs
 #' @export
 setMethod(
@@ -64,13 +43,12 @@ setMethod(
                         motif_tfs = NULL,
                         backend = c("signac", "motifmatchr"),
                         verbose = TRUE,
-                        motif_cores = 1L,
+                        cores = 1L,
                         motif_batch_size = 80L,
+                        motif_cores = NULL,
                         ...) {
+    cores <- resolve_motif_cores(cores, motif_cores, missing(cores))
     backend <- match.arg(backend)
-    if (is.null(pfm)) {
-      pfm <- bundled_dataset("motifs")
-    }
     params <- Params(object)
     if (is.null(params$peak_assay)) {
       thisutils::log_message(
@@ -85,7 +63,13 @@ setMethod(
       "Adding TF information",
       verbose = verbose
     )
-    check_r("motifmatchr", strict = TRUE, verbose = FALSE)
+    check_r(
+      c("motifmatchr", if (is.null(pfm)) "TFBSTools"),
+      install = FALSE, strict = TRUE, verbose = FALSE
+    )
+    if (is.null(pfm)) {
+      pfm <- bundled_dataset("motifs")
+    }
     if (!is.null(motif_tfs)) {
       motif2tf <- motif_tfs
     } else {
@@ -111,9 +95,9 @@ setMethod(
     }
 
     if (length(tfs_use) == 0) {
-      stop(
-        "None of the provided TFs were found in the dataset. ",
-        "Consider providing a custom motif-to-TF map as 'motif_tfs'"
+      log_message(
+        "None of the provided TFs were found in the dataset. Consider providing a custom motif-to-TF map as 'motif_tfs'",
+        message_type = "error"
       )
     }
     object <- csn_set(object, "tfs", tfs_use)
@@ -159,7 +143,7 @@ setMethod(
       genome = genome,
       pfm = pfm,
       backend = backend,
-      motif_cores = motif_cores,
+      cores = cores,
       motif_batch_size = motif_batch_size,
       verbose = verbose
     )
@@ -186,13 +170,24 @@ setMethod(
   }
 )
 
+resolve_motif_cores <- function(cores, motif_cores, use_default) {
+  if (!is.null(motif_cores)) {
+    if (!use_default) {
+      log_message("Supply only one of {.arg cores} and {.arg motif_cores}", message_type = "error")
+    }
+    log_message("Use {.arg cores} instead of deprecated {.arg motif_cores}", message_type = "warning")
+    return(motif_cores)
+  }
+  cores
+}
+
 process_peak_motifs <- function(
   peaks,
   label,
   genome,
   pfm,
   backend = c("signac", "motifmatchr"),
-  motif_cores = 1L,
+  cores = 1L,
   motif_batch_size = 80L,
   verbose
 ) {
@@ -227,7 +222,7 @@ process_peak_motifs <- function(
         features = peak_ranges,
         genome = genome,
         pfm = pfm,
-        cores = motif_cores,
+        cores = cores,
         batch_size = motif_batch_size
       )
     }
@@ -249,13 +244,10 @@ create_motif_object_motifmatchr <- function(
   cores = 1L,
   batch_size = 80L
 ) {
-  cores <- suppressWarnings(as.integer(cores))
+  cores <- thisutils::detect_cores(max_threads = cores)
   batch_size <- suppressWarnings(as.integer(batch_size))
-  if (length(cores) != 1L || is.na(cores) || cores < 1L) {
-    stop("`motif_cores` must be a single positive integer.", call. = FALSE)
-  }
   if (length(batch_size) != 1L || is.na(batch_size) || batch_size < 1L) {
-    stop("`motif_batch_size` must be a single positive integer.", call. = FALSE)
+    log_message("{.arg motif_batch_size} must be a single positive integer", message_type = "error")
   }
   use_parallel <- cores > 1L &&
     .Platform$OS.type != "windows" &&
@@ -282,7 +274,10 @@ create_motif_object_motifmatchr <- function(
     )
     failed <- vapply(results, function(r) is.null(r) || inherits(r, "try-error"), logical(1L))
     if (any(failed)) {
-      stop("Parallel motif scanning failed in ", sum(failed), " batch(es).", call. = FALSE)
+      log_message(
+        "Parallel motif scanning failed in {sum(failed)} batch(es)",
+        message_type = "error"
+      )
     }
     motif_matrix <- do.call(cbind, results)
   } else {
@@ -300,9 +295,9 @@ create_motif_object_motifmatchr <- function(
   rownames(motif_matrix) <- ranges_to_string(features)
 
   if (is.null(names(pfm))) {
-    warning(
-      "No 'names' attribute found in PFMatrixList. Extracting names from individual entries.",
-      immediate. = TRUE
+    log_message(
+      "No 'names' attribute found in PFMatrixList. Extracting names from individual entries",
+      message_type = "warning"
     )
     colnames(motif_matrix) <- vapply(
       X = pfm,
@@ -345,36 +340,32 @@ bundled_dataset <- function(name) {
 
 #' Prepare a multiome object for layered network inference
 #'
-#' Builds the candidate catalogue used by \code{\link{fit_layered_network}}:
+#' Builds the candidate catalogue used by [fit_layered_network()]:
 #' it initializes the multiCSN state without marker filtering (every RNA gene
 #' is a candidate target), aligns the gene annotation with the peak chromosome
 #' names and scans the selected peaks for motifs.
 #'
+#' @md
 #' @param object A Seurat object with normalized RNA and TF-IDF chromatin assays.
 #' @param group.by Metadata column with the cell groups to fit, or
-#'   \code{"aggregate"} for one group with all cells.
+#'   `"aggregate"` for one group with all cells.
 #' @param genome A BSgenome object matching the peak coordinates.
 #' @param rna_assay,peak_assay Assay names.
 #' @param targets Candidate target genes; defaults to every RNA gene.
 #' @param pfm,motif_tfs Motif matrices and motif-to-TF map; default to the
-#'   bundled \code{\link{motifs}} and \code{\link{motif2tf}}.
-#' @param backend Motif scanning backend, see \code{\link{find_motifs}}.
+#'   bundled [motifs] and [motif2tf].
+#' @param backend Motif scanning backend, see [find_motifs()].
 #' @param exclude_exons Remove exonic peaks from the candidates.
 #' @param align_annotation Add peak chromosomes missing from the gene
 #'   annotation to its sequence levels.
 #' @param verbose Print progress messages.
-#' @param motif_cores Number of parallel worker processes for batched
-#'   \code{"motifmatchr"} scanning.
+#' @param motif_cores Deprecated alias for `cores`. Supply only one of the two.
+#' @param cores Number of parallel worker processes for batched
+#'   `"motifmatchr"` scanning.
 #' @param motif_batch_size Number of motifs per batch when
-#'   \code{motif_cores > 1}.
+#'   `cores > 1`.
 #' @return The object with candidate genes, peaks, transcription factors and
 #'   motif matches.
-#' @examples
-#' \dontrun{
-#' genome <- BSgenome.Hsapiens.UCSC.hg38::BSgenome.Hsapiens.UCSC.hg38
-#' object <- prepare_candidates(object, group.by = "cell_type", genome = genome)
-#' fit <- fit_layered_network(object, cell_group = "HSC", preset = "state")
-#' }
 #' @export
 prepare_candidates <- function(object,
                                group.by = "aggregate",
@@ -388,15 +379,20 @@ prepare_candidates <- function(object,
                                exclude_exons = TRUE,
                                align_annotation = TRUE,
                                verbose = TRUE,
-                               motif_cores = 1L,
-                               motif_batch_size = 80L) {
+                               cores = 1L,
+                               motif_batch_size = 80L,
+                               motif_cores = NULL) {
+  cores <- resolve_motif_cores(cores, motif_cores, missing(cores))
   backend <- match.arg(backend)
   if (!methods::is(object, "Seurat")) {
-    stop("`object` must be a Seurat object.", call. = FALSE)
+    log_message("{.arg object} must be a Seurat object", message_type = "error")
   }
   missing_assays <- setdiff(c(rna_assay, peak_assay), SeuratObject::Assays(object))
   if (length(missing_assays)) {
-    stop("Missing assay(s): ", paste(missing_assays, collapse = ", "), call. = FALSE)
+    log_message(
+      "Missing assay(s): {paste(missing_assays, collapse = \", \")}",
+      message_type = "error"
+    )
   }
   check_layered_assay_layers(object, c(rna_assay, peak_assay))
   if (is.null(targets)) {
@@ -416,7 +412,7 @@ prepare_candidates <- function(object,
   find_motifs(
     object,
     pfm = pfm, motif_tfs = motif_tfs, genome = genome,
-    backend = backend, motif_cores = motif_cores,
+    backend = backend, cores = cores,
     motif_batch_size = motif_batch_size, verbose = verbose
   )
 }
@@ -428,7 +424,7 @@ align_annotation_seqlevels <- function(object, peak_assay) {
   }
   annotation <- Signac::Annotation(assay)
   if (is.null(annotation)) {
-    stop("The chromatin assay needs a gene annotation.", call. = FALSE)
+    log_message("The chromatin assay needs a gene annotation", message_type = "error")
   }
   chromosomes <- GenomeInfoDb::seqlevels(parse_peak_ranges(rownames(assay)))
   missing <- setdiff(chromosomes, GenomeInfoDb::seqlevels(annotation))

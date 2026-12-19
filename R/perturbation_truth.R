@@ -6,20 +6,21 @@
 #' control label keeps its own sample in every replicate, so the resulting
 #' design is paired and complete by construction.
 #'
+#' @md
 #' @param cells A matrix (features x cells) or a named list of matrices, one per
 #'   modality (for example RNA and ATAC). All modalities must share the cells.
-#' @param sample_info Data frame with \code{cell_id}, \code{replicate},
-#'   \code{timepoint} and \code{target} columns.
+#' @param sample_info Data frame with `cell_id`, `replicate`,
+#'   `timepoint` and `target` columns.
 #' @param targets Perturbation targets to aggregate; defaults to every target of
-#'   \code{sample_info} except the control label, in order of appearance.
+#'   `sample_info` except the control label, in order of appearance.
 #' @param control_label Label identifying the unperturbed control cells.
-#' @param roles Named character vector mapping \code{control} and
-#'   \code{perturbed} to the role labels stored in the sample metadata.
+#' @param roles Named character vector mapping `control` and
+#'   `perturbed` to the role labels stored in the sample metadata.
 #' @param require_complete Fail when a replicate lacks a control or target
 #'   sample.
 #' @param verbose Print progress messages.
-#' @return A list with \code{sample_metadata} and \code{pseudobulk} (one matrix
-#'   per modality, columns ordered exactly like \code{sample_metadata$sample_id}).
+#' @return A list with `sample_metadata` and `pseudobulk` (one matrix
+#'   per modality, columns ordered exactly like `sample_metadata$sample_id`).
 #' @export
 pseudobulk_perturbation <- function(cells, sample_info, targets = NULL,
                                     control_label = "NT",
@@ -33,30 +34,35 @@ pseudobulk_perturbation <- function(cells, sample_info, targets = NULL,
     names(cells) <- "counts"
   }
   if (is.null(names(cells)) || any(!nzchar(names(cells))) || anyDuplicated(names(cells))) {
-    stop("Modalities must be a named, unique list.", call. = FALSE)
+    log_message("Modalities must be a named, unique list", message_type = "error")
   }
   required <- c("cell_id", "replicate", "timepoint", "target")
   if (!is.data.frame(sample_info) || !all(required %in% names(sample_info))) {
-    stop("sample_info must have columns: ", paste(required, collapse = ", "), call. = FALSE)
+    log_message(
+      "Input sample_info must have columns: {paste(required, collapse = \", \")}",
+      message_type = "error"
+    )
   }
   sample_info$cell_id <- as.character(sample_info$cell_id)
   if (anyDuplicated(sample_info$cell_id)) {
-    stop("sample_info contains duplicated cell identifiers.", call. = FALSE)
+    log_message("sample_info contains duplicated cell identifiers", message_type = "error")
   }
   if (is.null(targets)) {
     targets <- setdiff(unique(as.character(sample_info$target)), control_label)
   }
   group_levels <- c(control_label, as.character(targets))
   if (anyDuplicated(group_levels) || length(group_levels) < 3L) {
-    stop("At least one control and two distinct targets are required.", call. = FALSE)
+    log_message(
+      "At least one control and two distinct targets are required",
+      message_type = "error"
+    )
   }
   for (modality in names(cells)) {
     missing <- setdiff(sample_info$cell_id, colnames(cells[[modality]]))
     if (length(missing)) {
-      stop(
-        "Modality '", modality, "' lacks ", length(missing),
-        " annotated cell(s), e.g. ", missing[[1L]],
-        call. = FALSE
+      log_message(
+        "Modality '{modality}' lacks {length(missing)} annotated cell(s), e.g. {missing[[1L]]}",
+        message_type = "error"
       )
     }
   }
@@ -69,17 +75,19 @@ pseudobulk_perturbation <- function(cells, sample_info, targets = NULL,
     block <- sample_info[as.character(sample_info$replicate) == replicate, , drop = FALSE]
     timepoints <- unique(as.character(block$timepoint))
     if (length(timepoints) != 1L) {
-      stop("Replicate '", replicate, "' maps to several timepoints.", call. = FALSE)
+      log_message("Replicate '{replicate}' maps to several timepoints", message_type = "error")
     }
     group_index <- match(as.character(block$target), group_levels)
     if (require_complete && anyNA(group_index)) {
-      stop("Replicate '", replicate, "' carries an undeclared target label.", call. = FALSE)
+      log_message(
+        "Replicate '{replicate}' carries an undeclared target label",
+        message_type = "error"
+      )
     }
     if (require_complete && !all(seq_along(group_levels) %in% group_index)) {
-      stop(
-        "Replicate '", replicate, "' lacks a sample for: ",
-        paste(group_levels[!seq_along(group_levels) %in% group_index], collapse = ", "),
-        call. = FALSE
+      log_message(
+        "Replicate '{replicate}' lacks a sample for: {paste(group_levels[!seq_along(group_levels) %in% group_index], collapse = \", \")}",
+        message_type = "error"
       )
     }
     design <- Matrix::sparseMatrix(
@@ -113,7 +121,10 @@ pseudobulk_perturbation <- function(cells, sample_info, targets = NULL,
   rownames(sample_metadata) <- sample_metadata$sample_id
   for (modality in names(pseudobulk)) {
     if (!identical(colnames(pseudobulk[[modality]]), sample_metadata$sample_id)) {
-      stop("Pseudobulk columns and sample metadata disagree for ", modality, call. = FALSE)
+      log_message(
+        "Pseudobulk columns and sample metadata disagree for {modality}",
+        message_type = "error"
+      )
     }
   }
   list(sample_metadata = sample_metadata, pseudobulk = pseudobulk)
@@ -122,25 +133,26 @@ pseudobulk_perturbation <- function(cells, sample_info, targets = NULL,
 #' Fit paired perturbation effects on pseudobulk counts
 #'
 #' Fits one quasi-likelihood negative-binomial model per timepoint and target
-#' with a paired design (\code{~ replicate + condition}) and reports per-feature
+#' with a paired design (`~ replicate + condition`) and reports per-feature
 #' log fold changes and FDR values for the perturbed-minus-control contrast.
 #'
+#' @md
 #' @param pseudobulk Named list of pseudobulk matrices (see
-#'   \code{\link{pseudobulk_perturbation}}).
-#' @param sample_metadata Sample metadata with \code{sample_id}, \code{replicate},
-#'   \code{timepoint}, \code{target}, \code{cells}.
+#'   [pseudobulk_perturbation()]).
+#' @param sample_metadata Sample metadata with `sample_id`, `replicate`,
+#'   `timepoint`, `target`, `cells`.
 #' @param targets,timepoints Subsets to fit; defaults to every target and
 #'   timepoint present.
 #' @param control_label Label of the control samples.
 #' @param effect_definition Label stored in the effect tables.
 #' @param min_replicates Minimum number of paired replicates per contrast.
-#' @param output_dir Optional directory receiving one \code{<timepoint>__<target>.tsv.gz}
-#'   table per contrast; when \code{NULL} the tables are returned in memory.
+#' @param output_dir Optional directory receiving one `<timepoint>__<target>.tsv.gz`
+#'   table per contrast; when `NULL` the tables are returned in memory.
 #' @param output_subdirs Optional named vector mapping modality names to the
-#'   subdirectory created below \code{output_dir} (defaults to the modality name).
+#'   subdirectory created below `output_dir` (defaults to the modality name).
 #' @param verbose Print progress messages.
-#' @return A list with \code{effects} (per modality, one table or path per
-#'   contrast) and \code{summary} (one row per modality x timepoint x target).
+#' @return A list with `effects` (per modality, one table or path per
+#'   contrast) and `summary` (one row per modality x timepoint x target).
 #' @export
 fit_perturbation_effects <- function(pseudobulk, sample_metadata, targets = NULL,
                                      timepoints = NULL,
@@ -149,17 +161,23 @@ fit_perturbation_effects <- function(pseudobulk, sample_metadata, targets = NULL
                                      min_replicates = 3L, output_dir = NULL,
                                      output_subdirs = NULL,
                                      verbose = TRUE) {
-  check_r("edgeR", strict = TRUE, verbose = FALSE)
+  check_r("edgeR", install = FALSE, strict = TRUE, verbose = FALSE)
   required <- c("sample_id", "replicate", "timepoint", "target")
   if (!is.data.frame(sample_metadata) || !all(required %in% names(sample_metadata))) {
-    stop("sample_metadata must have columns: ", paste(required, collapse = ", "), call. = FALSE)
+    log_message(
+      "sample_metadata must have columns: {paste(required, collapse = \", \")}",
+      message_type = "error"
+    )
   }
   if (is.null(names(pseudobulk)) || any(!nzchar(names(pseudobulk)))) {
-    stop("pseudobulk must be a named list of matrices.", call. = FALSE)
+    log_message("pseudobulk must be a named list of matrices", message_type = "error")
   }
   if (!is.null(output_subdirs)) {
     if (is.null(names(output_subdirs)) || any(!nzchar(names(output_subdirs)))) {
-      stop("output_subdirs must be a named vector of modality directories.", call. = FALSE)
+      log_message(
+        "output_subdirs must be a named vector of modality directories",
+        message_type = "error"
+      )
     }
   }
   sample_metadata$sample_id <- as.character(sample_metadata$sample_id)
@@ -188,9 +206,9 @@ fit_perturbation_effects <- function(pseudobulk, sample_metadata, targets = NULL
       paired <- table(info$replicate)
       if (nrow(info) != 2L * length(unique(info$replicate)) ||
         length(unique(info$replicate)) < min_replicates || any(paired != 2L)) {
-        stop(
-          "Incomplete paired pseudobulk design for ", task$target, " at ", task$timepoint,
-          call. = FALSE
+        log_message(
+          "Incomplete paired pseudobulk design for {task$target} at {task$timepoint}",
+          message_type = "error"
         )
       }
       info$condition <- factor(
@@ -202,7 +220,10 @@ fit_perturbation_effects <- function(pseudobulk, sample_metadata, targets = NULL
       y <- edgeR::DGEList(counts = counts[, info$sample_id, drop = FALSE])
       tested <- edgeR::filterByExpr(y, design = design)
       if (!any(tested)) {
-        stop("No tested features for ", task$target, " at ", task$timepoint, call. = FALSE)
+        log_message(
+          "No tested features for {task$target} at {task$timepoint}",
+          message_type = "error"
+        )
       }
       y <- y[tested, , keep.lib.sizes = FALSE]
       y <- edgeR::calcNormFactors(y, method = "TMM")

@@ -1,7 +1,11 @@
 #' Read assay layer data
+#' @md
 #' @param object A Seurat object or a legacy CSNObject.
-#' @param ... Arguments passed to SeuratObject::LayerData.
+#' @param ... Additional parameters to other functions.
+#'
 #' @return An assay layer matrix.
+#'
+#' @details Arguments in `...` are forwarded to SeuratObject::LayerData.
 #' @export
 get_layer_data <-
   function(object, ...) {
@@ -11,7 +15,7 @@ get_layer_data <-
     if (methods::is(object, "Seurat")) {
       return(SeuratObject::LayerData(object, ...))
     }
-    stop("object must be a Seurat or CSNObject object.", call. = FALSE)
+    log_message("object must be a Seurat or CSNObject object", message_type = "error")
   }
 
 check_layered_assay_layers <- function(object, assays, layers = "data") {
@@ -20,12 +24,9 @@ check_layered_assay_layers <- function(object, assays, layers = "data") {
       available <- SeuratObject::Layers(csn_get_assay(object, assay), search = NA)
       available <- available[grepl(paste0("^", layer, "($|[.])"), available)]
       if (!identical(available, layer)) {
-        stop(
-          "Assay '", assay, "' requires one joined '", layer,
-          "' layer. Normalize the assay if this layer is missing; ",
-          "for split layers use SeuratObject::JoinLayers(object, assay = '",
-          assay, "', layers = '", layer, "', new = '", layer, "').",
-          call. = FALSE
+        log_message(
+          "Assay '{assay}' requires one joined '{layer}' layer. Normalize the assay if this layer is missing; for split layers use SeuratObject::JoinLayers(object, assay = '{assay}', layers = '{layer}', new = '{layer}')",
+          message_type = "error"
         )
       }
     }
@@ -34,6 +35,7 @@ check_layered_assay_layers <- function(object, assays, layers = "data") {
 }
 
 #' Read peak assay annotations
+#' @md
 #' @param object A Seurat object or a legacy CSNObject.
 #' @param peak_assay Name of the peak assay.
 #' @return Genomic annotations, or NULL if unavailable.
@@ -55,18 +57,22 @@ get_peak_annotation <-
   }
 
 #' @title Parse peak identifiers
+#' @md
 #' @param peaks Character vector of peak identifiers.
 #' @param sep Two non-empty literal strings separating chromosome from start
-#'   and start from end, respectively. The default, \code{NULL}, recognizes
-#'   \code{chromosome:start-end}, \code{chromosome-start-end}, and
-#'   \code{chromosome_start_end} automatically.
+#'   and start from end, respectively. The default, `NULL`, recognizes
+#'   `chromosome:start-end`, `chromosome-start-end`, and
+#'   `chromosome_start_end` automatically.
 #' @return Named genomic ranges.
 #' @export
 parse_peak_ranges <-
   function(peaks, sep = NULL) {
     if (!is.null(sep) && (!is.character(sep) || length(sep) != 2L ||
       anyNA(sep) || any(!nzchar(sep)))) {
-      stop("`sep` must contain two non-empty character separators.", call. = FALSE)
+      log_message(
+        "{.arg sep} must contain two non-empty character separators",
+        message_type = "error"
+      )
     }
     peaks <- as.character(peaks)
     if (length(peaks) == 0) {
@@ -94,12 +100,18 @@ parse_peak_ranges <-
     invalid <- pending
     if (length(invalid)) {
       examples <- paste(utils::head(peaks[invalid], 3L), collapse = ", ")
-      stop("Could not parse peak identifier(s) as chromosome/start/end: ", examples, call. = FALSE)
+      log_message(
+        "Could not parse peak identifier(s) as chromosome/start/end: {examples}",
+        message_type = "error"
+      )
     }
     invalid_coordinates <- !is.finite(starts) | !is.finite(ends) | starts < 1L | ends < starts
     if (any(invalid_coordinates)) {
       examples <- paste(utils::head(peaks[invalid_coordinates], 3L), collapse = ", ")
-      stop("Peak coordinates must be finite positive integers with end >= start: ", examples, call. = FALSE)
+      log_message(
+        "Peak coordinates must be finite positive integers with end >= start: {examples}",
+        message_type = "error"
+      )
     }
     ranges <- GenomicRanges::GRanges(seqnames = chromosomes, ranges = IRanges::IRanges(
       start = starts,
@@ -169,6 +181,7 @@ split_peak_identifiers_with_sep <- function(peaks, sep) {
 }
 
 #' Map peak sequence names to a genome
+#' @md
 #' @param peak_ranges Genomic ranges to map.
 #' @param genome A genome object with sequence levels and lengths.
 #' @return A list of mapped ranges, support flags and original/mapped sequence names.
@@ -210,19 +223,20 @@ map_peak_ranges_to_genome <-
   }
 
 #' Collapse repeated gene annotations into peak-gene domains
+#' @md
 #' @param peak_annotation_matrix Sparse peak-by-annotation matrix, with annotation gene names as column names.
 #' @return A gene-by-peak sparse matrix with duplicate gene annotations summed.
 #' @export
 collapse_peak_gene_domains <-
   function(peak_annotation_matrix) {
     if (!methods::is(peak_annotation_matrix, "sparseMatrix")) {
-      stop("peak_annotation_matrix must be a sparse Matrix.", call. = FALSE)
+      log_message("peak_annotation_matrix must be a sparse Matrix", message_type = "error")
     }
     peak_names <- rownames(peak_annotation_matrix)
     annotation_gene <- colnames(peak_annotation_matrix)
     if (is.null(peak_names) || is.null(annotation_gene) || anyNA(peak_names) || anyNA(annotation_gene) ||
       any(!nzchar(peak_names)) || any(!nzchar(annotation_gene))) {
-      stop("Peak and annotation gene names must be complete.", call. = FALSE)
+      log_message("Peak and annotation gene names must be complete", message_type = "error")
     }
     gene_names <- unique(annotation_gene)
     nonzero <- Matrix::summary(peak_annotation_matrix)

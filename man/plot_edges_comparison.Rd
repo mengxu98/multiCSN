@@ -13,10 +13,10 @@ plot_edges_comparison(
 }
 \arguments{
 \item{network_table}{A data frame of predicted network structure with
-`regulator` and `target` columns.}
+\code{regulator} and \code{target} columns.}
 
-\item{ground_truth}{A data frame of ground truth network with `regulator`
-and `target` columns.}
+\item{ground_truth}{A data frame of ground truth network with \code{regulator}
+and \code{target} columns.}
 
 \item{color_pattern}{A named list of colors for predicted, ground_truth,
 overlap, and total edges.}
@@ -26,5 +26,5 @@ A patchwork combining a ComplexHeatmap edge matrix and edge-count bars.
 }
 \description{
 Creates a heatmap and count summary of predicted, ground truth, and
-  overlapping edges between two gene regulatory networks.
+overlapping edges between two gene regulatory networks.
 }

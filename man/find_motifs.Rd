@@ -15,8 +15,9 @@ find_motifs(object, ...)
   motif_tfs = NULL,
   backend = c("signac", "motifmatchr"),
   verbose = TRUE,
-  motif_cores = 1L,
+  cores = 1L,
   motif_batch_size = 80L,
+  motif_cores = NULL,
   ...
 )
 
@@ -25,55 +26,32 @@ find_motifs(object, ...)
 \arguments{
 \item{object}{The input data, a csn object.}
 
-\item{...}{Arguments for other methods}
+\item{...}{Additional parameters to other functions.}
 
 \item{pfm}{A PFMatrixList object with position weight matrices. Defaults to
-the bundled \code{\link{motifs}}.}
+the bundled \link{motifs}.}
 
 \item{genome}{A BSgenome object.}
 
 \item{motif_tfs}{A data frame matching motifs with TFs. First column motif,
-second TF. Defaults to the bundled \code{\link{motif2tf}}.}
+second TF. Defaults to the bundled \link{motif2tf}.}
 
-\item{backend}{Motif scanning backend. `"signac"` uses `Signac::AddMotifs()`;
-`"motifmatchr"` uses `motifmatchr::matchMotifs()` directly and wraps the
-result into a Signac `Motif` object.}
+\item{backend}{Motif scanning backend. \code{"signac"} uses \code{Signac::AddMotifs()};
+\code{"motifmatchr"} uses \code{motifmatchr::matchMotifs()} directly and wraps the
+result into a Signac \code{Motif} object.}
 
 \item{verbose}{Display messages.}
 
-\item{motif_cores}{Number of parallel worker processes for batched
-`"motifmatchr"` scanning (ignored on Windows or for `"signac"`).}
+\item{cores}{Number of parallel worker processes for batched
+\code{"motifmatchr"} scanning (ignored on Windows or for \code{"signac"}).}
 
-\item{motif_batch_size}{Number of motifs per batch when `motif_cores > 1`.}
+\item{motif_batch_size}{Number of motifs per batch when \code{cores > 1}.}
+
+\item{motif_cores}{Deprecated alias for \code{cores}. Supply only one of the two.}
 }
 \value{
 A Seurat object with updated motif info.
 }
 \description{
 Scan for motifs in candidate regions
-}
-\examples{
-\dontrun{
-# Supply a Seurat object containing RNA and chromatin accessibility assays.
-data(motifs)
-
-object <- Seurat::NormalizeData(object, assay = "RNA", verbose = FALSE)
-object <- Signac::RunTFIDF(object, assay = "peaks", verbose = FALSE)
-object <- initiate_object(
-  object,
-  group.by = "CellType",
-  rna_assay = "RNA",
-  peak_assay = "peaks",
-  verbose = FALSE
-)
-
-genome <- BSgenome.Hsapiens.UCSC.hg38::BSgenome.Hsapiens.UCSC.hg38
-object <- find_motifs(
-  object,
-  pfm = motifs,
-  genome = genome,
-  backend = "motifmatchr",
-  verbose = FALSE
-)
-}
 }

@@ -13,19 +13,19 @@ fit_srm2(
 )
 }
 \arguments{
-\item{formula}{An object of class `formula` describing the model.}
+\item{formula}{An object of class \code{formula} describing the model.}
 
 \item{data}{A data frame containing the variables in the model.}
 
 \item{verbose}{Whether to show warning messages.}
 
-\item{max_support_size, min_improvement}{See [inferCSN::fit_greedy_l0()].}
+\item{max_support_size, min_improvement}{See \code{\link[inferCSN:fit_greedy_l0]{inferCSN::fit_greedy_l0()}}.}
 }
 \value{
 A list containing model, fit metrics, and nonzero coefficients.
 }
 \description{
-Fits a sparse regression model using [inferCSN::fit_greedy_l0()].
+Fits a sparse regression model using \code{\link[inferCSN:fit_greedy_l0]{inferCSN::fit_greedy_l0()}}.
 }
 \examples{
 data("example_matrix", package = "inferCSN")
