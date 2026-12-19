@@ -1,5 +1,6 @@
 #' @title Build metacells
 #'
+#' @md
 #' @param matrix Cell-by-gene expression matrix.
 #' @param genes_use,genes_exclude Genes to include or exclude from PCA.
 #' @param var_genes_num Number of variable genes.
@@ -17,11 +18,13 @@
 #' @param block_size Mapping batch size.
 #' @param weights Optional cell weights.
 #' @param do_median_norm Whether to median-normalize the result.
-#' @param ... Additional arguments.
+#' @param ... Additional parameters to other functions.
+#'
+#' @return A metacell-by-gene matrix.
+#'
 #' @details Unlike [aggregate_assay()], which summarizes predefined cell groups
 #'   within a Seurat object, this function infers groups using PCA, a neighbor
 #'   graph and community detection. Input and output matrices are cell-by-gene.
-#' @return A metacell-by-gene matrix.
 #' @export
 meta_cells <- function(
   matrix,
@@ -58,7 +61,7 @@ meta_cells <- function(
   if (is.null(genes_use)) {
     var_genes_num <- min(var_genes_num, nrow(matrix))
     if (cells_num > 50000) {
-      set.seed(seed)
+      withr::local_seed(seed)
       idx <- sample(cells_num, 50000)
       gene_var <- apply(matrix[, idx], 1, stats::var)
     } else {
@@ -69,7 +72,10 @@ meta_cells <- function(
   }
 
   if (length(intersect(genes_use, genes_exclude)) > 0) {
-    stop("Sets of genes_use and genes_exclude have non-empty intersection")
+    log_message(
+      "Sets of genes_use and genes_exclude have non-empty intersection",
+      message_type = "error"
+    )
   }
 
   genes_use <- genes_use[genes_use %in% rownames(matrix)]
@@ -77,26 +83,26 @@ meta_cells <- function(
 
   if (do_approx && approx_num >= cells_num) {
     do_approx <- FALSE
-    warning(
-      "number of obtained metacells is larger or equal to the number of single cells,
-      thus, an exact simplification will be performed"
+    log_message(
+      "number of obtained metacells is larger or equal to the number of single cells, thus, an exact simplification will be performed",
+      message_type = "warning"
     )
   }
 
   if (do_approx && (approx_num < round(cells_num / gamma))) {
     approx_num <- round(cells_num / gamma)
-    warning("number of obtained metacells is set to ", approx_num)
+    log_message("number of obtained metacells is set to {approx_num}", message_type = "warning")
   }
 
   if (do_approx && ((cells_num / gamma) > (approx_num / 3))) {
-    warning(
-      "number of obtained metacells is not much larger than desired number of super-cells,
-      so an approximate simplification may take londer than an exact one!"
+    log_message(
+      "number of obtained metacells is not much larger than desired number of super-cells, so an approximate simplification may take longer than an exact one!",
+      message_type = "warning"
     )
   }
 
   if (do_approx) {
-    set.seed(seed)
+    withr::local_seed(seed)
     approx_num <- min(approx_num, cells_num)
     presample <- sample(1:cells_num, size = approx_num, replace = FALSE)
     presampled_cells <- colnames(matrix)[sort(presample)]
@@ -128,6 +134,7 @@ meta_cells <- function(
       center = FALSE
     )
   } else {
+    check_r("irlba", install = FALSE, strict = TRUE, verbose = FALSE)
     pca_results <- irlba::irlba(
       matrix_pca,
       max(pc_num)
@@ -201,6 +208,7 @@ meta_cells <- function(
     }
 
     if (blocks_num > 0) {
+      check_r("proxy", install = FALSE, strict = TRUE, verbose = FALSE)
       for (i in 1:blocks_num) {
         idx_begin <- (i - 1) * block_size + 1
         idx_end <- min(i * block_size, length(rest_cells))
@@ -249,15 +257,17 @@ meta_cell_ge <- function(
   ...
 ) {
   if (ncol(ge) != length(groups)) {
-    stop(
-      "Length of the vector groups has to be equal to the number of cols in matrix ge."
+    log_message(
+      "Length of the vector groups has to be equal to the number of cols in matrix ge",
+      message_type = "error"
     )
   }
 
   mode <- mode[1]
   if (!(mode %in% c("average", "sum"))) {
-    stop(
-      "mode {.pkg {mode}} is unknown. Available values are {.pkg average} and {.pkg sum}"
+    log_message(
+      "Unknown {.arg mode} {.val {mode}}. Use {.val average} or {.val sum}",
+      message_type = "error"
     )
   }
 
@@ -275,14 +285,16 @@ meta_cell_ge <- function(
     }
   } else {
     if (length(weights) != length(groups)) {
-      stop(
-        "weights must be the same length as groups or NULL in case of unweighted averaging"
+      log_message(
+        "weights must be the same length as groups or NULL in case of unweighted averaging",
+        message_type = "error"
       )
     }
 
     if (mode != "average") {
-      stop(
-        "weighted averaging is supposted only for mode = 'average', not for ", mode
+      log_message(
+        "weighted averaging is supposted only for mode = 'average', not for {mode}",
+        message_type = "error"
       )
     }
 
@@ -322,7 +334,7 @@ build_knn <- function(
   if (method == "coordinates") {
     if (use_nn2) {
       if (dist_method != "euclidean") {
-        stop("use_nn2 requires dist_method = 'euclidean'.")
+        log_message("use_nn2 requires dist_method = 'euclidean'", message_type = "error")
       }
       mode <- ifelse(directed, "out", "all")
       return(
@@ -359,9 +371,9 @@ build_knn <- function(
     }
   } else {
     if (use_nn2) {
-      stop(
-        "Fast neighbor search cannot be applied to a distance matrix.
-        Please provide coordinates and set parameter from to coordinates"
+      log_message(
+        "Fast neighbor search cannot be applied to a distance matrix. Please provide coordinates and set parameter from to coordinates",
+        message_type = "error"
       )
     }
     return(
@@ -389,7 +401,7 @@ build_knnd <- function(
   mode = "all"
 ) {
   if (!methods::is(D, "matrix") && !methods::is(D, "dist")) {
-    stop("D (matrix) must be a matrix or dist!")
+    log_message("D (matrix) must be a matrix or dist!", message_type = "error")
   }
 
   if (!methods::is(D, "dist")) {
@@ -399,10 +411,10 @@ build_knnd <- function(
   cells_num <- (1 + sqrt(1 + 8 * length(D))) / 2
 
   if (k >= cells_num) {
-    stop("Not enought neighbors in data set!")
+    log_message("Not enought neighbors in data set!", message_type = "error")
   }
   if (k < 1) {
-    stop("Invalid number of nearest neighbors, k must be >= 1!")
+    log_message("Invalid number of nearest neighbors, k must be >= 1!", message_type = "error")
   }
 
   row <- function(i, cells_num) {
@@ -433,6 +445,7 @@ build_knnd <- function(
     )
   )
 
+  check_r("igraph", install = FALSE, strict = TRUE, verbose = FALSE)
   graph_knn <- igraph::graph_from_adj_list(
     adj_knn,
     duplicate = FALSE,
@@ -475,6 +488,7 @@ build_nn2 <- function(
       neighbors[is.finite(neighbors) & !is.na(neighbors)]
     }
   )
+  check_r("igraph", install = FALSE, strict = TRUE, verbose = FALSE)
   graph_knn <- igraph::graph_from_adj_list(
     adj_list,
     duplicate = FALSE,

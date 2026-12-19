@@ -23,8 +23,8 @@ plot_network_heatmap(
   performance_ground_truth = NULL,
   truth_cell_border = TRUE,
   truth_cell_border_legend = TRUE,
-  truth_match_border_color = "#2E7D32",
-  truth_mismatch_border_color = "#F2C94C",
+  truth_match_border_color = "#4C8045",
+  truth_mismatch_border_color = "#F6C430",
   truth_cell_border_lwd = 1.2,
   border_color = "gray",
   heatmap_palette = NULL,
@@ -81,7 +81,7 @@ Cell width and height are always equal.}
 
 \item{heatmap_palcolor, heatmap_palette}{Heatmap colors.}
 
-\item{heatmap_color}{Alias for `heatmap_palcolor`. Used when `heatmap_palcolor` is `NULL`.}
+\item{heatmap_color}{Alias for \code{heatmap_palcolor}. Used when \code{heatmap_palcolor} is \code{NULL}.}
 
 \item{row_anno_palette, row_anno_palcolor}{Row annotation colors.}
 
@@ -96,7 +96,7 @@ Default is on for a single network and off for a list of networks.}
 
 \item{legend_name, row_title}{Legend and row titles.}
 
-\item{heatmap_title_color}{Optional title colors. Default `NULL` preserves
+\item{heatmap_title_color}{Optional title colors. Default \code{NULL} preserves
 the default text color. Otherwise, supply one color per input network,
 in input order (including a ground-truth network, if present).}
 }

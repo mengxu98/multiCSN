@@ -1,9 +1,10 @@
-#' @include setClass.R
+#' @include set_class.R
 #' @include utils_object.R
 #' @title Find TF modules in regulatory network
 #'
+#' @md
 #' @param object The input data, a csn object.
-#' @param ... Arguments for other methods
+#' @param ... Additional parameters to other functions.
 #'
 #' @rdname find_modules
 #' @export find_modules
@@ -15,6 +16,7 @@ setGeneric(
   }
 )
 
+#' @md
 #' @param rsq_thresh Float indicating the \eqn{R^2} threshold on the adjusted p-value.
 #' @param nvar_thresh Integer indicating the minimum number of variables in the model.
 #' @param min_genes_per_module Integer indicating the minimum number of genes in a module.
@@ -37,12 +39,9 @@ setMethod(
     fit_method <- NetworkParams(object)$method
 
     if (!identical(fit_method, "greedy_l0")) {
-      stop(
-        paste0(
-          'find_modules() requires a greedy_l0 network, not "',
-          fit_method,
-          '".'
-        )
+      log_message(
+        "find_modules() requires a greedy_l0 network, not {.val {fit_method}}",
+        message_type = "error"
       )
     }
 
@@ -163,14 +162,15 @@ setMethod(
   }
 )
 
+#' @md
 #' @param object An object.
 #' @param network Name of the network to use.
 #'
 #' @rdname find_modules
 #' @method find_modules CSNObject
 #'
-#' @export
 #' @return A CSNObject object
+#' @export
 setMethod(
   f = "find_modules",
   signature = "Seurat",
@@ -211,7 +211,10 @@ setMethod(
       }
     }
     if (is.null(cell_types) || length(cell_types) == 0) {
-      stop("No cell types or states found. Check multiCSN network state and attributes.")
+      log_message(
+        "No cell types or states found. Check multiCSN network state and attributes",
+        message_type = "error"
+      )
     }
 
     net_obj <- GetNetwork(

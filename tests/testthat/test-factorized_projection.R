@@ -28,7 +28,7 @@ reference_strongest_projection <- function(chains) {
   })
   projection <- do.call(rbind, rows)
   projection <- projection[projection$strongest_path_sign_consistent, , drop = FALSE]
-  projection$weight <- multiCSN:::signed_ordinal_from_evidence(
+  projection$weight <- signed_ordinal_from_evidence(
     projection$chain_direction, projection$chain_delta_bic
   )
   projection$chain_direction <- NULL

@@ -33,7 +33,7 @@ find_modules(object, ...)
 \arguments{
 \item{object}{An object.}
 
-\item{...}{Arguments for other methods}
+\item{...}{Additional parameters to other functions.}
 
 \item{rsq_thresh}{Float indicating the \eqn{R^2} threshold on the adjusted p-value.}
 

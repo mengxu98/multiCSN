@@ -14,7 +14,7 @@ columns are regulators).}
 }
 \value{
 A data frame with \code{regulator}, \code{target} and \code{weight},
-  sorted by decreasing absolute weight.
+sorted by decreasing absolute weight.
 }
 \description{
 Convert a square weight matrix to an edge table

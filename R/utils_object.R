@@ -9,7 +9,7 @@ csn_get_assay <- function(object, assay = NULL) {
   if (methods::is(object, "Seurat")) {
     return(Seurat::GetAssay(object, assay = assay))
   }
-  stop("csn_get_assay: object must be a Seurat or CSNObject object.", call. = FALSE)
+  log_message("csn_get_assay: object must be a Seurat or CSNObject object", message_type = "error")
 }
 
 csn_layer_data <- function(object, ...) {
@@ -17,6 +17,7 @@ csn_layer_data <- function(object, ...) {
 }
 
 #' Aggregate Seurat assay over groups
+#' @md
 #' @param object The csn object.
 #' @param group_name A character vector indicating the metadata column to aggregate over.
 #' @param fun The summary function to be applied to each group.

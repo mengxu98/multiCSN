@@ -1,9 +1,10 @@
-#' @include setClass.R
-#' @include setGenerics.R
+#' @include set_class.R
+#' @include set_generics.R
 #' @title Calculate gene rank
 #'
+#' @md
 #' @param object Network object
-#' @param ... Additional arguments
+#' @param ... Additional parameters to other functions.
 #'
 #' @return Data frame with gene ranks
 #'
@@ -17,11 +18,12 @@ setGeneric(
   }
 )
 
+#' @md
 #' @param regulators Character vector, regulators to include
 #' @param targets Character vector, targets to include
 #' @param directed Logical, whether the network is directed
 #' @param method Character, ranking method: "page_rank" or "degree_distribution"
-#' @return The Network object with gene ranks stored in \code{params$gene_rank}.
+#' @return The Network object with gene ranks stored in `params$gene_rank`.
 #' @rdname calculate_gene_rank
 setMethod(
   "calculate_gene_rank",
@@ -43,13 +45,14 @@ setMethod(
   }
 )
 
+#' @md
 #' @param network Name of the network to use.
 #' @param celltypes Character vector specifying which states/cell types to include; NULL for all.
 #' @param regulators Character vector, regulators to include
 #' @param targets Character vector, targets to include
 #' @param directed Logical, whether the network is directed
 #' @param method Character, ranking method: "page_rank" or "degree_distribution"
-#' @return The Seurat object with gene ranks stored in each Network's \code{params$gene_rank}.
+#' @return The Seurat object with gene ranks stored in each Network's `params$gene_rank`.
 #' @rdname calculate_gene_rank
 #' @export
 setMethod(
@@ -74,7 +77,10 @@ setMethod(
     method <- match.arg(method)
     nets <- GetNetwork(object, network = network, celltypes = celltypes)
     if (is.null(nets) || length(nets) == 0) {
-      stop("No networks found for the specified network or cell types.")
+      log_message(
+        "No networks found for the specified network or cell types",
+        message_type = "error"
+      )
     }
     cell_names <- names(nets)
     if (is.null(cell_names)) cell_names <- seq_along(nets)
@@ -98,6 +104,7 @@ setMethod(
   }
 )
 
+#' @md
 #' @param regulators Character vector, regulators to include
 #' @param targets Character vector, targets to include
 #' @param directed Logical, whether the network is directed
@@ -140,8 +147,9 @@ setMethod(
 
 #' @title Calculate PageRank
 #'
+#' @md
 #' @param object Network object
-#' @param ... Additional arguments
+#' @param ... Additional parameters to other functions.
 #' @return Data frame with PageRank scores
 #' @export
 #' @rdname calculate_page_rank
@@ -153,6 +161,7 @@ setGeneric(
   }
 )
 
+#' @md
 #' @param regulators Character vector, regulators to include
 #' @param targets Character vector, targets to include
 #' @param directed Logical, whether the network is directed
@@ -170,6 +179,7 @@ setMethod(
   }
 )
 
+#' @md
 #' @param regulators Character vector, regulators to include
 #' @param targets Character vector, targets to include
 #' @param directed Logical, whether the network is directed
@@ -193,6 +203,7 @@ setMethod(
 )
 
 page_rank_from_network <- function(network_table, directed) {
+  check_r("igraph", install = FALSE, strict = TRUE, verbose = FALSE)
   network <- igraph::graph_from_data_frame(
     network_table,
     directed = directed
@@ -218,12 +229,13 @@ page_rank_from_network <- function(network_table, directed) {
 
 #' @title calculate_degree_distribution
 #'
+#' @md
 #' @param object The input object.
-#' @param ... Parameters for other methods.
+#' @param ... Additional parameters to other functions.
 #'
+#' @return A data frame of genes, degrees, degree frequencies and rank values.
 #' @rdname calculate_degree_distribution
 #'
-#' @export
 #' @export
 setGeneric(
   name = "calculate_degree_distribution",
@@ -233,6 +245,7 @@ setGeneric(
   }
 )
 
+#' @md
 #' @param regulators regulators
 #' @param targets targets
 #' @param directed directed
@@ -248,6 +261,7 @@ setMethod(
   }
 )
 
+#' @md
 #' @param regulators regulators
 #' @param targets targets
 #' @param directed directed
@@ -282,6 +296,7 @@ calculate_power_fit <- function(deg) {
 degree_distribution <- function(
   network_table, directed
 ) {
+  check_r("igraph", install = FALSE, strict = TRUE, verbose = FALSE)
   network <- igraph::graph_from_data_frame(
     network_table,
     directed = directed
@@ -325,8 +340,9 @@ degree_distribution <- function(
 
 #' @title Plot gene ranks and network properties
 #'
+#' @md
 #' @param object Network object
-#' @param ... Other params
+#' @param ... Additional parameters to other functions.
 #' @return Combined ggplot object
 #' @export
 #' @rdname plot_gene_rank
@@ -338,6 +354,7 @@ setGeneric(
   }
 )
 
+#' @md
 #' @param method Character, ranking method: "page_rank" or "degree_distribution"
 #' @param weight_cutoff Numeric, threshold for edge weight filtering
 #' @param compare_random Logical, whether to compare with randomized network
@@ -353,15 +370,18 @@ setMethod(
            compare_random = TRUE,
            top_n = 30,
            ...) {
-    check_r(c("patchwork"), strict = TRUE, verbose = FALSE)
+    check_r(c("igraph", "patchwork"), install = FALSE, strict = TRUE, verbose = FALSE)
     method <- match.arg(method)
     network_table <- export_csn(object)
     if (is.null(network_table) || nrow(network_table) == 0) {
-      stop("No network edges found. Run inferCSN and ensure network has edges.")
+      log_message(
+        "No network edges found. Run inferCSN and ensure network has edges",
+        message_type = "error"
+      )
     }
     network_table <- as.data.frame(network_table)
     if (!"weight" %in% colnames(network_table) || !is.numeric(network_table$weight)) {
-      stop("Network table must have numeric 'weight' column.")
+      log_message("Network table must have numeric 'weight' column", message_type = "error")
     }
     network_table <- network_table[abs(network_table$weight) >= weight_cutoff, , drop = FALSE]
 
@@ -411,7 +431,7 @@ setMethod(
         y = max(log(df_orig$P_k)) - 0.1,
         label = sprintf("R\u00b2 = %.2f", r2),
         size = 3,
-        color = "steelblue",
+        color = "#2983BB",
         hjust = 1
       )
     }
@@ -445,7 +465,7 @@ setMethod(
       centrality_df,
       aes(x = centrality, y = stats::reorder(gene, centrality))
     ) +
-      geom_point(color = "steelblue", size = 2) +
+      geom_point(color = "#2983BB", size = 2) +
       cent_theme +
       labs(
         x = if (method == "page_rank") "PageRank centrality" else "Degree centrality",
@@ -496,7 +516,7 @@ setMethod(
           y = max(log(df_random$P_k)) - 0.1,
           label = sprintf("R\u00b2 = %.2f", r2_random),
           size = 3,
-          color = "steelblue",
+          color = "#2983BB",
           hjust = 1
         )
       }
@@ -517,13 +537,14 @@ setMethod(
   }
 )
 
+#' @md
 #' @param top_n Integer, number of top genes to show in centrality plot.
 #' @param network Name of the network to use; defaults to the active network.
 #' @param celltypes Character vector specifying which states/cell types to include; NULL for all.
-#' @param combine Logical. When \code{TRUE}, combine per-state plots with
-#'   \code{patchwork::wrap_plots}; otherwise return a list of plots.
-#' @param nrow,ncol Integer or \code{NULL}. Rows/columns for \code{patchwork::wrap_plots} when \code{combine=TRUE}.
-#' @param byrow Logical. Fill plots by row in \code{wrap_plots}; default \code{TRUE}.
+#' @param combine Logical. When `TRUE`, combine per-state plots with
+#'   `patchwork::wrap_plots`; otherwise return a list of plots.
+#' @param nrow,ncol Integer or `NULL`. Rows/columns for `patchwork::wrap_plots` when `combine=TRUE`.
+#' @param byrow Logical. Fill plots by row in `wrap_plots`; default `TRUE`.
 #' @rdname plot_gene_rank
 #' @export
 setMethod(
@@ -539,7 +560,7 @@ setMethod(
            ncol = NULL,
            byrow = TRUE,
            ...) {
-    check_r(c("patchwork"), strict = TRUE, verbose = FALSE)
+    check_r(c("patchwork"), install = FALSE, strict = TRUE, verbose = FALSE)
     network <- csn_resolve_network(
       object,
       network = network,
@@ -564,7 +585,7 @@ setMethod(
       p <- plot_rank_centrality(ranks$df, ranks$method, top_n, title = cell_names[i])
       plot_list[[cell_names[i]]] <- p
     }
-    if (length(plot_list) == 0) stop("No gene ranks to plot.")
+    if (length(plot_list) == 0) log_message("No gene ranks to plot", message_type = "error")
     if (combine && length(plot_list) > 1) {
       wrap_args <- list(plot_list, nrow = nrow, ncol = ncol, byrow = byrow)
       return(do.call(patchwork::wrap_plots, wrap_args))
@@ -595,7 +616,7 @@ plot_rank_centrality <- function(ranks_df, method, top_n = 30, title = NULL) {
     dplyr::mutate(centrality = .data[[rank_col]] / max(.data[[rank_col]], na.rm = TRUE))
   gene_col <- if ("gene" %in% colnames(centrality_df)) "gene" else colnames(centrality_df)[1]
   p <- ggplot(centrality_df, aes(x = .data[["centrality"]], y = stats::reorder(.data[[gene_col]], .data[["centrality"]]))) +
-    geom_point(color = "steelblue", size = 2) +
+    geom_point(color = "#2983BB", size = 2) +
     theme_minimal() +
     theme(
       panel.grid.major = element_line(color = "grey95", linewidth = 0.2),
@@ -616,7 +637,7 @@ setMethod(
            weight_cutoff = 0.1,
            compare_random = TRUE,
            top_n = 30) {
-    check_r(c("patchwork"), strict = TRUE, verbose = FALSE)
+    check_r(c("patchwork"), install = FALSE, strict = TRUE, verbose = FALSE)
     if ("gene" %in% colnames(object) && ("page_rank" %in% colnames(object) || "rank_value" %in% colnames(object))) {
       method_used <- if ("page_rank" %in% colnames(object)) "page_rank" else "degree_distribution"
       plot_rank_centrality(object, method_used, top_n)
@@ -624,7 +645,10 @@ setMethod(
       network_obj <- new("Network", network = object)
       plot_gene_rank(network_obj, method, weight_cutoff, compare_random)
     } else {
-      stop("data.frame must have either (gene, page_rank/rank_value) for ranks or (regulator, target, weight) for network.")
+      log_message(
+        "data.frame must have either (gene, page_rank/rank_value) for ranks or (regulator, target, weight) for network",
+        message_type = "error"
+      )
     }
   }
 )

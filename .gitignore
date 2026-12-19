@@ -29,3 +29,5 @@ references/
 /.codex/
 /.codegraph/
 .env
+.vscode/
+tmp/

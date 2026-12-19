@@ -17,7 +17,7 @@ plot_states(
 
 \item{pseudotime_column}{Optional pseudotime column. If missing, the function
 reuses the value stored in the active dynamic network or in
-\code{DensityPoints_<pseudotime_column>}.}
+\verb{DensityPoints_<pseudotime_column>}.}
 
 \item{group_column}{Optional grouping column for density curves.}
 

@@ -59,21 +59,21 @@ test_that("saved assignments migrate without changing custom labels or input dat
     cells = data.frame(epoch = factor(c("epoch1", "epoch2"))),
     networks = list(epoch1..epoch2 = data.frame(weight = c(0.2, 0.5)))
   )
-  migrated <- multiCSN:::normalize_state_data(legacy)
+  migrated <- normalize_state_data(legacy)
   expect_identical(as.character(migrated$cells$state), c("state_1", "state_2"))
   expect_identical(migrated$genes$state, c("state_1", "state_2"))
   expect_identical(names(migrated$networks), "state_1..state_2")
   expect_identical(migrated$networks[[1]]$weight, legacy$networks[[1]]$weight)
-  expect_identical(multiCSN:::normalize_state_data(migrated), migrated)
+  expect_identical(normalize_state_data(migrated), migrated)
   expect_true("epoch" %in% names(legacy$cells))
   custom <- data.frame(state = c("HSC", "MK/E", "Ery", NA))
-  expect_identical(multiCSN:::normalize_state_data(custom), custom)
+  expect_identical(normalize_state_data(custom), custom)
   expect_error(
-    multiCSN:::normalize_state_data(data.frame(epoch = "epoch1", state = "state_2")),
+    normalize_state_data(data.frame(epoch = "epoch1", state = "state_2")),
     "assignments disagree"
   )
   expect_error(
-    multiCSN:::normalize_state_data(list(epoch1 = "g1", state_1 = "g2")),
+    normalize_state_data(list(epoch1 = "g1", state_1 = "g2")),
     "identifiers collide"
   )
 })
@@ -91,4 +91,21 @@ test_that("heatmap annotations consume saved state assignments", {
   expect_true("state" %in% names(plot@top_annotation@anno_list))
   expect_false("epoch" %in% names(plot@top_annotation@anno_list))
   expect_identical(plot@matrix, f$matrix[c("g1", "g3", "g2"), ])
+})
+
+test_that("transition keys preserve dots, percent escapes and singleton states", {
+  states <- list("a..b" = "A", c = "C", a = "B", "b..c" = "D", "%2E." = "E")
+  edges <- data.frame(regulator = c("A", "B"), target = c("C", "D"), weight = c(1, 2))
+  pairs <- data.frame(to = c("c", "b..c"), from = c("a..b", "a"))
+  expect_error(split_network_by_states(edges, states, data.frame(from = "a", to = "missing")), "Unknown state")
+  expect_error(split_network_by_states(edges, states, pairs["to"]), "from")
+  networks <- split_network_by_states(edges, states, pairs)
+  expect_length(networks, 7L)
+  expect_identical(anyDuplicated(names(networks)), 0L)
+  expect_identical(state_endpoints(names(networks)[1]), c("a..b", "c"))
+  expect_identical(state_endpoints(names(networks)[2]), c("a", "b..c"))
+  expect_identical(state_endpoints(names(networks)[7]), rep("%2E.", 2))
+  expect_identical(networks[[1]], edges[1, ])
+  expect_identical(networks[[2]], edges[2, ])
+  expect_named(split_network_by_states(edges, list(one = "A")), "one..one")
 })

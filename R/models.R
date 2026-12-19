@@ -2,14 +2,19 @@
 #'
 #' @description Fits a sparse regression model through [inferCSN::fit_greedy_l0()].
 #'
+#' @md
 #' @param formula A model formula.
 #' @param data A data frame containing the response and predictors.
 #' @param method The sole supported method, `"greedy_l0"`.
 #' @param max_support_size Maximum selected support size.
-#' @param ... Additional arguments passed to [fit_srm2()].
+#' @param ... Additional parameters to other functions.
 #'
 #' @return A list containing the model, fit metrics, and selected coefficients.
+#'
+#' @details Arguments in `...` are forwarded to [fit_srm2()].
+#'
 #' @export
+#'
 #' @examples
 #' data("example_matrix", package = "inferCSN")
 #' df <- as.data.frame(example_matrix)
@@ -25,6 +30,7 @@ fit_model <- function(formula, data, method = "greedy_l0",
 #' @description
 #' Fits a sparse regression model using [inferCSN::fit_greedy_l0()].
 #'
+#' @md
 #' @param formula An object of class `formula` describing the model.
 #' @param data A data frame containing the variables in the model.
 #' @param verbose Whether to show warning messages.
@@ -47,7 +53,7 @@ fit_srm2 <- function(
   model_mat <- stats::model.matrix(formula, data = model_frame)
   model_mat <- model_mat[, colnames(model_mat) != "(Intercept)", drop = FALSE]
   if (!ncol(model_mat)) {
-    stop("At least one predictor is required.", call. = FALSE)
+    log_message("At least one predictor is required", message_type = "error")
   }
   response <- stats::model.response(model_frame)
 

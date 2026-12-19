@@ -8,7 +8,7 @@ calculate_auc(
   network_table,
   ground_truth,
   return_plot = FALSE,
-  line_color = "#1563cc",
+  line_color = "#1661AB",
   line_width = 1,
   tag_levels = "A",
   tf_edges = FALSE
@@ -28,7 +28,7 @@ calculate_auc(
 \item{tag_levels}{Tag levels for plot annotations}
 
 \item{tf_edges}{Whether to restrict candidate edges to TF-to-gene.
-Default is `FALSE`.}
+Default is \code{FALSE}.}
 }
 \value{
 A list containing metrics and optional plots

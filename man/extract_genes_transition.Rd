@@ -39,7 +39,7 @@ extract_genes_transition(object, ...)
 \arguments{
 \item{object}{Named list of network tables or CSNObject.}
 
-\item{...}{Passed to methods.}
+\item{...}{Additional parameters to other functions.}
 
 \item{regulators}{Optional regulator subset; kept for backward compatibility
 and currently not used in the ranking.}
@@ -65,6 +65,9 @@ transition-specific sets and a shared \code{intersect} set.}
 \item{celltypes}{States to include; \code{NULL} for all (sorted by name for transition triplets).}
 
 \item{weight_cutoff}{Passed to \code{export_csn}.}
+}
+\value{
+Transition-specific gene sets or the object with these results stored.
 }
 \description{
 Extract transition-specific regulators and targets

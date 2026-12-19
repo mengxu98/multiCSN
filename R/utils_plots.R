@@ -1,11 +1,12 @@
 #' Plot goodness-of-fit metrics.
 #'
+#' @md
 #' @param object An object.
 #' @param network Name of the network to use.
 #' @param celltypes Celltypes to plot.
-#' If \code{NULL}, all celltypes are plotted.
+#' If `NULL`, all celltypes are plotted.
 #' @param point_size Float indicating the point size.
-#' @param ... Additional arguments.
+#' @param ... Additional parameters to other functions.
 #'
 #' @return A ggplot2 object.
 #'
@@ -20,7 +21,7 @@ setMethod(
                         celltypes = NULL,
                         point_size = 0.5,
                         ...) {
-    check_r(c("patchwork", "thisplot"), strict = TRUE, verbose = FALSE)
+    check_r(c("ggpointdensity", "pals", "patchwork", "scales", "thisplot"), install = FALSE, strict = TRUE, verbose = FALSE)
     network <- csn_resolve_network(
       object,
       network = network,
@@ -42,7 +43,7 @@ setMethod(
       )[[celltype]]@params
 
       if (length(module_params) == 0) {
-        stop("No modules found, please run `find_modules()` first.")
+        log_message("No modules found, please run {.fn find_modules} first", message_type = "error")
       }
 
       metrics <- metrics(object, network = network)[[celltype]] |>
@@ -134,9 +135,10 @@ setMethod(
 
 #' Plot module metrics number of genes, number of peaks and number of TFs per gene.
 #'
+#' @md
 #' @param network Name of the network to use.
 #' @param celltypes Celltypes to plot.
-#' If \code{NULL}, all celltypes are plotted.
+#' If `NULL`, all celltypes are plotted.
 #'
 #' @return A ggplot2 object.
 #'
@@ -150,7 +152,7 @@ setMethod(
                         network = NULL,
                         celltypes = NULL,
                         ...) {
-    check_r(c("thisplot"), strict = TRUE, verbose = FALSE)
+    check_r(c("scales", "thisplot"), install = FALSE, strict = TRUE, verbose = FALSE)
     network <- csn_resolve_network(
       object,
       network = network,
@@ -174,7 +176,10 @@ setMethod(
         modules <- NetworkModules(object, network = network)[[celltype]]@meta
 
         if (nrow(modules) == 0) {
-          stop("No modules found, please run `find_modules()` first.")
+          log_message(
+            "No modules found, please run {.fn find_modules} first",
+            message_type = "error"
+          )
         }
 
         plot_df <- modules |>
@@ -268,10 +273,11 @@ setMethod(
 
 #' Compute UMAP embedding
 #'
+#' @md
 #' @param x data
 #' @param n_pcs n_pcs
 #' @param verbose Whether to print messages.
-#' @param ... other parameters
+#' @param ... Additional parameters to other functions.
 #'
 #' @return umap
 #' @export
@@ -288,7 +294,9 @@ get_umap <- function(
       verbose = verbose
     )
   }
+  check_r("uwot", install = FALSE, strict = TRUE, verbose = FALSE)
   if (ncol(x) > 100) {
+    check_r("irlba", install = FALSE, strict = TRUE, verbose = FALSE)
     pca_mat <- irlba::prcomp_irlba(x, n = n_pcs)$x
     rownames(pca_mat) <- rownames(x)
     x <- as.matrix(pca_mat)
@@ -300,26 +308,28 @@ get_umap <- function(
 
 #' Compute network graph embedding using UMAP.
 #'
+#' @md
 #' @param network Name of the network to use.
 #' @param celltypes Celltypes to plot.
-#' If \code{NULL}, all celltypes are plotted.
+#' If `NULL`, all celltypes are plotted.
 #' @param graph_name Name of the graph.
 #' @param rna_assay Name of the RNA assay.
 #' @param rna_layer Name of the RNA slot to use.
 #' @param umap_method Method to compute edge weights for UMAP:
-#' * \code{'weighted'} - Correlation weighted by GRN coefficient.
-#' * \code{'corr'} - Only correlation.
-#' * \code{'coef'} - Only GRN coefficient.
-#' * \code{'none'} - Don't compute UMAP and create the graph directly
+#' * `'weighted'` - Correlation weighted by GRN coefficient.
+#' * `'corr'` - Only correlation.
+#' * `'coef'` - Only GRN coefficient.
+#' * `'none'` - Don't compute UMAP and create the graph directly
 #' from modules.
-#' @param features Features to use to create the graph. If \code{NULL}
+#' @param features Features to use to create the graph. If `NULL`
 #' uses all features in the network.
 #' @param seed Random seed for UMAP computation
-#' @param ... Additional arguments for \code{\link[uwot]{umap}}.
+#' @param ... Additional parameters to other functions.
 #' @param verbose Print messages.
 #'
 #' @return A CSNObject object.
 #'
+#' @details Arguments in `...` are forwarded to [uwot::umap()].
 #' @rdname get_network_graph
 #' @export
 #' @method get_network_graph CSNObject
@@ -337,7 +347,7 @@ setMethod(
                         seed = 1,
                         verbose = TRUE,
                         ...) {
-    check_r(c("tidygraph"), strict = TRUE, verbose = FALSE)
+    check_r(c("tidygraph", "tidyr"), install = FALSE, strict = TRUE, verbose = FALSE)
     network <- csn_resolve_network(
       object,
       network = network,
@@ -358,7 +368,10 @@ setMethod(
       celltypes, function(celltype) {
         modules <- modules_list[[celltype]]
         if (length(modules@params) == 0) {
-          stop("No modules found, please run `find_modules()` first.")
+          log_message(
+            "No modules found, please run {.fn find_modules} first",
+            message_type = "error"
+          )
         }
 
         if (is.null(features)) {
@@ -517,7 +530,7 @@ setMethod(
           "Computing UMAP embedding for {.val {celltype}}",
           verbose = verbose
         )
-        set.seed(seed)
+        withr::local_seed(seed)
         coex_umap <- get_umap(
           thisutils::as_matrix(coex_mat)
         )
@@ -561,12 +574,13 @@ setMethod(
 
 #' Plot network graph.
 #'
+#' @md
 #' @param network Name of the network to use.
 #' @param celltypes Celltypes to plot.
-#' If \code{NULL}, all celltypes are plotted.
+#' If `NULL`, all celltypes are plotted.
 #' @param graph Name of the graph.
 #' @param layout Layout for the graph. Can be 'umap' or any force-directed layout
-#' implemented in \code{\link[ggraph]{ggraph}}
+#' implemented in [ggraph::ggraph()]
 #' @param edge_width Edge width.
 #' @param edge_color Edge color.
 #' @param node_color Node color or color gradient.
@@ -575,10 +589,10 @@ setMethod(
 #' @param color_nodes Logical, Whether to color nodes by centrality.
 #' @param label_nodes Logical, Whether to label nodes with gene name.
 #' @param color_edges Logical, Whether to color edges by direction.
-#' @param combine Logical. If \code{TRUE} (default), return a combined patchwork plot;
-#' if \code{FALSE}, return a named list of individual plots.
-#' @param nrow,ncol Integer or \code{NULL}. Number of rows/columns for \code{patchwork::wrap_plots}.
-#' @param byrow Logical. If \code{TRUE}, fill plots by row; passed to \code{wrap_plots}.
+#' @param combine Logical. If `TRUE` (default), return a combined patchwork plot;
+#' if `FALSE`, return a named list of individual plots.
+#' @param nrow,ncol Integer or `NULL`. Number of rows/columns for `patchwork::wrap_plots`.
+#' @param byrow Logical. If `TRUE`, fill plots by row; passed to `wrap_plots`.
 #'
 #' @return A combined ggplot (combine=TRUE) or list of ggplots (combine=FALSE).
 #'
@@ -606,7 +620,7 @@ setMethod(
                         ncol = NULL,
                         byrow = TRUE,
                         ...) {
-    check_r(c("ggraph", "patchwork", "thisplot", "tidygraph"), strict = TRUE, verbose = FALSE)
+    check_r(c("ggraph", "pals", "patchwork", "thisplot", "tidygraph"), install = FALSE, strict = TRUE, verbose = FALSE)
     network <- csn_resolve_network(
       object,
       network = network,
@@ -632,7 +646,10 @@ setMethod(
         has_umap <- "UMAP_1" %in%
           colnames(tibble::as_tibble(tidygraph::activate(gene_graph, "nodes")))
         if (layout == "umap" && !has_umap) {
-          stop("No UMAP coordinates found, please run `get_network_graph()` first.")
+          log_message(
+            "No UMAP coordinates found, please run {.fn get_network_graph} first",
+            message_type = "error"
+          )
         }
 
         if (layout == "umap") {
@@ -707,17 +724,18 @@ setMethod(
 
 #' Get sub-network centered around one TF.
 #'
+#' @md
 #' @param tfs The transcription factors to center around.
 #' @param network Name of the network to use.
 #' @param celltypes Celltypes to plot.
-#' If \code{NULL}, all celltypes are plotted.
+#' If `NULL`, all celltypes are plotted.
 #' @param graph Name of the graph.
-#' @param features Features to use. If \code{NULL} uses all features in the graph.
+#' @param features Features to use. If `NULL` uses all features in the graph.
 #' @param order Integer indicating the maximal order of the graph.
 #' @param keep_all_edges Logical, whether to maintain all edges to each leaf
 #' or prune to the strongest overall connection.
 #' @param verbose Logical. Whether to print messages.
-#' @param cores Logical. Whether to parallelize the computation with \code{\link[foreach]{foreach}}.
+#' @param cores Number of workers passed to [thisutils::parallelize_fun()].
 #'
 #' @return A CSNObject object.
 #'
@@ -738,7 +756,7 @@ setMethod(
                         verbose = TRUE,
                         cores = 1,
                         ...) {
-    check_r(c("tidygraph"), strict = TRUE, verbose = FALSE)
+    check_r(c("igraph", "tidygraph"), install = FALSE, strict = TRUE, verbose = FALSE)
     network <- csn_resolve_network(
       object,
       network = network,
@@ -942,10 +960,11 @@ setMethod(
 
 #' Plot sub-network centered around one TF.
 #'
+#' @md
 #' @param tfs The transcription factor to center around.
 #' @param network Name of the network to use.
 #' @param celltypes Celltypes to plot.
-#' If \code{NULL}, all celltypes are plotted.
+#' If `NULL`, all celltypes are plotted.
 #' @param graph Name of the graph.
 #' @param circular Logical. Layout tree in circular layout.
 #' @param edge_width Edge width.
@@ -953,9 +972,9 @@ setMethod(
 #' @param node_size Node size.
 #' @param text_size Font size for labels.
 #' @param label_nodes String, indicating what to label.
-#' * \code{'tfs'} - Label all TFs.
-#' * \code{'all'} - Label all genes.
-#' * \code{'none'} - Label nothing (except the root TF).
+#' * `'tfs'` - Label all TFs.
+#' * `'all'` - Label all genes.
+#' * `'none'` - Label nothing (except the root TF).
 #' @param color_edges Logical, whether to color edges by direction.
 #'
 #' @return A CSNObject object.
@@ -979,7 +998,7 @@ setMethod(
                         label_nodes = c("tfs", "all", "none"),
                         color_edges = TRUE,
                         ...) {
-    check_r(c("ggraph", "thisplot", "tidygraph"), strict = TRUE, verbose = FALSE)
+    check_r(c("ggraph", "thisplot", "tidygraph"), install = FALSE, strict = TRUE, verbose = FALSE)
     network <- csn_resolve_network(
       object,
       network = network,

@@ -36,7 +36,7 @@ sample.}
 }
 \value{
 A list with \code{sample_metadata} and \code{pseudobulk} (one matrix
-  per modality, columns ordered exactly like \code{sample_metadata$sample_id}).
+per modality, columns ordered exactly like \code{sample_metadata$sample_id}).
 }
 \description{
 Sums single-cell counts of one or more modalities per

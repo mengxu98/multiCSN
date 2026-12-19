@@ -1,5 +1,6 @@
-#' @include setClass.R
+#' @include set_class.R
 #' Predict gene expression under TF perturbation
+#' @md
 #' @param object A Network or CSNObject object
 #' @param perturb_tfs Named vector of TF perturbation states
 #' @param use_weight Logical, whether to use network weights instead of coefficients
@@ -25,16 +26,16 @@ setMethod(
   function(object, perturb_tfs, use_weight = FALSE, n_iter = 3,
            scale_factor = 0.1, verbose = TRUE) {
     if (is.null(names(perturb_tfs))) {
-      stop("perturb_tfs must be a named vector")
+      log_message("{.arg perturb_tfs} must be a named vector", message_type = "error")
     }
     if (!all(names(perturb_tfs) %in% object@regulators)) {
-      stop("Some perturbed TFs are not in the network regulators.")
+      log_message("Some perturbed TFs are not in the network regulators", message_type = "error")
     }
     if (scale_factor <= 0 || scale_factor > 1) {
-      stop("'scale_factor' must be between 0 and 1.")
+      log_message("{.arg scale_factor} must be between 0 and 1", message_type = "error")
     }
     if (n_iter <= 0 || !is.integer(as.integer(n_iter))) {
-      stop("'n_iter' must be a positive integer.")
+      log_message("{.arg n_iter} must be a positive integer", message_type = "error")
     }
 
     tf_names <- names(perturb_tfs)
@@ -42,7 +43,7 @@ setMethod(
     names(perturb_values) <- tf_names
 
     if (any(is.na(perturb_values))) {
-      stop("All perturbation values must be numeric")
+      log_message("All perturbation values must be numeric", message_type = "error")
     }
 
     orig_expr <- as.matrix(object@data)
@@ -77,7 +78,7 @@ setMethod(
     current_delta <- delta_input
 
     for (i in 2:n_iter) {
-      if (verbose) message(sprintf("Iteration %d/%d", i, n_iter))
+      if (verbose) log_message("Iteration {i}/{n_iter}")
 
       current_delta <- as.matrix(current_delta %*% B)
 
@@ -139,6 +140,7 @@ setMethod(
 )
 
 #' Embed perturbation results
+#' @md
 #' @param object A Network or CSNObject object
 #' @param reduction_method Character, dimensionality reduction method ("umap", "tsne", "pca")
 #' @param dims Number of dimensions to compute
@@ -203,7 +205,7 @@ setMethod(
         do_reduction(combined_expr, reduction_method, dims, cores, seed)
       },
       error = function(e) {
-        warning(sprintf("%s failed, falling back to PCA", reduction_method))
+        log_message("{.val {reduction_method}} failed, falling back to PCA", message_type = "warning")
         do_reduction(combined_expr, "pca", dims, cores, seed)
       }
     )
@@ -243,7 +245,7 @@ preprocess_data <- function(data, scale) {
   if (any(is.na(data))) data[is.na(data)] <- 0
 
   var_cols <- apply(data, 2, stats::var) > 1e-10
-  if (!any(var_cols)) stop("No variable columns found in the data")
+  if (!any(var_cols)) log_message("No variable columns found in the data", message_type = "error")
   data <- data[, var_cols]
 
   if (scale) {
@@ -258,15 +260,19 @@ preprocess_data <- function(data, scale) {
 
 do_reduction <- function(data, method, dims, cores, seed) {
   if (dims > ncol(data)) {
-    stop("Number of dimensions exceeds data feature count.")
+    log_message("Number of dimensions exceeds data feature count", message_type = "error")
   }
   if (dims < 1) {
-    stop("Number of dimensions must be positive.")
+    log_message("Number of dimensions must be positive", message_type = "error")
   }
 
-  set.seed(seed)
+  withr::local_seed(seed)
+  if (method %in% c("umap", "tsne")) {
+    pkg <- if (method == "umap") "uwot" else "Rtsne"
+    check_r(pkg, install = FALSE, strict = TRUE, verbose = FALSE)
+  }
   result <- switch(method,
-    "umap" = uwot::umap(
+    "umap" = get_namespace_fun("uwot", "umap")(
       data,
       n_components = dims,
       n_threads = cores,
@@ -274,7 +280,7 @@ do_reduction <- function(data, method, dims, cores, seed) {
       min_dist = 0.1,
       n_neighbors = min(15, nrow(data) - 1)
     ),
-    "tsne" = Rtsne::Rtsne(
+    "tsne" = get_namespace_fun("Rtsne", "Rtsne")(
       data,
       dims = dims,
       num_threads = cores,
@@ -286,7 +292,7 @@ do_reduction <- function(data, method, dims, cores, seed) {
       pca_result <- stats::prcomp(data, scale. = TRUE)
       pca_result$x[, seq_len(dims), drop = FALSE]
     },
-    stop("Unsupported reduction method: ", method)
+    log_message("Unsupported reduction method: {.val {method}}", message_type = "error")
   )
 
   colnames(result) <- paste0("Dim", seq_len(dims))
@@ -296,6 +302,7 @@ do_reduction <- function(data, method, dims, cores, seed) {
 }
 
 #' Visualize perturbation results
+#' @md
 #' @param object A Network or CSNObject object
 #' @param point_size Numeric, size of points
 #' @param alpha Point transparency
@@ -321,7 +328,7 @@ setMethod(
     pert <- object@perturbation
 
     if (is.null(pert@embedding)) {
-      message("No embedding found. Running embedPerturbation...")
+      log_message("No embedding found. Running {.fn embedPerturbation}...")
       object <- embedPerturbation(object)
       pert <- object@perturbation
     }
@@ -424,12 +431,13 @@ setMethod(
 )
 
 #' Plot perturbation trajectory
+#' @md
 #' @param object Network or CSNObject
 #' @param genes Genes to plot
 #' @param show_heatmap Logical, whether to show expression heatmap
 #' @param n_top_genes Number of top variable genes to show in heatmap
 #' @param heatmap_style Style of heatmap visualization ("combined" or "separate")
-#' @param ... Additional arguments
+#' @param ... Additional parameters to other functions.
 #' @return ggplot object or list of plots
 #' @export
 setGeneric("plotPerturbationTrajectory", function(object,
@@ -448,7 +456,7 @@ setMethod(
   signature(object = "Network"),
   function(object, genes = NULL, show_heatmap = FALSE, n_top_genes = 50,
            heatmap_style = "combined", ...) {
-    check_r(c("ComplexHeatmap"), strict = TRUE, verbose = FALSE)
+    check_r(c("ComplexHeatmap"), install = FALSE, strict = TRUE, verbose = FALSE)
     pert <- object@perturbation
 
     if (is.null(genes)) {
@@ -590,7 +598,7 @@ setMethod(
   signature(object = "Seurat"),
   function(object, genes = NULL, show_heatmap = FALSE, n_top_genes = 50,
            heatmap_style = "combined", ...) {
-    check_r(c("ComplexHeatmap"), strict = TRUE, verbose = FALSE)
+    check_r(c("ComplexHeatmap"), install = FALSE, strict = TRUE, verbose = FALSE)
     nets <- GetNetwork(object)
     out <- lapply(
       nets,
@@ -613,15 +621,17 @@ setMethod(
 )
 
 #' Calculate cell trajectory in embedding space
+#' @md
 #' @param embedding Original embedding matrix
 #' @param delta_expr Expression changes
 #' @param n_neighbors Number of neighbors for trajectory
 #' @return Updated embedding with trajectory information
 calculate_trajectory <- function(embedding, delta_expr, n_neighbors = 15) {
   if (!is.matrix(embedding) || !is.matrix(delta_expr)) {
-    stop("Both embedding and delta_expr must be matrices")
+    log_message("Both embedding and delta_expr must be matrices", message_type = "error")
   }
 
+  check_r("RANN", install = FALSE, strict = TRUE, verbose = FALSE)
   nn <- RANN::nn2(embedding, k = n_neighbors)
   neighbors <- nn$nn.idx
 

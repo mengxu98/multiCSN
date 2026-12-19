@@ -9,11 +9,14 @@ CSNObject(object, ...)
 \arguments{
 \item{object}{A \code{Seurat} object initialized by \code{multiCSN}.}
 
-\item{...}{Unused.}
+\item{...}{Additional parameters to other functions.}
 }
 \value{
 Invisibly returns \code{object}.
 }
 \description{
 Show a compact summary of CSNObject state stored in a Seurat object
+}
+\details{
+This method ignores additional arguments.
 }

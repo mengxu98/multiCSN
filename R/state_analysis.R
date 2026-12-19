@@ -89,9 +89,9 @@ compare_state_similarity <- function(
   }
   state_tbl <- state_tbl[order(state_tbl$order_key), , drop = FALSE]
   if (nrow(state_tbl) < 2) {
-    stop(
-      "compare_state_similarity: need at least two kept inferable states.",
-      call. = FALSE
+    log_message(
+      "compare_state_similarity: need at least two kept inferable states",
+      message_type = "error"
     )
   }
 
@@ -262,10 +262,7 @@ export_state_networks <- function(
 make_metric_long_table <- function(tbl, metrics) {
   pieces <- lapply(metrics, function(metric) {
     if (!metric %in% colnames(tbl)) {
-      stop(
-        sprintf("Metric '%s' not found in summary table.", metric),
-        call. = FALSE
-      )
+      log_message("Metric '{metric}' not found in summary table", message_type = "error")
     }
     data.frame(
       state_id = tbl$state_id,
@@ -365,10 +362,7 @@ fetch_tf_expression_data <- function(
   assay = NULL
 ) {
   if (!methods::is(object, "Seurat")) {
-    stop(
-      "fetch_tf_expression_data: object must be a Seurat object.",
-      call. = FALSE
-    )
+    log_message("fetch_tf_expression_data: object must be a Seurat object", message_type = "error")
   }
   pseudotime_column <- resolve_pseudotime_column(object, pseudotime_column)
   assay <- assay %ss% Seurat::DefaultAssay(object)
@@ -379,7 +373,7 @@ fetch_tf_expression_data <- function(
     layer = "data"
   )
 
-  if (!tf %in% rownames(expr_mat)) stop("Unknown TF: ", tf, call. = FALSE)
+  if (!tf %in% rownames(expr_mat)) log_message("Unknown TF: {tf}", message_type = "error")
 
   cells <- colnames(object)
   meta <- object@meta.data[cells, , drop = FALSE]
@@ -440,12 +434,9 @@ extract_tf_target_table <- function(
       return(NULL)
     }
     if (!weight_column %in% colnames(df)) {
-      stop(
-        sprintf(
-          "extract_tf_target_table: weight_column '%s' not found.",
-          weight_column
-        ),
-        call. = FALSE
+      log_message(
+        "extract_tf_target_table: weight_column '{weight_column}' not found",
+        message_type = "error"
       )
     }
 
@@ -488,7 +479,7 @@ prioritize_regulators_integrated <- function(
   min_targets = 10
 ) {
   if (!methods::is(object, "Seurat")) {
-    stop("prioritize_features: object must be a Seurat object.", call. = FALSE)
+    log_message("prioritize_features: object must be a Seurat object", message_type = "error")
   }
   method <- match.arg(method)
   pseudotime_column <- resolve_pseudotime_column(object, pseudotime_column)
@@ -518,9 +509,9 @@ prioritize_regulators_integrated <- function(
     )
   )
   if (is.null(score_col)) {
-    stop(
-      "prioritize_features: unable to identify regulator score column.",
-      call. = FALSE
+    log_message(
+      "prioritize_features: unable to identify regulator score column",
+      message_type = "error"
     )
   }
 
@@ -697,6 +688,7 @@ prioritize_regulators_integrated <- function(
 }
 
 #' @title Select top prioritized TFs
+#' @md
 #' @inheritParams prioritize_features
 #' @param pseudotime_column Optional pseudotime column.
 #' @param assay RNA assay used for TF expression summaries.
@@ -704,7 +696,7 @@ prioritize_regulators_integrated <- function(
 #' @param method Regulator ranking method.
 #' @param require_all_states Require TFs to be present in all inferable states.
 #' @param min_state_fraction Minimum fraction of states where TF must be present
-#'   when \code{require_all_states = FALSE}.
+#'   when `require_all_states = FALSE`.
 #' @param min_targets Minimum number of targets in at least one state.
 #' @param top_n Number of TFs returned.
 #' @return Character vector of TFs.
@@ -739,13 +731,17 @@ select_key_tfs <- function(
 
 #' @title Prioritize network features using network or integrated evidence
 #'
-#' @param object A \code{Seurat} object.
-#' @param type Feature type, \code{"regulators"} or \code{"targets"}.
-#' @param strategy Prioritization strategy, \code{"network"} or \code{"integrated"}.
-#' @param network Dynamic or static network name. Defaults to \code{DefaultNetwork(object)}.
-#' @param ... Additional arguments forwarded to the underlying ranking or integrated-prioritization routine.
+#' @md
+#' @param object A `Seurat` object.
+#' @param type Feature type, `"regulators"` or `"targets"`.
+#' @param strategy Prioritization strategy, `"network"` or `"integrated"`.
+#' @param network Dynamic or static network name. Defaults to `DefaultNetwork(object)`.
+#' @param ... Additional parameters to other functions.
 #'
 #' @return A data.frame of prioritized features.
+#'
+#' @details Arguments in `...` are forwarded to the underlying ranking or integrated-prioritization routine.
+#'
 #' @export
 prioritize_features <- function(
   object,
@@ -768,9 +764,9 @@ prioritize_features <- function(
 
   network_kind <- infer_feature_network_kind(object, network = network)
   if (!identical(network_kind, "dynamic")) {
-    stop(
-      "prioritize_features: integrated strategy is currently only supported for dynamic networks.",
-      call. = FALSE
+    log_message(
+      "prioritize_features: integrated strategy is currently only supported for dynamic networks",
+      message_type = "error"
     )
   }
 
@@ -807,7 +803,7 @@ prioritize_targets_integrated <- function(
   top_targets_per_tf = NULL
 ) {
   if (!methods::is(object, "Seurat")) {
-    stop("prioritize_features: object must be a Seurat object.", call. = FALSE)
+    log_message("prioritize_features: object must be a Seurat object", message_type = "error")
   }
   pseudotime_column <- resolve_pseudotime_column(object, pseudotime_column)
   assay <- assay %ss%
@@ -1057,10 +1053,11 @@ prioritize_targets_integrated <- function(
 }
 
 #' @title Select top prioritized targets for chosen TFs
+#' @md
 #' @inheritParams prioritize_features
-#' @param tfs Optional TF vector. If \code{NULL}, derived from \code{tf_scores}.
+#' @param tfs Optional TF vector. If `NULL`, derived from `tf_scores`.
 #' @param tf_scores Optional output of
-#'   \code{prioritize_features(type = "regulators", strategy = "integrated")}.
+#'   `prioritize_features(type = "regulators", strategy = "integrated")`.
 #' @param pseudotime_column Optional pseudotime column.
 #' @param assay RNA assay used for target-expression support.
 #' @param peak_assay Chromatin assay used for peak support.
@@ -1092,14 +1089,15 @@ select_key_targets <- function(
 }
 
 #' @title Plot integrated multiome key-TF scores
-#' @param tf_scores Output of \code{prioritize_features(type = "regulators", strategy = "integrated")}.
+#' @md
+#' @param tf_scores Output of `prioritize_features(type = "regulators", strategy = "integrated")`.
 #' @param top_n Number of TFs shown.
 #' @return A patchwork/ggplot object.
 #' @export
 plot_key_tf_multiome <- function(tf_scores, top_n = 12) {
-  check_r(c("ComplexHeatmap", "circlize", "patchwork", "thisplot"), strict = TRUE, verbose = FALSE)
+  check_r(c("ComplexHeatmap", "circlize", "patchwork", "thisplot"), install = FALSE, strict = TRUE, verbose = FALSE)
   if (is.null(tf_scores) || nrow(tf_scores) == 0) {
-    stop("plot_key_tf_multiome: tf_scores is empty.", call. = FALSE)
+    log_message("plot_key_tf_multiome: tf_scores is empty", message_type = "error")
   }
   plot_df <- tf_scores[seq_len(min(top_n, nrow(tf_scores))), , drop = FALSE]
   plot_df$gene <- factor(plot_df$gene, levels = rev(plot_df$gene))
@@ -1167,14 +1165,15 @@ plot_key_tf_multiome <- function(tf_scores, top_n = 12) {
 }
 
 #' @title Plot integrated key-target ranking with ATAC support
-#' @param target_scores Output of \code{prioritize_features(type = "targets", strategy = "integrated")}.
+#' @md
+#' @param target_scores Output of `prioritize_features(type = "targets", strategy = "integrated")`.
 #' @param top_n Number of targets shown per TF.
-#' @return A \code{ggplot} object.
+#' @return A `ggplot` object.
 #' @export
 plot_key_target_multiome <- function(target_scores, top_n = 10) {
-  check_r(c("thisplot"), strict = TRUE, verbose = FALSE)
+  check_r(c("thisplot"), install = FALSE, strict = TRUE, verbose = FALSE)
   if (is.null(target_scores) || nrow(target_scores) == 0) {
-    stop("plot_key_target_multiome: target_scores is empty.", call. = FALSE)
+    log_message("plot_key_target_multiome: target_scores is empty", message_type = "error")
   }
   split_df <- split(target_scores, target_scores$tf)
   plot_df <- lapply(split_df, function(df) {
@@ -1236,10 +1235,7 @@ build_state_density_plot <- function(
   palette_name = "Chinese"
 ) {
   if (!methods::is(object, "Seurat")) {
-    stop(
-      "build_state_density_plot: object must be a Seurat object.",
-      call. = FALSE
-    )
+    log_message("build_state_density_plot: object must be a Seurat object", message_type = "error")
   }
 
   pseudotime_column <- resolve_pseudotime_column(object, pseudotime_column)
@@ -1262,9 +1258,9 @@ build_state_density_plot <- function(
     drop = FALSE
   ]
   if (nrow(plot_data) == 0) {
-    stop(
-      "build_state_density_plot: no cells with valid group labels.",
-      call. = FALSE
+    log_message(
+      "build_state_density_plot: no cells with valid group labels",
+      message_type = "error"
     )
   }
 
@@ -2194,6 +2190,7 @@ build_state_subnetwork_plot <- function(
   edge_width_plot <- 0.16 + 0.58 * sqrt(edge_scaled)
   edge_alpha_plot <- 0.16 + 0.30 * edge_scaled
 
+  check_r(c("ggraph", "igraph", "tidygraph"), install = FALSE, strict = TRUE, verbose = FALSE)
   graph <- igraph::graph_from_data_frame(
     d = transform(
       subdat$edges[, c("regulator", "target", "weight"), drop = FALSE],
@@ -2308,9 +2305,9 @@ build_state_tf_barplot <- function(
   ) +
     ggplot2::geom_segment(
       ggplot2::aes(xend = regulator, y = 0, yend = n_targets),
-      color = "#D9A05B"
+      color = "#DAA45A"
     ) +
-    ggplot2::geom_point(color = "#D98C2B", size = 2.2) +
+    ggplot2::geom_point(color = "#DA9233", size = 2.2) +
     ggplot2::coord_flip() +
     ggplot2::theme_bw() +
     ggplot2::labs(x = NULL, y = "Number of targets") +
@@ -2323,8 +2320,9 @@ build_state_tf_barplot <- function(
 
 #' @title Summarize per-state network architecture
 #'
-#' @param object A \code{Seurat} object.
-#' @param network Dynamic network name. Defaults to \code{DefaultNetwork(object)}.
+#' @md
+#' @param object A `Seurat` object.
+#' @param network Dynamic network name. Defaults to `DefaultNetwork(object)`.
 #' @param pseudotime_column Optional pseudotime column.
 #' @param celltypes Optional subset of states.
 #' @param weight_cutoff Optional absolute-weight cutoff for exported edges.
@@ -2349,8 +2347,9 @@ summarize_state_networks <- function(
 
 #' @title Compare rewiring between static cell type networks
 #'
-#' @param object A \code{Seurat} object.
-#' @param network Static network name. Defaults to \code{DefaultNetwork(object)}.
+#' @md
+#' @param object A `Seurat` object.
+#' @param network Static network name. Defaults to `DefaultNetwork(object)`.
 #' @param celltypes Optional subset of cell types.
 #' @param weight_column Weight column used when exporting networks.
 #'
@@ -2363,10 +2362,7 @@ compare_celltype_rewiring <- function(
   weight_column = "weight"
 ) {
   if (!methods::is(object, "Seurat")) {
-    stop(
-      "compare_celltype_rewiring: object must be a Seurat object.",
-      call. = FALSE
-    )
+    log_message("compare_celltype_rewiring: object must be a Seurat object", message_type = "error")
   }
 
   celltypes <- resolve_network_states(
@@ -2376,10 +2372,7 @@ compare_celltype_rewiring <- function(
     inferable_only = FALSE
   )
   if (length(celltypes) < 2) {
-    stop(
-      "compare_celltype_rewiring: need at least two cell types.",
-      call. = FALSE
-    )
+    log_message("compare_celltype_rewiring: need at least two cell types", message_type = "error")
   }
 
   nets <- export_state_networks(
@@ -2402,9 +2395,9 @@ compare_celltype_rewiring <- function(
         next
       }
       if (!weight_column %in% colnames(a) || !weight_column %in% colnames(b)) {
-        stop(
-          "compare_celltype_rewiring: weight_column not found in exported networks.",
-          call. = FALSE
+        log_message(
+          "compare_celltype_rewiring: weight_column not found in exported networks",
+          message_type = "error"
         )
       }
 
@@ -2516,13 +2509,14 @@ compare_celltype_rewiring <- function(
 
 #' @title Plot cell type rewiring heatmap
 #'
-#' @param object A \code{Seurat} object.
-#' @param network Static network name. Defaults to \code{DefaultNetwork(object)}.
+#' @md
+#' @param object A `Seurat` object.
+#' @param network Static network name. Defaults to `DefaultNetwork(object)`.
 #' @param celltypes Optional subset of cell types.
 #' @param top_tfs Number of TFs to display.
 #' @param metric Heatmap value. Supported values include
-#'   \code{"rewiring_score"}, \code{"weighted_regulon_jaccard"},
-#'   \code{"binary_rewiring_score"}, and \code{"regulon_jaccard"}.
+#'   `"rewiring_score"`, `"weighted_regulon_jaccard"`,
+#'   `"binary_rewiring_score"`, and `"regulon_jaccard"`.
 #' @param weight_column Weight column used when exporting networks.
 #'
 #' @return A patchwork-compatible ComplexHeatmap plot.
@@ -2535,7 +2529,7 @@ plot_celltype_specificity_heatmap <- function(
   metric = c("rewiring_score", "regulon_jaccard"),
   weight_column = "weight"
 ) {
-  check_r(c("ComplexHeatmap", "circlize", "patchwork", "thisplot"), strict = TRUE, verbose = FALSE)
+  check_r(c("ComplexHeatmap", "circlize", "patchwork", "thisplot"), install = FALSE, strict = TRUE, verbose = FALSE)
   metric <- match.arg(metric)
   rewiring <- compare_celltype_rewiring(
     object,
@@ -2553,9 +2547,9 @@ plot_celltype_specificity_heatmap <- function(
     df
   })
   if (nrow(tf_tbl) == 0) {
-    stop(
-      "plot_celltype_specificity_heatmap: no rewiring table available.",
-      call. = FALSE
+    log_message(
+      "plot_celltype_specificity_heatmap: no rewiring table available",
+      message_type = "error"
     )
   }
 
@@ -2592,10 +2586,11 @@ plot_celltype_specificity_heatmap <- function(
 
 #' @title Summarize transition-specific TF rewiring and target gain/loss
 #'
-#' @param object A \code{Seurat} object.
-#' @param network Dynamic network name. Defaults to \code{DefaultNetwork(object)}.
-#' @param state_pairs Optional two-column data.frame with columns \code{state_from}
-#'   and \code{state_to}. If \code{NULL}, adjacent ordered states are compared.
+#' @md
+#' @param object A `Seurat` object.
+#' @param network Dynamic network name. Defaults to `DefaultNetwork(object)`.
+#' @param state_pairs Optional two-column data.frame with columns `state_from`
+#'   and `state_to`. If `NULL`, adjacent ordered states are compared.
 #' @param weight_column Weight column used when exporting networks.
 #' @param top_tfs Number of rewired TFs kept per transition.
 #' @param top_targets Number of gain/loss targets kept per TF and transition.
@@ -2611,9 +2606,9 @@ summarize_transition_analysis <- function(
   top_targets = 10
 ) {
   if (!methods::is(object, "Seurat")) {
-    stop(
-      "summarize_transition_analysis: object must be a Seurat object.",
-      call. = FALSE
+    log_message(
+      "summarize_transition_analysis: object must be a Seurat object",
+      message_type = "error"
     )
   }
 
@@ -2660,9 +2655,9 @@ summarize_transition_analysis <- function(
       !weight_column %in% colnames(net_from) ||
         !weight_column %in% colnames(net_to)
     ) {
-      stop(
-        "summarize_transition_analysis: weight_column not found in exported networks.",
-        call. = FALSE
+      log_message(
+        "summarize_transition_analysis: weight_column not found in exported networks",
+        message_type = "error"
       )
     }
     tf_keep <- df$regulator[seq_len(min(top_tfs, nrow(df)))]
@@ -2723,7 +2718,7 @@ summarize_states_base <- function(
   pseudotime_column = NULL
 ) {
   if (!methods::is(object, "Seurat")) {
-    stop("summarize_states: object must be a Seurat object.", call. = FALSE)
+    log_message("summarize_states: object must be a Seurat object", message_type = "error")
   }
   pseudotime_column <- resolve_pseudotime_column(object, pseudotime_column)
   density_result <- get_density_points_result(
@@ -2750,8 +2745,9 @@ summarize_states_base <- function(
 
 #' @title Summarize per-state network architecture
 #'
-#' @param object A \code{Seurat} object.
-#' @param network Dynamic network name. Defaults to \code{DefaultNetwork(object)}.
+#' @md
+#' @param object A `Seurat` object.
+#' @param network Dynamic network name. Defaults to `DefaultNetwork(object)`.
 #' @param pseudotime_column Optional pseudotime column.
 #' @param celltypes Optional subset of states.
 #' @param weight_cutoff Optional absolute-weight cutoff for exported edges.
@@ -2766,7 +2762,7 @@ summarize_networks <- function(
   weight_cutoff = NULL
 ) {
   if (!methods::is(object, "Seurat")) {
-    stop("summarize_networks: object must be a Seurat object.", call. = FALSE)
+    log_message("summarize_networks: object must be a Seurat object", message_type = "error")
   }
 
   states <- summarize_states_base(
@@ -2807,13 +2803,14 @@ summarize_networks <- function(
 
 #' @title Rank network features across ordered states
 #'
-#' @param object A \code{Seurat} object.
-#' @param type Feature type, \code{"regulators"} or \code{"targets"}.
-#' @param network Dynamic network name. Defaults to \code{DefaultNetwork(object)}.
+#' @md
+#' @param object A `Seurat` object.
+#' @param type Feature type, `"regulators"` or `"targets"`.
+#' @param network Dynamic network name. Defaults to `DefaultNetwork(object)`.
 #' @param celltypes Optional subset of states.
-#' @param method Gene-rank method, \code{"page_rank"} or \code{"degree_distribution"}.
-#' @param top_n Number of rows to keep per state. Use \code{NULL} for all.
-#' @param weight_column Weight column used when \code{type = "targets"}.
+#' @param method Gene-rank method, `"page_rank"` or `"degree_distribution"`.
+#' @param top_n Number of rows to keep per state. Use `NULL` for all.
+#' @param weight_column Weight column used when `type = "targets"`.
 #'
 #' @return A data.frame combining ranked features for the selected states.
 #' @export
@@ -2827,7 +2824,7 @@ rank_features <- function(
   weight_column = "weight"
 ) {
   if (!methods::is(object, "Seurat")) {
-    stop("rank_features: object must be a Seurat object.", call. = FALSE)
+    log_message("rank_features: object must be a Seurat object", message_type = "error")
   }
 
   type <- match.arg(type)
@@ -2915,9 +2912,9 @@ rank_features <- function(
         return(NULL)
       }
       if (!weight_column %in% colnames(df)) {
-        stop(
-          "rank_features: weight_column not found in exported network.",
-          call. = FALSE
+        log_message(
+          "rank_features: weight_column not found in exported network",
+          message_type = "error"
         )
       }
 
@@ -2982,9 +2979,9 @@ rank_features <- function(
         return(NULL)
       }
       if (!weight_column %in% colnames(df)) {
-        stop(
-          "rank_features: weight_column not found in exported network.",
-          call. = FALSE
+        log_message(
+          "rank_features: weight_column not found in exported network",
+          message_type = "error"
         )
       }
       data.frame(
@@ -3161,9 +3158,9 @@ rank_features <- function(
         return(NULL)
       }
       if (!weight_column %in% colnames(df)) {
-        stop(
-          "rank_features: weight_column not found in exported network.",
-          call. = FALSE
+        log_message(
+          "rank_features: weight_column not found in exported network",
+          message_type = "error"
         )
       }
       df$abs_weight <- abs(as.numeric(df[[weight_column]]))
@@ -3284,10 +3281,11 @@ rank_features <- function(
 
 #' @title Compare adjacent state rewiring
 #'
-#' @param object A \code{Seurat} object.
-#' @param network Dynamic network name. Defaults to \code{DefaultNetwork(object)}.
-#' @param state_pairs Optional two-column data.frame with columns \code{state_from}
-#'   and \code{state_to}. If \code{NULL}, adjacent ordered states are compared.
+#' @md
+#' @param object A `Seurat` object.
+#' @param network Dynamic network name. Defaults to `DefaultNetwork(object)`.
+#' @param state_pairs Optional two-column data.frame with columns `state_from`
+#'   and `state_to`. If `NULL`, adjacent ordered states are compared.
 #' @param weight_column Weight column used when exporting networks.
 #'
 #' @return A list with pair summaries and per-TF rewiring tables.
@@ -3299,10 +3297,7 @@ compare_state_rewiring <- function(
   weight_column = "weight"
 ) {
   if (!methods::is(object, "Seurat")) {
-    stop(
-      "compare_state_rewiring: object must be a Seurat object.",
-      call. = FALSE
-    )
+    log_message("compare_state_rewiring: object must be a Seurat object", message_type = "error")
   }
 
   states <- summarize_networks(object, network = network)
@@ -3312,9 +3307,9 @@ compare_state_rewiring <- function(
     drop = FALSE
   ]
   if (nrow(states) < 2) {
-    stop(
-      "compare_state_rewiring: need at least two kept inferable states.",
-      call. = FALSE
+    log_message(
+      "compare_state_rewiring: need at least two kept inferable states",
+      message_type = "error"
     )
   }
 
@@ -3335,9 +3330,9 @@ compare_state_rewiring <- function(
     inferable_only = FALSE
   )
   if (any(!req_states %in% names(nets))) {
-    stop(
-      "compare_state_rewiring: some requested states do not have exported networks.",
-      call. = FALSE
+    log_message(
+      "compare_state_rewiring: some requested states do not have exported networks",
+      message_type = "error"
     )
   }
 
@@ -3349,9 +3344,9 @@ compare_state_rewiring <- function(
       return(NULL)
     }
     if (!weight_column %in% colnames(a) || !weight_column %in% colnames(b)) {
-      stop(
-        "compare_state_rewiring: weight_column not found in exported networks.",
-        call. = FALSE
+      log_message(
+        "compare_state_rewiring: weight_column not found in exported networks",
+        message_type = "error"
       )
     }
 
@@ -3449,14 +3444,15 @@ compare_state_rewiring <- function(
 
 #' @title Plot state-level network summary metrics
 #'
-#' @param object A \code{Seurat} object.
-#' @param network Dynamic network name. Defaults to \code{DefaultNetwork(object)}.
+#' @md
+#' @param object A `Seurat` object.
+#' @param network Dynamic network name. Defaults to `DefaultNetwork(object)`.
 #' @param pseudotime_column Optional pseudotime column.
 #' @param celltypes Optional subset of states.
 #' @param metrics Metrics to display.
 #' @param weight_cutoff Optional absolute-weight cutoff for exported edges.
 #'
-#' @return A \code{ggplot} object.
+#' @return A `ggplot` object.
 #' @export
 plot_network_summary <- function(
   object,
@@ -3466,7 +3462,7 @@ plot_network_summary <- function(
   metrics = c("n_cells", "n_edges", "n_regulators", "n_targets"),
   weight_cutoff = NULL
 ) {
-  check_r(c("thisplot"), strict = TRUE, verbose = FALSE)
+  check_r(c("thisplot"), install = FALSE, strict = TRUE, verbose = FALSE)
   tbl <- summarize_networks(
     object,
     network = network,
@@ -3475,7 +3471,7 @@ plot_network_summary <- function(
     weight_cutoff = weight_cutoff
   )
   if (nrow(tbl) == 0) {
-    stop("plot_network_summary: no states available.", call. = FALSE)
+    log_message("plot_network_summary: no states available", message_type = "error")
   }
 
   plot_df <- make_metric_long_table(tbl, metrics)
@@ -3505,32 +3501,33 @@ plot_network_summary <- function(
 
 #' @title Plot top network features per state
 #'
-#' @param object A \code{Seurat} object.
-#' @param type Feature type, \code{"regulators"} or \code{"targets"}.
-#' @param network Dynamic network name. Defaults to \code{DefaultNetwork(object)}.
+#' @md
+#' @param object A `Seurat` object.
+#' @param type Feature type, `"regulators"` or `"targets"`.
+#' @param network Dynamic network name. Defaults to `DefaultNetwork(object)`.
 #' @param celltypes Optional subset of states.
-#' @param method Gene-rank method used when \code{type = "regulators"}.
+#' @param method Gene-rank method used when `type = "regulators"`.
 #' @param top_n Number of features to display per state.
 #' @param value_column Optional score column to plot.
-#' @param weight_column Weight column used when \code{type = "targets"}.
-#' @param data Optional precomputed ranked-feature table used instead of \code{object}.
-#' @param view View mode, \code{"ranking"} for per-state rankings or \code{"dynamics"}
-#'   for per-state feature-score heatmaps (\code{type = "regulators"} only).
-#' @param scale_value Score scaling for \code{view = "dynamics"}: \code{"zscore"}
-#'   to standardize each feature across states, or \code{"raw"} for raw scores.
+#' @param weight_column Weight column used when `type = "targets"`.
+#' @param data Optional precomputed ranked-feature table used instead of `object`.
+#' @param view View mode, `"ranking"` for per-state rankings or `"dynamics"`
+#'   for per-state feature-score heatmaps (`type = "regulators"` only).
+#' @param scale_value Score scaling for `view = "dynamics"`: `"zscore"`
+#'   to standardize each feature across states, or `"raw"` for raw scores.
 #'
-#' @param x_text_angle Column-label angle for dynamics heatmaps. If \code{NULL},
+#' @param x_text_angle Column-label angle for dynamics heatmaps. If `NULL`,
 #'   choose automatically from the number and length of state labels.
 #' @param cell_size Side length of each square heatmap cell in mm or an absolute
-#'   grid unit. If \code{NULL}, choose automatically from the matrix dimensions.
+#'   grid unit. If `NULL`, choose automatically from the matrix dimensions.
 #' @param cluster_rows Logical, whether to cluster rows in dynamics heatmap.
-#'   Default is \code{FALSE}.
+#'   Default is `FALSE`.
 #' @param cluster_columns Logical, whether to cluster columns in dynamics heatmap.
-#'   Default is \code{FALSE}.
-#' @param return_grob Logical, whether to return a grid \code{grob} instead of
-#'   a \code{ggplot}/\code{patchwork} object. Default is \code{FALSE}.
+#'   Default is `FALSE`.
+#' @param return_grob Logical, whether to return a grid `grob` instead of
+#'   a `ggplot`/`patchwork` object. Default is `FALSE`.
 #'
-#' @return A \code{ggplot} or \code{patchwork} object (or a grid \code{grob} if \code{return_grob = TRUE}).
+#' @return A `ggplot` or `patchwork` object (or a grid `grob` if `return_grob = TRUE`).
 #' @export
 plot_features <- function(
   object = NULL,
@@ -3550,7 +3547,7 @@ plot_features <- function(
   cluster_columns = FALSE,
   return_grob = FALSE
 ) {
-  check_r(c("ComplexHeatmap", "circlize", "patchwork", "rlang", "thisplot"), strict = TRUE, verbose = FALSE)
+  check_r(c("ComplexHeatmap", "circlize", "patchwork", "rlang", "thisplot"), install = FALSE, strict = TRUE, verbose = FALSE)
   type <- match.arg(type)
   method <- match.arg(method)
   view <- match.arg(view)
@@ -3558,7 +3555,7 @@ plot_features <- function(
 
   if (is.null(data)) {
     if (is.null(object)) {
-      stop("plot_features: provide either object or data.", call. = FALSE)
+      log_message("plot_features: provide either object or data", message_type = "error")
     }
     network <- network %ss% DefaultNetwork(object)
     tbl <- rank_features(
@@ -3574,7 +3571,7 @@ plot_features <- function(
     tbl <- data
   }
   if (nrow(tbl) == 0) {
-    stop(sprintf("plot_features: no ranked %s available.", type), call. = FALSE)
+    log_message("plot_features: no ranked {type} available", message_type = "error")
   }
 
   network_kind <- unique(as.character(tbl$network_kind))
@@ -3583,15 +3580,15 @@ plot_features <- function(
 
   if (identical(view, "dynamics")) {
     if (!identical(type, "regulators")) {
-      stop(
-        "plot_features: view='dynamics' only supports type='regulators'.",
-        call. = FALSE
+      log_message(
+        "plot_features: view='dynamics' only supports type='regulators'",
+        message_type = "error"
       )
     }
     if (!identical(network_kind, "dynamic")) {
-      stop(
-        "plot_features: view='dynamics' only supports dynamic networks.",
-        call. = FALSE
+      log_message(
+        "plot_features: view='dynamics' only supports dynamic networks",
+        message_type = "error"
       )
     }
     value_column <- value_column %ss%
@@ -3607,9 +3604,9 @@ plot_features <- function(
         )
       )
     if (is.null(value_column)) {
-      stop(
-        "plot_features: unable to identify a score column for dynamics view.",
-        call. = FALSE
+      log_message(
+        "plot_features: unable to identify a score column for dynamics view",
+        message_type = "error"
       )
     }
     cols_to_keep <- c("state_id", "gene", value_column)
@@ -3776,14 +3773,14 @@ plot_features <- function(
     )
   }
   feature_col <- if (identical(type, "regulators")) "gene" else "target"
-  point_color <- if (identical(type, "regulators")) "#B22222" else "#1F78B4"
+  point_color <- if (identical(type, "regulators")) "#AF2E2B" else "#1677B3"
 
   value_column <- value_column %ss%
     choose_rank_value_column(tbl, preferred = preferred)
   if (is.null(value_column)) {
-    stop(
-      sprintf("plot_features: unable to identify a score column for %s.", type),
-      call. = FALSE
+    log_message(
+      "plot_features: unable to identify a score column for {type}",
+      message_type = "error"
     )
   }
 
@@ -3851,17 +3848,18 @@ plot_features <- function(
 
 #' @title Plot adjacent-state TF rewiring heatmap
 #'
-#' @param object A \code{Seurat} object.
-#' @param network Dynamic network name. Defaults to \code{DefaultNetwork(object)}.
-#' @param type Plot type. \code{"rewiring"} shows TF-by-transition rewiring;
-#'   \code{"networks"}, \code{"regulators"}, and \code{"targets"} show
+#' @md
+#' @param object A `Seurat` object.
+#' @param network Dynamic network name. Defaults to `DefaultNetwork(object)`.
+#' @param type Plot type. `"rewiring"` shows TF-by-transition rewiring;
+#'   `"networks"`, `"regulators"`, and `"targets"` show
 #'   HARNexus-style pairwise state similarity based on edges, regulator sets,
 #'   or target-gene sets.
-#' @param plot_type Plot form. Default is \code{"heatmap"}; \code{"venn"} and
-#'   \code{"upset"} are supported for similarity plots.
+#' @param plot_type Plot form. Default is `"heatmap"`; `"venn"` and
+#'   `"upset"` are supported for similarity plots.
 #' @param weight.by Weight column used when exporting networks.
 #' @param palette Palette name passed to
-#'   \code{thisplot::palette_colors()} via \code{csn_palette_colors()}.
+#'   `thisplot::palette_colors()` via `csn_palette_colors()`.
 #' @param palcolor Optional named color vector overriding state/group colors.
 #'
 #' @return A grid grob for heatmaps, or a drawable plot object for set-overlap views.
@@ -3875,7 +3873,7 @@ plot_rewiring <- function(
   palette = "Chinese",
   palcolor = NULL
 ) {
-  check_r(c("ComplexHeatmap", "circlize", "thisplot"), strict = TRUE, verbose = FALSE)
+  check_r(c("ComplexHeatmap", "circlize", "thisplot"), install = FALSE, strict = TRUE, verbose = FALSE)
   type <- match.arg(type)
   plot_type <- match.arg(plot_type)
   metric <- "rewiring_score"
@@ -4099,9 +4097,9 @@ plot_rewiring <- function(
   }
 
   if (!identical(plot_type, "heatmap")) {
-    stop(
-      "plot_rewiring: plot_type='venn'/'upset' is only supported for type='networks', 'regulators', or 'targets'.",
-      call. = FALSE
+    log_message(
+      "plot_rewiring: plot_type='venn'/'upset' is only supported for type='networks', 'regulators', or 'targets'",
+      message_type = "error"
     )
   }
 
@@ -4120,7 +4118,7 @@ plot_rewiring <- function(
     df
   })
   if (nrow(tf_tbl) == 0) {
-    stop("plot_rewiring: no rewiring table available.", call. = FALSE)
+    log_message("plot_rewiring: no rewiring table available", message_type = "error")
   }
 
   tf_mean <- stats::aggregate(
@@ -4245,7 +4243,7 @@ plot_rewiring <- function(
       pair_bar,
       baseline = 0,
       bar_width = 0.5,
-      gp = grid::gpar(fill = "#E59586", col = NA),
+      gp = grid::gpar(fill = "#EEA08C", col = NA),
       border = FALSE,
       height = grid::unit(2, "cm"),
       axis_param = list(
@@ -4260,7 +4258,7 @@ plot_rewiring <- function(
     "Mean score" = ComplexHeatmap::anno_barplot(
       row_bar,
       baseline = 0,
-      gp = grid::gpar(fill = "#E59586", col = NA),
+      gp = grid::gpar(fill = "#EEA08C", col = NA),
       border = FALSE,
       width = grid::unit(2, "cm"),
       axis_param = list(
@@ -4330,16 +4328,17 @@ plot_rewiring <- function(
 
 #' @title Plot single-TF case study across ordered states
 #'
-#' @param object A \code{Seurat} object.
+#' @md
+#' @param object A `Seurat` object.
 #' @param tf A transcription factor name.
-#' @param network Dynamic network name. Defaults to \code{DefaultNetwork(object)}.
+#' @param network Dynamic network name. Defaults to `DefaultNetwork(object)`.
 #' @param pseudotime_column Optional pseudotime column.
 #' @param assay Assay used to fetch expression.
 #' @param method Gene-rank method.
 #' @param weight_column Weight column used when exporting networks.
 #' @param top_targets Number of top targets to display in the target heatmap.
 #' @param ranked_features Optional precomputed regulator ranking table; when
-#'   \code{NULL}, \code{rank_features(type = "regulators")} is called.
+#'   `NULL`, `rank_features(type = "regulators")` is called.
 #'
 #' @return A patchwork/ggplot object.
 #' @export
@@ -4354,9 +4353,9 @@ plot_tf_case_study <- function(
   top_targets = 15,
   ranked_features = NULL
 ) {
-  check_r(c("ComplexHeatmap", "circlize", "patchwork", "rlang", "thisplot"), strict = TRUE, verbose = FALSE)
+  check_r(c("ComplexHeatmap", "circlize", "patchwork", "rlang", "thisplot"), install = FALSE, strict = TRUE, verbose = FALSE)
   if (!methods::is(object, "Seurat")) {
-    stop("plot_tf_case_study: object must be a Seurat object.", call. = FALSE)
+    log_message("plot_tf_case_study: object must be a Seurat object", message_type = "error")
   }
 
   method <- match.arg(method)
@@ -4372,12 +4371,9 @@ plot_tf_case_study <- function(
     )
   reg_tbl <- reg_tbl[reg_tbl$gene == tf, , drop = FALSE]
   if (nrow(reg_tbl) == 0) {
-    stop(
-      sprintf(
-        "plot_tf_case_study: TF '%s' was not found in regulator rankings.",
-        tf
-      ),
-      call. = FALSE
+    log_message(
+      "plot_tf_case_study: TF '{tf}' was not found in regulator rankings",
+      message_type = "error"
     )
   }
 
@@ -4392,9 +4388,9 @@ plot_tf_case_study <- function(
     )
   )
   if (is.null(score_col)) {
-    stop(
-      "plot_tf_case_study: unable to identify regulator score column.",
-      call. = FALSE
+    log_message(
+      "plot_tf_case_study: unable to identify regulator score column",
+      message_type = "error"
     )
   }
 
@@ -4405,8 +4401,8 @@ plot_tf_case_study <- function(
     reg_tbl,
     ggplot2::aes(x = state_id, y = !!rlang::sym(score_col), group = 1)
   ) +
-    ggplot2::geom_line(color = "#B22222", linewidth = 0.7) +
-    ggplot2::geom_point(color = "#B22222", size = 2.5) +
+    ggplot2::geom_line(color = "#AF2E2B", linewidth = 0.7) +
+    ggplot2::geom_point(color = "#AF2E2B", size = 2.5) +
     thisplot::theme_this() +
     ggplot2::theme(axis.text.x = ggplot2::element_text(angle = 45, hjust = 1, vjust = 1)) +
     ggplot2::labs(
@@ -4422,7 +4418,7 @@ plot_tf_case_study <- function(
     assay = assay
   )
   if (nrow(expr_df) == 0) {
-    stop("plot_tf_case_study: no expression data available.", call. = FALSE)
+    log_message("plot_tf_case_study: no expression data available", message_type = "error")
   }
   if (all(is.na(expr_df$state_id))) {
     expr_df$state_id <- "unassigned"
@@ -4479,7 +4475,7 @@ plot_tf_case_study <- function(
     rew_df,
     ggplot2::aes(x = pair_label, y = rewiring_score)
   ) +
-    ggplot2::geom_col(fill = "#1F78B4", width = 0.7, na.rm = TRUE) +
+    ggplot2::geom_col(fill = "#1677B3", width = 0.7, na.rm = TRUE) +
     thisplot::theme_this() +
     ggplot2::theme(axis.text.x = ggplot2::element_text(angle = 45, hjust = 1, vjust = 1)) +
     ggplot2::labs(
@@ -4555,8 +4551,9 @@ plot_tf_case_study <- function(
 
 #' @title Plot paper-style ordered-state overview
 #'
-#' @param object A \code{Seurat} object.
-#' @param network Dynamic network name. Defaults to \code{DefaultNetwork(object)}.
+#' @md
+#' @param object A `Seurat` object.
+#' @param network Dynamic network name. Defaults to `DefaultNetwork(object)`.
 #' @param pseudotime_column Optional pseudotime column.
 #' @param assay Assay used to summarize state-level expression in subnetworks.
 #' @param state_ids Optional subset of states. Defaults to kept inferable states.
@@ -4580,11 +4577,11 @@ plot_state_overview_figure <- function(
   top_tfs_bar = 8,
   palette = NULL
 ) {
-  check_r(c("ggraph", "patchwork", "thisplot", "tidygraph"), strict = TRUE, verbose = FALSE)
+  check_r(c("ggraph", "patchwork", "thisplot", "tidygraph"), install = FALSE, strict = TRUE, verbose = FALSE)
   if (!methods::is(object, "Seurat")) {
-    stop(
-      "plot_state_overview_figure: object must be a Seurat object.",
-      call. = FALSE
+    log_message(
+      "plot_state_overview_figure: object must be a Seurat object",
+      message_type = "error"
     )
   }
 
@@ -4603,10 +4600,7 @@ plot_state_overview_figure <- function(
     states <- states[states$state_id %in% state_ids, , drop = FALSE]
   }
   if (nrow(states) == 0) {
-    stop(
-      "plot_state_overview_figure: no inferable states available.",
-      call. = FALSE
-    )
+    log_message("plot_state_overview_figure: no inferable states available", message_type = "error")
   }
   states <- states[order(states$order_key), , drop = FALSE]
 
@@ -4666,9 +4660,9 @@ compute_pairwise_state_edge_overlap <- function(
     inferable_only = TRUE
   )
   if (length(nets) < 2) {
-    stop(
-      "compute_pairwise_state_edge_overlap: need at least two inferable state networks.",
-      call. = FALSE
+    log_message(
+      "compute_pairwise_state_edge_overlap: need at least two inferable state networks",
+      message_type = "error"
     )
   }
 
@@ -4954,11 +4948,12 @@ build_tf_dynamics_heatmap_plot <- function(
 }
 
 #' @title Plot manuscript Figure 2 rewiring overview
+#' @md
 #' @inheritParams plot_rewiring
 #' @param state_ids Optional subset of states.
 #' @param top_tfs Number of rewired TFs kept per transition in the heatmap.
-#' @param metric Rewiring metric used for the heatmap, \code{"rewiring_score"}
-#'   or \code{"regulon_jaccard"}.
+#' @param metric Rewiring metric used for the heatmap, `"rewiring_score"`
+#'   or `"regulon_jaccard"`.
 #' @param weight_column Weight column used when exporting networks.
 #' @return A patchwork/ggplot object.
 #' @export
@@ -4970,11 +4965,11 @@ plot_rewiring_overview_figure <- function(
   metric = c("rewiring_score", "regulon_jaccard"),
   weight_column = "weight"
 ) {
-  check_r(c("ComplexHeatmap", "circlize", "patchwork", "thisplot"), strict = TRUE, verbose = FALSE)
+  check_r(c("ComplexHeatmap", "circlize", "patchwork", "thisplot"), install = FALSE, strict = TRUE, verbose = FALSE)
   if (!methods::is(object, "Seurat")) {
-    stop(
-      "plot_rewiring_overview_figure: object must be a Seurat object.",
-      call. = FALSE
+    log_message(
+      "plot_rewiring_overview_figure: object must be a Seurat object",
+      message_type = "error"
     )
   }
   metric <- match.arg(metric)
@@ -4989,9 +4984,9 @@ plot_rewiring_overview_figure <- function(
     state_tbl <- state_tbl[state_tbl$state_id %in% state_ids, , drop = FALSE]
     state_tbl <- state_tbl[order(state_tbl$order_key), , drop = FALSE]
     if (nrow(state_tbl) < 2) {
-      stop(
-        "plot_rewiring_overview_figure: need at least two states in state_ids.",
-        call. = FALSE
+      log_message(
+        "plot_rewiring_overview_figure: need at least two states in state_ids",
+        message_type = "error"
       )
     }
     state_pairs_df <- data.frame(
@@ -5030,12 +5025,13 @@ plot_rewiring_overview_figure <- function(
 }
 
 #' @title Plot manuscript Figure 3 key-TF summary
+#' @md
 #' @inheritParams plot_tf_case_study
-#' @param tfs Optional TF vector. If \code{NULL}, select automatically.
+#' @param tfs Optional TF vector. If `NULL`, select automatically.
 #' @param top_tfs_heatmap Number of TFs shown in the global TF-dynamics heatmap.
-#' @param n_case_tfs Number of TFs selected automatically when \code{tfs=NULL}.
-#' @param feature_scores Optional integrated key-TF score table; when \code{NULL},
-#'   recomputed with \code{prioritize_features(strategy = "integrated")}.
+#' @param n_case_tfs Number of TFs selected automatically when `tfs=NULL`.
+#' @param feature_scores Optional integrated key-TF score table; when `NULL`,
+#'   recomputed with `prioritize_features(strategy = "integrated")`.
 #' @return A patchwork/ggplot object.
 #' @export
 plot_key_tf_summary_figure <- function(
@@ -5050,11 +5046,11 @@ plot_key_tf_summary_figure <- function(
   n_case_tfs = 6,
   feature_scores = NULL
 ) {
-  check_r(c("ComplexHeatmap", "circlize", "patchwork", "rlang", "thisplot"), strict = TRUE, verbose = FALSE)
+  check_r(c("ComplexHeatmap", "circlize", "patchwork", "rlang", "thisplot"), install = FALSE, strict = TRUE, verbose = FALSE)
   if (!methods::is(object, "Seurat")) {
-    stop(
-      "plot_key_tf_summary_figure: object must be a Seurat object.",
-      call. = FALSE
+    log_message(
+      "plot_key_tf_summary_figure: object must be a Seurat object",
+      message_type = "error"
     )
   }
   method <- match.arg(method)
@@ -5089,9 +5085,9 @@ plot_key_tf_summary_figure <- function(
   tfs <- unique(as.character(tfs))
   tfs <- tfs[!is.na(tfs) & nzchar(tfs)]
   if (length(tfs) == 0) {
-    stop(
-      "plot_key_tf_summary_figure: no TFs available for summary plotting.",
-      call. = FALSE
+    log_message(
+      "plot_key_tf_summary_figure: no TFs available for summary plotting",
+      message_type = "error"
     )
   }
 
@@ -5246,9 +5242,10 @@ plot_key_tf_summary_figure <- function(
 
 #' @title Plot state-level network summary metrics
 #'
+#' @md
 #' @inheritParams plot_network_summary
 #'
-#' @return A \code{ggplot} object.
+#' @return A `ggplot` object.
 #' @export
 plot_state_network_summary <- function(
   object,
@@ -5258,7 +5255,7 @@ plot_state_network_summary <- function(
   metrics = c("n_cells", "n_edges", "n_regulators", "n_targets"),
   weight_cutoff = NULL
 ) {
-  check_r(c("thisplot"), strict = TRUE, verbose = FALSE)
+  check_r(c("thisplot"), install = FALSE, strict = TRUE, verbose = FALSE)
   plot_network_summary(
     object = object,
     network = network,
@@ -5271,6 +5268,7 @@ plot_state_network_summary <- function(
 
 #' @title Plot adjacent-state TF rewiring heatmap
 #'
+#' @md
 #' @inheritParams plot_rewiring
 #'
 #' @return A grid grob for heatmaps, or a drawable plot object for set-overlap views.
@@ -5284,7 +5282,7 @@ plot_state_rewiring <- function(
   palette = "Chinese",
   palcolor = NULL
 ) {
-  check_r(c("ComplexHeatmap", "circlize", "thisplot"), strict = TRUE, verbose = FALSE)
+  check_r(c("ComplexHeatmap", "circlize", "thisplot"), install = FALSE, strict = TRUE, verbose = FALSE)
   type <- match.arg(type)
   plot_type <- match.arg(plot_type)
   plot_rewiring(

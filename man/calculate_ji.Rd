@@ -12,12 +12,12 @@ calculate_ji(network_table, ground_truth, tf_edges = FALSE)
 \item{ground_truth}{A data frame of ground truth network.}
 
 \item{tf_edges}{Whether to restrict the candidate edge universe to
-TF-to-gene edges. Default is `FALSE`.}
+TF-to-gene edges. Default is \code{FALSE}.}
 }
 \value{
-A list with a `metrics` data frame containing JI.
+A list with a \code{metrics} data frame containing JI.
 }
 \description{
-Calculates the Jaccard Index (JI) — the size of the intersection
-  divided by the size of the union of predicted and true edge sets.
+Computes the Jaccard index as the size of the intersection
+divided by the size of the union of predicted and true edge sets.
 }

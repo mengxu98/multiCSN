@@ -44,7 +44,7 @@ calculate_gene_rank(object, ...)
 \arguments{
 \item{object}{Network object}
 
-\item{...}{Additional arguments}
+\item{...}{Additional parameters to other functions.}
 
 \item{regulators}{Character vector, regulators to include}
 

@@ -71,7 +71,7 @@ test_that("parse_peak_ranges is vectorised across many peaks", {
 test_that("one unusually delimited peak does not disable the fast path", {
   ordinary <- paste0("chr1:", seq_len(100L), "-", seq_len(100L) + 1L)
   mixed <- c(ordinary, "chr1:extra:101-102")
-  parsed <- multiCSN:::split_peak_identifiers(mixed)
+  parsed <- split_peak_identifiers(mixed)
   expect_false(anyNA(parsed$chromosome))
   expect_identical(parsed$chromosome, c(rep("chr1", 100L), "chr1:extra"))
   expect_identical(
@@ -91,7 +91,7 @@ test_that("mixed delimiter batches match the original peak grammar", {
     paste0(chromosomes, separators, starts, separators, ends)
   )
   reference <- t(vapply(peaks, function(peak) {
-    for (pattern in multiCSN:::.peak_identifier_patterns) {
+    for (pattern in .peak_identifier_patterns) {
       matched <- regmatches(peak, regexec(pattern, peak, perl = TRUE))[[1L]]
       if (length(matched) == 4L) {
         return(matched[2:4])

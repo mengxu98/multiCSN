@@ -15,7 +15,8 @@ split_network_by_states(grnDF, states, state_network = NULL)
 If NULL, will assume states is ordered linear trajectory}
 }
 \value{
-list of GRNs across states and transitions
+A list of networks named \code{from..to}. Percent signs and dots that
+would make a boundary ambiguous are escaped as \verb{\%25} and \verb{\%2E}.
 }
 \description{
 Divides grnDF into states, filters interactions between genes not in same or consecutive states

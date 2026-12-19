@@ -33,7 +33,7 @@ files in \code{root} when \code{NULL}.}
 }
 \value{
 A named list of \code{data.table}s, one per endpoint. When a single
-  endpoint is requested with \code{simplify = TRUE}, that table.
+endpoint is requested with \code{simplify = TRUE}, that table.
 }
 \description{
 Read layered network endpoints from a result directory

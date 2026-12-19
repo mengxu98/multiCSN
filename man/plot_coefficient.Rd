@@ -41,7 +41,7 @@ Default is \code{3}.}
 \item{show_values}{Whether to show weight values on bars.
 Default is \code{TRUE}.}
 
-\item{...}{Additional arguments passed to \link[thisplot:plot_stat]{thisplot::plot_stat}.}
+\item{...}{Additional parameters to other functions.}
 }
 \value{
 A ggplot object
@@ -49,11 +49,6 @@ A ggplot object
 \description{
 Plot coefficients
 }
-\examples{
-\dontrun{
-data(example_matrix, package = "inferCSN")
-network_table <- inferCSN::inferCSN(example_matrix, targets = "g1")
-plot_coefficient(network_table)
-plot_coefficient(network_table, style = "binary")
-}
+\details{
+Arguments in \code{...} are forwarded to \link[thisplot:plot_stat]{thisplot::plot_stat}.
 }

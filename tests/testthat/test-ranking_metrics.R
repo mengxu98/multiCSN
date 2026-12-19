@@ -131,3 +131,35 @@ test_that("ranking_metrics rejects invalid budgets even when a class is absent",
   expect_identical(ranking_metrics(1:2, 0:1, c(1, 3, 1))$topk$top_k, c(1L, 2L, 1L))
   expect_identical(ranking_metrics(1:2, c(TRUE, TRUE), 3)$topk$top_k, 3L)
 })
+
+test_that("network comparisons align edges and use each list's own size", {
+  skip_if_not_installed("reshape2")
+  a <- data.frame(regulator = "A", target = "B", weight = 3)
+  b <- data.frame(regulator = "C", target = "D", weight = 4)
+  ab <- rbind(a, b)
+  result <- compute_frobenius_distance(list(a), list(b, ab, a))
+  expect_identical(result$group, rep(c("netlist2", "cross_comparison"), each = 3))
+  expect_equal(result$score, c(3, 5, 4, 5, 4, 0))
+  cross <- compute_frobenius_distance(list(ab), list(rbind(b, a)),
+    compare_within_netlist1 = FALSE, compare_within_netlist2 = FALSE
+  )
+  expect_equal(cross$score, 0)
+})
+
+test_that("short rankings do not share missing genes", {
+  skip_if_not_installed("igraph")
+  a <- data.frame(regulator = "A", target = "B", weight = 1)
+  b <- data.frame(regulator = "C", target = "D", weight = 1)
+  result <- compute_JI_topregs(list(a), list(a, b))
+  expect_equal(result$jaccard, c(0, 1, 0))
+  expect_error(compute_JI_topregs(list(a), list(b), n_regs = 0), "positive integer")
+})
+
+test_that("weighted communities use the weight column of each graph", {
+  skip_if_not_installed("igraph")
+  a <- data.frame(regulator = "A", target = "B", score = 3)
+  b <- rbind(a, data.frame(regulator = "B", target = "C", score = 4))
+  result <- diffnet_community_detection(list(a, b), use_weights = TRUE, weight_column = "score")
+  expect_equal(vapply(result, function(x) length(igraph::membership(x)), integer(1)), c(2, 3))
+  expect_error(diffnet_community_detection(list(a), use_weights = TRUE), "Missing edge weight")
+})

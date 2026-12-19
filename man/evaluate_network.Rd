@@ -7,16 +7,16 @@
 evaluate_network(network_table, ground_truth)
 }
 \arguments{
-\item{network_table}{Predicted edges, see \code{\link{as_edge_table}}.}
+\item{network_table}{Predicted edges, see \code{\link[=as_edge_table]{as_edge_table()}}.}
 
 \item{ground_truth}{Ground-truth edges with non-missing, non-empty endpoints.}
 }
 \value{
 A named list with \code{AUROC}, \code{AUPRC}, \code{AP},
-  \code{ACC}, \code{Precision}, \code{Recall}, \code{F1}, \code{JI},
-  \code{SI}, \code{EarlyPrecision}, \code{EPR}, \code{TopK},
-  \code{EarlySelectedEdges}, \code{EarlyTruePositives},
-  \code{PositiveRate} and \code{GoldEdges}.
+\code{ACC}, \code{Precision}, \code{Recall}, \code{F1}, \code{JI},
+\code{SI}, \code{EarlyPrecision}, \code{EPR}, \code{TopK},
+\code{EarlySelectedEdges}, \code{EarlyTruePositives},
+\code{PositiveRate} and \code{GoldEdges}.
 }
 \description{
 Scores a predicted network against a ground truth on the complete directed

@@ -29,7 +29,7 @@ state_dynamic(
 
 \item{pseudotime_column}{Metadata column containing pseudotime values.}
 
-\item{method}{The sole supported regression method, `"greedy_l0"`.}
+\item{method}{The sole supported regression method, \code{"greedy_l0"}.}
 
 \item{r_squared_threshold}{R-squared threshold.}
 
@@ -60,12 +60,14 @@ a cached density partition.}
 \item{min_cells}{Ignored. Retained for backwards compatibility; transition
 states are determined automatically.}
 
-\item{...}{Additional parameters forwarded to \code{inferCSN()} on
-\code{Network} objects.}
+\item{...}{Additional parameters to other functions.}
 }
 \value{
 A \code{Seurat} object with a dynamic network stored in CSNObject state.
 }
 \description{
 Infer dynamic state networks from density-partitioned pseudotime states
+}
+\details{
+Arguments in \code{...} are forwarded to \code{inferCSN()} on \code{Network} objects.
 }

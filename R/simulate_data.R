@@ -1,5 +1,6 @@
 #' Simulate data for testing inferCSN
 #'
+#' @md
 #' @param n_cells Number of cells to simulate
 #' @param n_genes Number of genes to simulate
 #' @param n_tfs Number of transcription factors
@@ -146,9 +147,10 @@ simulate_csn_data <- function(
 
 #' Create a Seurat object from simulated data
 #'
-#' @param sim_data Output from \code{\link{simulate_csn_data}}, or a list with
-#'   \code{expression_matrix}, \code{peak_matrix}, \code{tfs}, \code{targets},
-#'   \code{cell_metadata}, and \code{peak_annotations}.
+#' @md
+#' @param sim_data Output from [simulate_csn_data()], or a list with
+#'   `expression_matrix`, `peak_matrix`, `tfs`, `targets`,
+#'   `cell_metadata`, and `peak_annotations`.
 #' @param min_cells Include genes/peaks detected in at least this many cells
 #' @param min_features Include cells where at least this many genes are detected
 #' @param variable_features Number of variable features to select
@@ -157,10 +159,10 @@ simulate_csn_data <- function(
 #' @export
 #'
 #' @examples
-#' \dontrun{
-#' sim_data <- simulate_csn_data()
-#' seurat_obj <- create_seurat_object(sim_data)
-#' }
+#' set.seed(1)
+#' sim_data <- simulate_csn_data(n_genes = 80, n_tfs = 30, n_peaks = 300)
+#' seurat_obj <- create_seurat_object(sim_data, variable_features = 50)
+#' SeuratObject::Assays(seurat_obj)
 create_seurat_object <- function(
   sim_data,
   min_cells = 3,

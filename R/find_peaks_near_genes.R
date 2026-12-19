@@ -4,7 +4,7 @@ collapse_gene_bodies <- function(genes) {
   }
   gene_names <- as.character(S4Vectors::mcols(genes)$gene_name)
   if (is.null(gene_names) || length(gene_names) != length(genes)) {
-    stop("genes must carry a non-empty gene_name metadata column.", call. = FALSE)
+    log_message("genes must carry a non-empty gene_name metadata column", message_type = "error")
   }
   seq_chr <- as.character(GenomicRanges::seqnames(genes))
   str_chr <- as.character(GenomicRanges::strand(genes))
@@ -76,8 +76,9 @@ collapse_gene_bodies <- function(genes) {
 
 #' Find peaks or regions near gene body or TSS
 #'
-#' @param peaks A \code{GRanges} object with peak regions.
-#' @param genes A \code{GRanges} object with gene coordinates.
+#' @md
+#' @param peaks A `GRanges` object with peak regions.
+#' @param genes A `GRanges` object with gene coordinates.
 #' @param method Character specifying the method to link peak overlapping motif regions to nearby genes.
 #' One of 'Signac' or 'GREAT'.
 #' @param upstream Integer defining the distance upstream of the gene/TSS to consider.
@@ -85,8 +86,8 @@ collapse_gene_bodies <- function(genes) {
 #' @param extend Integer defining the distance from the upstream and downstream of the
 #' basal regulatory region. Used only when method is 'GREAT'.
 #' @param sep Vector of separators to use for genomic string.
-#' @param only_tss Logical value. Measure distance from the TSS (\code{TRUE})
-#' or from the entire gene body (\code{FALSE}).
+#' @param only_tss Logical value. Measure distance from the TSS (`TRUE`)
+#' or from the entire gene body (`FALSE`).
 #' @param verbose Logical value. Display messages
 #' @return A sparse binary Matrix with gene/peak matches.
 #' @export

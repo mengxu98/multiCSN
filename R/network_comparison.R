@@ -1,21 +1,25 @@
-#' @include setClass.R
-#' @include setGenerics.R
+#' @include set_class.R
+#' @include set_generics.R
 NULL
 
 
 edge_uniqueness_list <- function(grnDFs, tfs, weight_column) {
   if (length(grnDFs) < 2) {
-    stop("edge_uniqueness requires at least two networks in the list.")
+    log_message(
+      "edge_uniqueness requires at least two networks in the list",
+      message_type = "error"
+    )
   }
   genes <- unlist(lapply(grnDFs, function(x) union(x$target, x$regulator)), use.names = FALSE)
   genes <- unique(genes)
   tfs <- intersect(genes, tfs)
   if (length(tfs) == 0) {
-    stop("No regulators in tfs appear in the networks.")
+    log_message("No regulators in tfs appear in the networks", message_type = "error")
   }
 
   adj_list <- sapply(names(grnDFs), function(x) NULL)
 
+  check_r("igraph", install = FALSE, strict = TRUE, verbose = FALSE)
   for (df in names(adj_list)) {
     graph <- igraph::graph_from_data_frame(grnDFs[[df]][, c("regulator", "target", weight_column)], directed = TRUE)
     addvtcs <- setdiff(genes, igraph::V(graph)$name)
@@ -52,9 +56,11 @@ edge_uniqueness_list <- function(grnDFs, tfs, weight_column) {
 }
 
 #' @title Edge uniqueness across multiple GRNs
+#' @md
 #' @name edge_uniqueness
 #' @param object Named list of GRN data.frames (regulator, target, weight) or CSNObject.
-#' @param ... Passed to methods.
+#' @param ... Additional parameters to other functions.
+#' @return An edge uniqueness table or the object with this table stored.
 #' @rdname edge_uniqueness
 #' @export
 setGeneric(
@@ -65,6 +71,7 @@ setGeneric(
   }
 )
 
+#' @md
 #' @param tfs Transcription factors to restrict rows of adjacency.
 #' @param weight_column Column name for edge weights.
 #' @rdname edge_uniqueness
@@ -77,10 +84,11 @@ setMethod(
   }
 )
 
-#' @param network Name of dynamic network in \code{object@networks}.
-#' @param celltypes States to include; \code{NULL} for all.
-#' @param weight_cutoff Passed to \code{export_csn}.
-#' @param tfs If \code{NULL}, uses \code{object@metadata$tfs}.
+#' @md
+#' @param network Name of dynamic network in `object@networks`.
+#' @param celltypes States to include; `NULL` for all.
+#' @param weight_cutoff Passed to `export_csn`.
+#' @param tfs If `NULL`, uses `object@metadata$tfs`.
 #' @rdname edge_uniqueness
 #' @export
 setMethod(
@@ -102,12 +110,18 @@ setMethod(
     )
     nets <- GetNetwork(object, network = network)
     if (is.null(nets) || !is.list(nets) || length(nets) < 2) {
-      stop("edge_uniqueness requires a dynamic network with at least two states.")
+      log_message(
+        "edge_uniqueness requires a dynamic network with at least two states",
+        message_type = "error"
+      )
     }
     if (is.null(celltypes)) celltypes <- names(nets)
     celltypes <- intersect(celltypes, names(nets))
     if (length(celltypes) < 2) {
-      stop("Need at least two states with networks for edge_uniqueness.")
+      log_message(
+        "Need at least two states with networks for edge_uniqueness",
+        message_type = "error"
+      )
     }
 
     grnDFs <- lapply(celltypes, function(sid) {
@@ -121,13 +135,13 @@ setMethod(
     ok <- !sapply(grnDFs, is.null)
     grnDFs <- grnDFs[ok]
     names(grnDFs) <- celltypes[ok]
-    if (length(grnDFs) < 2) stop("Fewer than two non-empty networks after export.")
+    if (length(grnDFs) < 2) log_message("Fewer than two non-empty networks after export", message_type = "error")
 
     if (is.null(tfs)) {
       tfs <- csn_get_tfs(object)
     }
     if (is.null(tfs) || length(tfs) == 0) {
-      stop("Supply tfs= or initialize TFs with `find_motifs()`.")
+      log_message("Supply tfs= or initialize TFs with {.fn find_motifs}", message_type = "error")
     }
 
     res <- edge_uniqueness_list(grnDFs, tfs, weight_column)
@@ -159,8 +173,7 @@ setMethod(
 
 #' Compute a dynamic difference network
 #'
-#'
-#'
+#' @md
 #' @param edgeDF the result of running edge_uniqueness
 #' @param states list of state gene assignments
 #' @param condition condition of interest, should be one of the treatment (aka network name) or column names in edgeDF
@@ -171,7 +184,6 @@ setMethod(
 #' @return list of dataframes representing the dynamic difference network
 #'
 #' @export
-#'
 dynamic_difference_network <- function(
   edgeDF,
   states,
@@ -208,7 +220,7 @@ dynamic_difference_network <- function(
 
   conditions <- names(edgeDF[[1]])[!(names(edgeDF[[1]]) %in% c("target", "regulator", "min", "max", "diff"))]
   if (!(condition %in% conditions)) {
-    stop("condition not in network.")
+    log_message("condition not in network", message_type = "error")
   }
   diffnet <- lapply(edgeDF, function(x) x[, c("target", "regulator", condition, "diff")])
   diffnet <- lapply(diffnet, function(x) x[x$diff > diff_thresh, ])
@@ -219,7 +231,7 @@ dynamic_difference_network <- function(
   } else if (type == "off") {
     diffnet <- lapply(diffnet, function(x) x[x[, condition] < condition_thresh, ])
   } else {
-    stop("type should be 'on' or 'off'.")
+    log_message("type should be 'on' or 'off'", message_type = "error")
   }
 
   diffnet
@@ -228,6 +240,7 @@ dynamic_difference_network <- function(
 
 #' Perform community detection on a dynamic network
 #'
+#' @md
 #' @param diffnet diffnet
 #' @param method community detection method, currently only "louvain"
 #' @param use_weights whether or not to use edge weights (for weighted graphs)
@@ -242,30 +255,28 @@ diffnet_community_detection <- function(
   use_weights = FALSE,
   weight_column = NULL
 ) {
-  graphs <- lapply(diffnet, function(x) {
-    g <- igraph::graph_from_data_frame(x, directed = FALSE)
-    g
-  })
-
-  if (use_weights) {
-    weights <- igraph::edge_attr(x, weight_column)
-  } else {
+  if (!identical(method, "louvain")) {
+    log_message("Only the Louvain method is supported", message_type = "error")
+  }
+  check_r("igraph", install = FALSE, strict = TRUE, verbose = FALSE)
+  lapply(diffnet, function(edges) {
+    graph <- igraph::graph_from_data_frame(edges, directed = FALSE)
     weights <- NA
-  }
-
-  if (method == "louvain") {
-    communities <- lapply(graphs, function(x) {
-      c <- igraph::cluster_louvain(x, weights = weights)
-      c
-    })
-  }
-
-  communities
+    if (use_weights) {
+      column <- if (is.null(weight_column)) "weight" else weight_column
+      if (!column %in% igraph::edge_attr_names(graph)) {
+        log_message("Missing edge weight column {.val {column}}", message_type = "error")
+      }
+      weights <- igraph::edge_attr(graph, column)
+    }
+    igraph::cluster_louvain(graph, weights = weights)
+  })
 }
 
 
 #' Adds interaction type to dynamic differential network
 #'
+#' @md
 #' @param diffnet diffnet
 #' @param type "on" or "off" depending on the type of differential network. If "on" will assign type based on grnDF_on. Otherwise interaction assigned from grnDF_offlist.
 #' @param grnDF_on the static network in which diffnet edges are active
@@ -300,7 +311,7 @@ add_type <- function(
       x
     })
   } else {
-    stop("invalid type.")
+    log_message("invalid type", message_type = "error")
   }
 
   added
@@ -309,6 +320,7 @@ add_type <- function(
 
 #' Computes frobenius distance in a pairwise manner between two sets of networks
 #'
+#' @md
 #' @param netlist1 list of grnDFs
 #' @param netlist2 list of grnDFs
 #' @param weight_column	column name containing edge weights
@@ -325,223 +337,30 @@ compute_frobenius_distance <- function(
   compare_within_netlist1 = TRUE,
   compare_within_netlist2 = TRUE
 ) {
-  if (compare_within_netlist1) {
-    df1 <- data.frame(t(utils::combn(1:length(netlist1), 2)))
-    score <- c()
-    for (i in 1:nrow(df1)) {
-      net1 <- netlist1[[df1$X1[i]]]
-      net2 <- netlist1[[df1$X2[i]]]
-
-      net1 <- reshape2::acast(
-        net1,
-        regulator ~ target,
-        value.var = weight_column
-      )
-      net1[is.na(net1)] <- 0
-      net1 <- t(net1)
-
-      net2 <- reshape2::acast(
-        net2,
-        regulator ~ target,
-        value.var = weight_column
-      )
-      net2[is.na(net2)] <- 0
-      net2 <- t(net2)
-
-      rows <- union(rownames(net1), rownames(net2))
-      cols <- union(colnames(net1), colnames(net2))
-
-
-      missing <- setdiff(rows, rownames(net1))
-      addnet1 <- matrix(0, nrow = length(missing), ncol = ncol(net1))
-      rownames(addnet1) <- missing
-      colnames(addnet1) <- colnames(net1)
-      net1 <- rbind(net1, addnet1)
-
-      missing <- setdiff(rows, rownames(net2))
-      addnet2 <- matrix(0, nrow = length(missing), ncol = ncol(net2))
-      rownames(addnet2) <- missing
-      colnames(addnet2) <- colnames(net2)
-      net2 <- rbind(net2, addnet2)
-
-      missing <- setdiff(cols, colnames(net1))
-      addnet1 <- matrix(0, nrow = nrow(net1), ncol = length(missing))
-      rownames(addnet1) <- rownames(net1)
-      colnames(addnet1) <- missing
-      net1 <- cbind(net1, addnet1)
-
-      missing <- setdiff(cols, colnames(net2))
-      addnet2 <- matrix(0, nrow = nrow(net2), ncol = length(missing))
-      rownames(addnet2) <- rownames(net2)
-      colnames(addnet2) <- missing
-      net2 <- cbind(net2, addnet2)
-
-
-      net1 <- net1[rows, cols]
-      net2 <- net2[rows, cols]
-
-      diff <- net1 - net2
-      score <- c(score, norm(diff, "F"))
-    }
-
-    df1$score <- score
+  check_r("reshape2", install = FALSE, strict = TRUE, verbose = FALSE)
+  as_matrix <- function(edges) {
+    mat <- reshape2::acast(edges, regulator ~ target, value.var = weight_column)
+    mat[is.na(mat)] <- 0
+    mat
   }
-
-
-  if (compare_within_netlist2) {
-    df2 <- data.frame(t(utils::combn(1:length(netlist1), 2)))
-    score <- c()
-
-    for (i in 1:nrow(df2)) {
-      net1 <- netlist2[[df2$X1[i]]]
-      net2 <- netlist2[[df2$X2[i]]]
-
-      net1 <- reshape2::acast(
-        net1,
-        regulator ~ target,
-        value.var = weight_column
-      )
-      net1[is.na(net1)] <- 0
-      net1 <- t(net1)
-
-      net2 <- reshape2::acast(
-        net2,
-        regulator ~ target,
-        value.var = weight_column
-      )
-      net2[is.na(net2)] <- 0
-      net2 <- t(net2)
-
-      rows <- union(rownames(net1), rownames(net2))
-      cols <- union(colnames(net1), colnames(net2))
-
-
-      missing <- setdiff(rows, rownames(net1))
-      addnet1 <- matrix(0, nrow = length(missing), ncol = ncol(net1))
-      rownames(addnet1) <- missing
-      colnames(addnet1) <- colnames(net1)
-      net1 <- rbind(net1, addnet1)
-
-      missing <- setdiff(rows, rownames(net2))
-      addnet2 <- matrix(0, nrow = length(missing), ncol = ncol(net2))
-      rownames(addnet2) <- missing
-      colnames(addnet2) <- colnames(net2)
-      net2 <- rbind(net2, addnet2)
-
-      missing <- setdiff(cols, colnames(net1))
-      addnet1 <- matrix(0, nrow = nrow(net1), ncol = length(missing))
-      rownames(addnet1) <- rownames(net1)
-      colnames(addnet1) <- missing
-      net1 <- cbind(net1, addnet1)
-
-      missing <- setdiff(cols, colnames(net2))
-      addnet2 <- matrix(0, nrow = nrow(net2), ncol = length(missing))
-      rownames(addnet2) <- rownames(net2)
-      colnames(addnet2) <- missing
-      net2 <- cbind(net2, addnet2)
-
-
-      net1 <- net1[rows, cols]
-      net2 <- net2[rows, cols]
-
-      diff <- net1 - net2
-      score <- c(score, norm(diff, "F"))
-    }
-
-    df2$score <- score
+  distance <- function(x, y) {
+    rows <- union(rownames(x), rownames(y))
+    cols <- union(colnames(x), colnames(y))
+    delta <- matrix(0, length(rows), length(cols), dimnames = list(rows, cols))
+    delta[rownames(x), colnames(x)] <- x
+    delta[rownames(y), colnames(y)] <- delta[rownames(y), colnames(y), drop = FALSE] - y
+    norm(delta, "F")
   }
-
-
-  df3 <- data.frame(
-    expand.grid(1:length(netlist1), 1:length(netlist2))
+  compare_network_pairs(
+    lapply(netlist1, as_matrix), lapply(netlist2, as_matrix),
+    compare_within_netlist1, compare_within_netlist2, distance, "score"
   )
-  colnames(df3) <- c("X1", "X2")
-  score <- c()
-
-  for (i in 1:nrow(df3)) {
-    net1 <- netlist1[[df3$X1[i]]]
-    net2 <- netlist2[[df3$X2[i]]]
-
-    net1 <- reshape2::acast(
-      net1,
-      regulator ~ target,
-      value.var = weight_column
-    )
-    net1[is.na(net1)] <- 0
-    net1 <- t(net1)
-
-    net2 <- reshape2::acast(
-      net2,
-      regulator ~ target,
-      value.var = weight_column
-    )
-    net2[is.na(net2)] <- 0
-    net2 <- t(net2)
-
-    rows <- union(rownames(net1), rownames(net2))
-    cols <- union(colnames(net1), colnames(net2))
-
-
-    missing <- setdiff(rows, rownames(net1))
-    addnet1 <- matrix(0, nrow = length(missing), ncol = ncol(net1))
-    rownames(addnet1) <- missing
-    colnames(addnet1) <- colnames(net1)
-    net1 <- rbind(net1, addnet1)
-
-    missing <- setdiff(rows, rownames(net2))
-    addnet2 <- matrix(0, nrow = length(missing), ncol = ncol(net2))
-    rownames(addnet2) <- missing
-    colnames(addnet2) <- colnames(net2)
-    net2 <- rbind(net2, addnet2)
-
-    missing <- setdiff(cols, colnames(net1))
-    addnet1 <- matrix(0, nrow = nrow(net1), ncol = length(missing))
-    rownames(addnet1) <- rownames(net1)
-    colnames(addnet1) <- missing
-    net1 <- cbind(net1, addnet1)
-
-    missing <- setdiff(cols, colnames(net2))
-    addnet2 <- matrix(0, nrow = nrow(net2), ncol = length(missing))
-    rownames(addnet2) <- rownames(net2)
-    colnames(addnet2) <- missing
-    net2 <- cbind(net2, addnet2)
-
-
-    net1 <- net1[rows, cols]
-    net2 <- net2[rows, cols]
-
-    diff <- net1 - net2
-    score <- c(score, norm(diff, "F"))
-  }
-
-  df3$score <- score
-
-
-  if (compare_within_netlist1) {
-    df1$group <- "netlist1"
-  }
-  if (compare_within_netlist2) {
-    df2$group <- "netlist2"
-  }
-  df3$group <- "cross_comparison"
-
-  if (compare_within_netlist1 & compare_within_netlist2) {
-    df <- rbind(df1, df2)
-    df <- rbind(df, df3)
-  } else if (compare_within_netlist2) {
-    df <- rbind(df2, df3)
-  } else if (compare_within_netlist1) {
-    df <- rbind(df1, df3)
-  } else {
-    df <- df3
-  }
-
-  df
 }
 
 
 #' Computes Jaccard similarity between top regulators in two sets of networks
 #'
+#' @md
 #' @param netlist1 list of grnDFs
 #' @param netlist2 list of grnDFs
 #' @param n_regs the number of top regulators to compare from each network
@@ -551,7 +370,6 @@ compute_frobenius_distance <- function(
 #' @return dataframe of Jaccard similarities of top regulators
 #'
 #' @export
-#'
 compute_JI_topregs <- function(
   netlist1,
   netlist2,
@@ -559,105 +377,47 @@ compute_JI_topregs <- function(
   compare_within_netlist1 = TRUE,
   compare_within_netlist2 = TRUE
 ) {
-  if (compare_within_netlist1) {
-    df1 <- data.frame(t(utils::combn(1:length(netlist1), 2)))
-    score <- c()
+  if (!is.numeric(n_regs) || length(n_regs) != 1L || !is.finite(n_regs) ||
+      n_regs < 1 || n_regs != floor(n_regs)) {
+    log_message("Supply a positive integer for {.arg n_regs}", message_type = "error")
+  }
+  top_genes <- function(network) {
+    utils::head(calculate_gene_rank(network)$gene, n_regs)
+  }
+  jaccard <- function(x, y) {
+    length(intersect(x, y)) / length(union(x, y))
+  }
+  compare_network_pairs(
+    lapply(netlist1, top_genes), lapply(netlist2, top_genes),
+    compare_within_netlist1, compare_within_netlist2, jaccard, "jaccard"
+  )
+}
 
-    for (i in 1:nrow(df1)) {
-      net1 <- netlist1[[df1$X1[i]]]
-      net2 <- netlist1[[df1$X2[i]]]
-
-      net1_ranks <- compute_pagerank(list(X = net1))
-      net2_ranks <- compute_pagerank(list(X = net2))
-
-      net1_topregs <- net1_ranks$X$gene[1:n_regs]
-      net2_topregs <- net2_ranks$X$gene[1:n_regs]
-
-      ji <- length(
-        intersect(net1_topregs, net2_topregs)
-      ) / length(union(net1_topregs, net2_topregs))
-
-      score <- c(score, ji)
+compare_network_pairs <- function(first, second, within_first, within_second, metric, column) {
+  pairs <- function(x, y, group) {
+    if (group == "cross_comparison") {
+      indices <- expand.grid(X1 = seq_along(x), X2 = seq_along(y), KEEP.OUT.ATTRS = FALSE)
+    } else {
+      if (length(x) < 2L) return(NULL)
+      indices <- data.frame(t(utils::combn(seq_along(x), 2L)))
     }
-
-    df1$jaccard <- score
+    indices[[column]] <- vapply(seq_len(nrow(indices)), function(i) {
+      metric(x[[indices$X1[i]]], y[[indices$X2[i]]])
+    }, numeric(1))
+    indices$group <- rep(group, nrow(indices))
+    indices
   }
-
-
-  if (compare_within_netlist2) {
-    df2 <- data.frame(t(utils::combn(1:length(netlist2), 2)))
-    score <- c()
-
-    for (i in 1:nrow(df2)) {
-      net1 <- netlist2[[df2$X1[i]]]
-      net2 <- netlist2[[df2$X2[i]]]
-
-      net1_ranks <- compute_pagerank(list(X = net1))
-      net2_ranks <- compute_pagerank(list(X = net2))
-
-      net1_topregs <- net1_ranks$X$gene[1:n_regs]
-      net2_topregs <- net2_ranks$X$gene[1:n_regs]
-
-      ji <- length(
-        intersect(net1_topregs, net2_topregs)
-      ) / length(union(net1_topregs, net2_topregs))
-
-      score <- c(score, ji)
-    }
-
-    df2$jaccard <- score
-  }
-
-
-  df3 <- data.frame(expand.grid(1:length(netlist1), 1:length(netlist2)))
-  colnames(df3) <- c("X1", "X2")
-  score <- c()
-
-  for (i in 1:nrow(df3)) {
-    net1 <- netlist1[[df3$X1[i]]]
-    net2 <- netlist2[[df3$X2[i]]]
-
-    net1_ranks <- compute_pagerank(list(X = net1))
-    net2_ranks <- compute_pagerank(list(X = net2))
-
-    net1_topregs <- net1_ranks$X$gene[1:n_regs]
-    net2_topregs <- net2_ranks$X$gene[1:n_regs]
-
-    ji <- length(
-      intersect(net1_topregs, net2_topregs)
-    ) / length(union(net1_topregs, net2_topregs))
-
-    score <- c(score, ji)
-  }
-
-  df3$jaccard <- score
-
-
-  if (compare_within_netlist1) {
-    df1$group <- "netlist1"
-  }
-  if (compare_within_netlist2) {
-    df2$group <- "netlist2"
-  }
-  df3$group <- "cross_comparison"
-
-  if (compare_within_netlist1 & compare_within_netlist2) {
-    df <- rbind(df1, df2)
-    df <- rbind(df, df3)
-  } else if (compare_within_netlist2) {
-    df <- rbind(df2, df3)
-  } else if (compare_within_netlist1) {
-    df <- rbind(df1, df3)
-  } else {
-    df <- df3
-  }
-
-  df
+  rbind(
+    if (within_first) pairs(first, first, "netlist1"),
+    if (within_second) pairs(second, second, "netlist2"),
+    pairs(first, second, "cross_comparison")
+  )
 }
 
 
 #' Plot the dynamic differential network
 #'
+#' @md
 #' @param grn the dynamic network
 #' @param tfs TFs
 #' @param only_TFs whether or not to only plot TFs and exclude non-regulators
@@ -666,14 +426,13 @@ compute_JI_topregs <- function(
 #' @return plot
 #'
 #' @export
-#'
 plot_dyn_diffnet <- function(
   grn,
   tfs,
   only_TFs = TRUE,
   order = NULL
 ) {
-  check_r(c("ggnetwork"), strict = TRUE, verbose = FALSE)
+  check_r(c("ggnetwork", "gridExtra", "igraph"), install = FALSE, strict = TRUE, verbose = FALSE)
   g <- list()
 
   if (!is.null(order)) {
@@ -720,7 +479,7 @@ plot_dyn_diffnet <- function(
       ggnetwork::geom_nodes(
         data = tfnet[tfnet$is_regulator == "TRUE", ],
         aes(x = x, y = y, xend = xend, yend = yend),
-        color = "#8C4985",
+        color = "#894276",
         size = 6,
         alpha = .8
       ) +
@@ -728,7 +487,7 @@ plot_dyn_diffnet <- function(
         data = tfnet,
         aes(x = x, y = y, label = name),
         size = 2.5,
-        color = "#5A8BAD"
+        color = "#4994C4"
       ) +
       ggnetwork::theme_blank() +
       ggtitle(names(grn)[i])
@@ -742,6 +501,7 @@ plot_dyn_diffnet <- function(
 
 #' Plot the dynamic differential network but colored by communities and optionally faded by betweenness
 #'
+#' @md
 #' @param grn the dynamic network
 #' @param tfs TFs
 #' @param only_TFs whether or not to only plot TFs and exclude non-regulators
@@ -758,7 +518,7 @@ plot_diffnet_detail <- function(
   order = NULL,
   compute_betweenness = TRUE
 ) {
-  check_r(c("ggnetwork"), strict = TRUE, verbose = FALSE)
+  check_r(c("RColorBrewer", "ggnetwork", "gridExtra", "igraph"), install = FALSE, strict = TRUE, verbose = FALSE)
   g <- list()
 
   if (!is.null(order)) {
@@ -826,7 +586,7 @@ plot_diffnet_detail <- function(
         scale_color_manual(values = cols) +
         ggnetwork::geom_nodes(data = tfnet, aes(x = x, y = y, xend = xend, yend = yend), color = "darkgray", size = 6, alpha = .5) +
         ggnetwork::geom_nodes(data = tfnet[tfnet$is_regulator == "TRUE", ], aes(x = x, y = y, xend = xend, yend = yend, color = communities, alpha = betweenness + .5), size = 6) +
-        ggnetwork::geom_nodelabel_repel(data = tfnet, aes(x = x, y = y, label = name), size = 2.5, color = "#5A8BAD") +
+        ggnetwork::geom_nodelabel_repel(data = tfnet, aes(x = x, y = y, label = name), size = 2.5, color = "#4994C4") +
         ggnetwork::theme_blank() +
         ggtitle(names(grn)[i])
     } else {
@@ -835,7 +595,7 @@ plot_diffnet_detail <- function(
         scale_color_manual(values = cols) +
         ggnetwork::geom_nodes(data = tfnet, aes(x = x, y = y, xend = xend, yend = yend), color = "darkgray", size = 6, alpha = .5) +
         ggnetwork::geom_nodes(data = tfnet[tfnet$is_regulator == "TRUE", ], aes(x = x, y = y, xend = xend, yend = yend, color = communities), alpha = .5, size = 6) +
-        ggnetwork::geom_nodelabel_repel(data = tfnet, aes(x = x, y = y, label = name), size = 2.5, color = "#5A8BAD") +
+        ggnetwork::geom_nodelabel_repel(data = tfnet, aes(x = x, y = y, label = name), size = 2.5, color = "#4994C4") +
         ggnetwork::theme_blank() +
         ggtitle(names(grn)[i])
     }

@@ -21,11 +21,14 @@ prioritize_features(
 
 \item{network}{Dynamic or static network name. Defaults to \code{DefaultNetwork(object)}.}
 
-\item{...}{Additional arguments forwarded to the underlying ranking or integrated-prioritization routine.}
+\item{...}{Additional parameters to other functions.}
 }
 \value{
 A data.frame of prioritized features.
 }
 \description{
 Prioritize network features using network or integrated evidence
+}
+\details{
+Arguments in \code{...} are forwarded to the underlying ranking or integrated-prioritization routine.
 }

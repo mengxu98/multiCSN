@@ -52,7 +52,7 @@ fit_models(object, ...)
 \arguments{
 \item{object}{The input data for model fitting}
 
-\item{...}{Additional arguments passed to methods}
+\item{...}{Additional parameters to other functions.}
 
 \item{regulators}{A character vector of regulators}
 

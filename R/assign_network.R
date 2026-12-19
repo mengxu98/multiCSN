@@ -1,5 +1,6 @@
 #' Assigns genes to states
 #'
+#' @md
 #' @param matrix genes-by-cells expression matrix
 #' @param dynamic_object individual path result of running define_states
 #' @param method method of assigning state genes, either "active_expression" (looks for active expression in state) or "DE" (looks for differentially expressed genes per state)
@@ -23,9 +24,9 @@ assign_network <- function(
 ) {
   dynamic_object <- normalize_state_data(dynamic_object)
   if (active_thresh < 0 | active_thresh > 1) {
-    stop("active_thresh must be between 0 and 1.")
+    log_message("active_thresh must be between 0 and 1", message_type = "error")
   }
-  message("Starting.")
+  log_message("Starting")
 
   dynamic_object <- dynamic_object[[2]]
 
@@ -132,7 +133,7 @@ assign_network <- function(
   if (forceGenes) {
     assignedGenes <- unique(unlist(states))
     orphanGenes <- setdiff(rownames(exp), assignedGenes)
-    message("There are ", length(orphanGenes), " orphan genes\n")
+    log_message("There are {length(orphanGenes)} orphan genes")
     for (oGene in orphanGenes) {
       xdat <- mean_expression[mean_expression$gene == oGene, ]
       state_id <- xdat[which.max(xdat$mean_expression), ]$state

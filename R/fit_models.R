@@ -1,9 +1,10 @@
-#' @include setGenerics.R
+#' @include set_generics.R
 
 #' @title Fit models for gene expression
 #'
 #' @description Fit statistical models to infer gene regulatory relationships
 #'
+#' @md
 #' @param object The input data for model fitting
 #' @param regulators A character vector of regulators
 #' @param targets A character vector of targets
@@ -25,11 +26,10 @@
 #' @param verbose Whether to show progress messages
 #' @param cores Number of cores for parallel processing
 #' @param celltype Current cell type being processed
-#' @param ... Additional arguments passed to methods
+#' @param ... Additional parameters to other functions.
 #'
 #' @return A list containing model coefficients and fit statistics
 #'
-#' @md
 #' @docType methods
 #' @rdname fit_models
 #' @export
@@ -77,16 +77,19 @@ setMethod(
       peak_to_gene_method <- match.arg(peak_to_gene_method)
       motif2tf <- NetworkTFs(object)
       if (is.null(motif2tf)) {
-        stop(
-          "Motif matches have not been found. ",
-          "Please run `find_motifs()` first."
+        log_message(
+          "Motif matches have not been found. Please run {.fn find_motifs} first",
+          message_type = "error"
         )
       }
       gene_annot <- Signac::Annotation(
         csn_get_assay(object, params$peak_assay)
       )
       if (is.null(gene_annot)) {
-        stop("Please provide a gene annotation for the ChromatinAssay.")
+        log_message(
+          "Please provide a gene annotation for the ChromatinAssay",
+          message_type = "error"
+        )
       }
     } else {
       thisutils::log_message(
@@ -167,7 +170,7 @@ setMethod(
           peak_data <- peak_data[, celltype_peaks]
           colnames(peak_data) <- celltype_peaks
         } else {
-          stop("No motifs data found for celltype ", celltype)
+          log_message("No motifs data found for celltype {celltype}", message_type = "error")
         }
       } else {
         peaks2motif <- regions@motifs@data[celltype_peaks, , drop = FALSE]

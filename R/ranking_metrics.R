@@ -5,29 +5,34 @@
 #' threshold are treated as one block, so every metric is invariant to the
 #' order of tied predictions.
 #'
-#' \code{ranking_metrics()} returns the threshold average precision
-#' (\code{average_precision}), the trapezoidal area under the precision-recall
-#' curve (\code{auprc}), the AUROC with average ranks for ties and expected
-#' precision, recall and F1 for each \code{top_k}, where a top-k boundary that
+#' `ranking_metrics()` returns the threshold average precision
+#' (`average_precision`), the trapezoidal area under the precision-recall
+#' curve (`auprc`), the AUROC with average ranks for ties and expected
+#' precision, recall and F1 for each `top_k`, where a top-k boundary that
 #' falls inside a tie block takes the block's expected positives.
 #'
+#' @md
 #' @param scores Numeric vector of prediction scores; larger is more confident.
 #' @param labels Logical or numeric 0/1 vector of truth labels, with the same
-#'   length as \code{scores}.
+#'   length as `scores`.
 #' @param top_k Non-empty numeric vector of positive whole-number edge budgets
-#'   no larger than \code{.Machine$integer.max}.
-#' @param k Edge budget for \code{expected_precision_at_k()}.
-#' @details \code{ranking_metrics()} requires at least one finite score and
-#'   rejects non-finite scores and missing labels. With both classes present,
-#'   budgets above the number of scores are reduced to that number.
-#' @return \code{ranking_metrics()} returns a list with \code{auroc},
-#'   \code{average_precision}, \code{auprc}, a \code{topk} data frame and the
-#'   descending score \code{order}. If either class is absent, the metrics
-#'   and cutoff scores are \code{NA} and the requested budgets are retained.
+#'   no larger than `.Machine$integer.max`.
+#' @param k Edge budget for `expected_precision_at_k()`.
+#'
+#' @return `ranking_metrics()` returns a list with `auroc`,
+#'   `average_precision`, `auprc`, a `topk` data frame and the
+#'   descending score `order`. If either class is absent, the metrics
+#'   and cutoff scores are `NA` and the requested budgets are retained.
 #'   The other functions return one number and drop pairs with missing labels
 #'   or non-finite scores. Average precision requires a positive label, AUROC
-#'   requires both classes, and expected precision at \code{k} requires a
-#'   usable pair and a positive budget; otherwise they return \code{NA}.
+#'   requires both classes, and expected precision at `k` requires a
+#'   usable pair and a positive budget; otherwise they return `NA`.
+#'
+#' @details `ranking_metrics()` requires at least one finite score and
+#'   rejects non-finite scores and missing labels. With both classes present,
+#'   budgets above the number of scores are reduced to that number.
+#' @name ranking_metrics
+#'
 #' @examples
 #' scores <- c(0.9, 0.8, 0.8, 0.3, 0.1)
 #' labels <- c(TRUE, FALSE, TRUE, FALSE, FALSE)
@@ -35,7 +40,6 @@
 #' tie_aware_auroc(labels = labels, scores = scores)
 #' tie_aware_average_precision(labels = labels, scores = scores)
 #' expected_precision_at_k(labels = labels, scores = scores, k = 2)
-#' @name ranking_metrics
 NULL
 
 #' @rdname ranking_metrics
@@ -44,19 +48,25 @@ ranking_metrics <- function(scores, labels,
                             top_k = c(25L, 50L, 100L, 200L, 500L, 1000L)) {
   if (!is.numeric(scores) || is.complex(scores) || !is.null(dim(scores)) ||
     !length(scores) || any(!is.finite(scores))) {
-    stop("`scores` must be a non-empty finite numeric vector.", call. = FALSE)
+    log_message("{.arg scores} must be a non-empty finite numeric vector", message_type = "error")
   }
   if (!(is.logical(labels) || is.numeric(labels)) || is.complex(labels) ||
     !is.null(dim(labels)) || any(!labels %in% c(0, 1))) {
-    stop("`labels` must be a logical vector or a numeric vector containing only 0 or 1, without missing values.", call. = FALSE)
+    log_message(
+      "{.arg labels} must be a logical vector or a numeric vector containing only 0 or 1, without missing values",
+      message_type = "error"
+    )
   }
   if (length(scores) != length(labels)) {
-    stop("scores and labels must have the same length.", call. = FALSE)
+    log_message("scores and labels must have the same length", message_type = "error")
   }
   if (!is.numeric(top_k) || is.complex(top_k) || !is.null(dim(top_k)) ||
     !length(top_k) || any(!is.finite(top_k) | top_k < 1 |
     top_k > .Machine$integer.max | top_k != trunc(top_k))) {
-    stop("`top_k` must be a non-empty numeric vector of positive integers up to .Machine$integer.max.", call. = FALSE)
+    log_message(
+      "{.arg top_k} must be a non-empty numeric vector of positive integers up to .Machine$integer.max",
+      message_type = "error"
+    )
   }
   scores <- as.numeric(scores)
   labels <- as.logical(labels)
@@ -125,7 +135,7 @@ ranking_inputs <- function(labels, scores) {
   labels <- as.logical(labels)
   scores <- suppressWarnings(as.numeric(scores))
   if (length(labels) != length(scores)) {
-    stop("labels and scores must have the same length.", call. = FALSE)
+    log_message("labels and scores must have the same length", message_type = "error")
   }
   keep <- !is.na(labels) & is.finite(scores)
   list(labels = labels[keep], scores = scores[keep])
@@ -196,17 +206,20 @@ expected_precision_at_k <- function(labels, scores, k) {
 #' Signed ordinal edge weights
 #'
 #' Converts signed coefficients into signed ranks in (0, 1]: magnitudes are
-#' ranked from strongest to weakest, magnitudes within \code{tolerance} share
+#' ranked from strongest to weakest, magnitudes within `tolerance` share
 #' one rank, and the sign of the coefficient is kept. Zero and non-finite
-#' coefficients receive weight 0. Use \code{\link{network_ordinal_weight}} when
+#' coefficients receive weight 0. Use [network_ordinal_weight()] when
 #' the rank should follow deletion evidence rather than the coefficient size.
 #'
+#' @md
 #' @param values Signed coefficients.
 #' @param tolerance Magnitudes closer than this are tied.
+#'
 #' @return Numeric vector of signed ordinal weights.
+#' @export
+#'
 #' @examples
 #' signed_ordinal_weight(c(-2, 1, 0, 2, 0.5))
-#' @export
 signed_ordinal_weight <- function(values, tolerance = 1e-12) {
   values <- suppressWarnings(as.numeric(values))
   out <- numeric(length(values))
@@ -240,21 +253,24 @@ signed_ordinal_weight <- function(values, tolerance = 1e-12) {
 #' Standardize an edge table
 #'
 #' Accepts the common layouts of predicted networks and ground truths
-#' (\code{regulator}/\code{target}, \code{Gene1}/\code{Gene2}, or the first two
-#' columns) and returns \code{regulator}, \code{target} and, for predictions,
-#' a numeric \code{weight}. The weight column is the first of \code{weight},
-#' \code{score}, \code{cor_value}, \code{importance}, \code{corr} and
-#' \code{value}, then the third column, otherwise 1.
+#' (`regulator`/`target`, `Gene1`/`Gene2`, or the first two
+#' columns) and returns `regulator`, `target` and, for predictions,
+#' a numeric `weight`. The weight column is the first of `weight`,
+#' `score`, `cor_value`, `importance`, `corr` and
+#' `value`, then the third column, otherwise 1.
 #'
+#' @md
 #' @param table A data frame of edges.
-#' @param weight Return a \code{weight} column.
+#' @param weight Return a `weight` column.
+#'
 #' @return A data frame.
+#' @export
+#'
 #' @examples
 #' as_edge_table(data.frame(Gene1 = "A", Gene2 = "B", EdgeWeight = 0.4))
-#' @export
 as_edge_table <- function(table, weight = TRUE) {
   if (is.null(table) || ncol(table) < 2L) {
-    stop("An edge table needs at least two columns.", call. = FALSE)
+    log_message("An edge table needs at least two columns", message_type = "error")
   }
   table <- as.data.frame(table, stringsAsFactors = FALSE)
   table_names <- tolower(colnames(table))
@@ -293,15 +309,18 @@ as_edge_table <- function(table, weight = TRUE) {
 
 #' Convert a square weight matrix to an edge table
 #'
+#' @md
 #' @param weight_matrix Target-by-regulator weight matrix (rows are targets,
 #'   columns are regulators).
 #' @param remove_self Drop self-edges.
-#' @return A data frame with \code{regulator}, \code{target} and \code{weight},
+#'
+#' @return A data frame with `regulator`, `target` and `weight`,
 #'   sorted by decreasing absolute weight.
+#' @export
+#'
 #' @examples
 #' m <- matrix(c(0, 0.2, -0.7, 0), 2, dimnames = list(c("A", "B"), c("A", "B")))
 #' weight_matrix_to_edges(m)
-#' @export
 weight_matrix_to_edges <- function(weight_matrix, remove_self = TRUE) {
   mat <- as.matrix(weight_matrix)
   if (is.null(rownames(mat))) {
@@ -347,13 +366,17 @@ weight_matrix_to_edges <- function(weight_matrix, remove_self = TRUE) {
 #' prediction tied at the ground-truth edge count, dividing by the number
 #' actually selected.
 #'
-#' @param network_table Predicted edges, see \code{\link{as_edge_table}}.
+#' @md
+#' @param network_table Predicted edges, see [as_edge_table()].
 #' @param ground_truth Ground-truth edges with non-missing, non-empty endpoints.
-#' @return A named list with \code{AUROC}, \code{AUPRC}, \code{AP},
-#'   \code{ACC}, \code{Precision}, \code{Recall}, \code{F1}, \code{JI},
-#'   \code{SI}, \code{EarlyPrecision}, \code{EPR}, \code{TopK},
-#'   \code{EarlySelectedEdges}, \code{EarlyTruePositives},
-#'   \code{PositiveRate} and \code{GoldEdges}.
+#'
+#' @return A named list with `AUROC`, `AUPRC`, `AP`,
+#'   `ACC`, `Precision`, `Recall`, `F1`, `JI`,
+#'   `SI`, `EarlyPrecision`, `EPR`, `TopK`,
+#'   `EarlySelectedEdges`, `EarlyTruePositives`,
+#'   `PositiveRate` and `GoldEdges`.
+#' @export
+#'
 #' @examples
 #' truth <- data.frame(regulator = c("A", "A", "B"), target = c("B", "C", "C"))
 #' prediction <- data.frame(
@@ -362,12 +385,14 @@ weight_matrix_to_edges <- function(weight_matrix, remove_self = TRUE) {
 #'   weight = c(0.9, 0.5, 0.4, 0.1)
 #' )
 #' str(evaluate_network(prediction, truth))
-#' @export
 evaluate_network <- function(network_table, ground_truth) {
   gt <- as_edge_table(ground_truth, weight = FALSE)
   if (anyNA(gt$regulator) || anyNA(gt$target) ||
       any(!nzchar(gt$regulator) | !nzchar(gt$target))) {
-    stop("Ground-truth edges require non-missing, non-empty endpoints.", call. = FALSE)
+    log_message(
+      "Ground-truth edges require non-missing, non-empty endpoints",
+      message_type = "error"
+    )
   }
   gt <- gt[gt$regulator != gt$target, , drop = FALSE]
   gt <- unique(gt)
@@ -403,7 +428,10 @@ evaluate_network <- function(network_table, ground_truth) {
   missing_pos <- n_true - explicit_pos
   missing_neg <- n_negative - (nrow(pred) - explicit_pos)
   if (missing_pos < 0 || missing_neg < 0) {
-    stop("Network evaluation encountered an invalid edge accounting state.", call. = FALSE)
+    log_message(
+      "Network evaluation encountered an invalid edge accounting state",
+      message_type = "error"
+    )
   }
   weights <- unique(pred$weight)
   block <- match(pred$weight, weights)

@@ -25,7 +25,7 @@ edge_uniqueness(object, ...)
 \arguments{
 \item{object}{Named list of GRN data.frames (regulator, target, weight) or CSNObject.}
 
-\item{...}{Passed to methods.}
+\item{...}{Additional parameters to other functions.}
 
 \item{tfs}{If \code{NULL}, uses \code{object@metadata$tfs}.}
 
@@ -36,6 +36,9 @@ edge_uniqueness(object, ...)
 \item{celltypes}{States to include; \code{NULL} for all.}
 
 \item{weight_cutoff}{Passed to \code{export_csn}.}
+}
+\value{
+An edge uniqueness table or the object with this table stored.
 }
 \description{
 Edge uniqueness across multiple GRNs

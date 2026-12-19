@@ -6,9 +6,9 @@
 #' @description
 #' Infers multilayer cell-state-specific gene regulatory networks and within-state regulatory dynamics from single-cell RNA and paired multiome data.
 #'
-#' @author Meng Xu (Maintainer), \email{mengxu98@qq.com}
+#' @author Meng Xu (Maintainer), <mengxu98@qq.com>
 #'
-#' @source \url{https://mengxu98.github.io/multiCSN/}
+#' @source <https://mengxu98.github.io/multiCSN/>
 #'
 #' @md
 #' @docType package
@@ -119,7 +119,7 @@ utils::globalVariables(
 #' A character vector with class `multicsn_logo`.
 #'
 #' @references
-#' \url{https://github.com/tidyverse/tidyverse/blob/main/R/logo.R}
+#' <https://github.com/tidyverse/tidyverse/blob/main/R/logo.R>
 #'
 #' @export
 #' @examples
@@ -164,15 +164,15 @@ multicsn_logo <- function(unicode = cli::is_utf8_output()) {
 
 #' @title Print logo
 #'
+#' @md
 #' @param x Input information.
-#' @param ... Other parameters.
+#' @param ... Additional parameters to other functions.
 #'
 #' @return Print the ASCII logo
 #'
 #' @method print multicsn_logo
 #'
 #' @export
-#'
 print.multicsn_logo <- function(x, ...) {
   cat(x, ..., sep = "\n")
   invisible(x)

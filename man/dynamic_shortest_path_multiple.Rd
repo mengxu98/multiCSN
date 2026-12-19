@@ -38,9 +38,9 @@ dynamic_shortest_path_multiple(object, ...)
 \S4method{dynamic_shortest_path_multiple}{CSNObject}(object, ...)
 }
 \arguments{
-\item{object}{A CSNObject with a dynamic network (states in object@networks[[network]]).}
+\item{object}{A CSNObject with a dynamic network (states in object@networks[\link[network:network]{network}]).}
 
-\item{...}{Arguments for other methods.}
+\item{...}{Additional parameters to other functions.}
 
 \item{regulators}{Starting genes/TFs.}
 

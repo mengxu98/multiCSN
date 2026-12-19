@@ -13,7 +13,7 @@ stratified_bootstrap_rows(pseudotime, strata = 10L)
 }
 \value{
 Integer vector of 1-based row indices of the same length as
-  \code{pseudotime}.
+\code{pseudotime}.
 }
 \description{
 Samples cell indices with replacement within equal-quantile pseudotime

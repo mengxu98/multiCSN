@@ -51,7 +51,7 @@ computing the partition.}
 }
 \value{
 If \code{object} is a \code{Seurat} object, returns the updated
-  object. Otherwise returns the partition result list.
+object. Otherwise returns the partition result list.
 }
 \description{
 Partition pseudotime states by density intersections

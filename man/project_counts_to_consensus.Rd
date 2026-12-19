@@ -17,9 +17,9 @@ project_counts_to_consensus(
 
 \item{peaks}{Peak identifiers of \code{counts} (defaults to its row names).}
 
-\item{consensus}{Consensus ranges from \code{\link{consensus_peak_set}}.}
+\item{consensus}{Consensus ranges from \code{\link[=consensus_peak_set]{consensus_peak_set()}}.}
 
-\item{type, require_one_to_one}{Passed to \code{\link{map_peaks_to_consensus}}.}
+\item{type, require_one_to_one}{Passed to \code{\link[=map_peaks_to_consensus]{map_peaks_to_consensus()}}.}
 }
 \value{
 Count matrix with one row per consensus region.

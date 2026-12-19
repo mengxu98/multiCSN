@@ -1,6 +1,7 @@
 #' Define states
 #'
-#' @param dynamic_object A trajectory result with a named vector of gene P values in \code{genes} and a cell table in \code{cells}, or a named list of such results. The cell table contains \code{pseudotime} and cell identifiers; group-based partitioning also requires \code{group}.
+#' @md
+#' @param dynamic_object A trajectory result with a named vector of gene P values in `genes` and a cell table in `cells`, or a named list of such results. The cell table contains `pseudotime` and cell identifiers; group-based partitioning also requires `group`.
 #' @param matrix genes-by-cells expression matrix, or a list of expression matrices per path. If list, names should match names of dynamic_object.
 #' @param method method to define states. Either "pseudotime", "cell_order", "group", "con_similarity", "kmeans", "hierarchical"
 #' @param num_states number of states to define. Ignored when explicit pseudotime cuts or group assignments define the states.
@@ -70,7 +71,7 @@ define_states <- function(
 
     if (method == "group") {
       if (is.null(group_assignments)) {
-        stop("Must provide group_assignments for group method.")
+        log_message("Must provide group_assignments for group method", message_type = "error")
       }
 
       path_dyn <- split_states_by_group(path_dyn, group_assignments)
@@ -114,6 +115,7 @@ define_states <- function(
 #'
 #' Splits data into states by assigning cells to states
 #'
+#' @md
 #' @param dynamic_object result of running findDynGenes or compileDynGenes
 #' @param cuts vector of pseudotime cutoffs
 #' @param state_names names of resulting states, must have length of length(cuts)+1
@@ -126,11 +128,11 @@ split_states_by_pseudotime <- function(dynamic_object, cuts, state_names = NULL)
   sampTab <- dynamic_object$cells
 
   if (max(cuts) > max(sampTab$pseudotime)) {
-    stop("Cuts must be within pseudotime.")
+    log_message("Cuts must be within pseudotime", message_type = "error")
   }
 
   if (!is.null(state_names) & (length(state_names) != length(cuts) + 1)) {
-    stop("Length of state_names must be equal to 1+length(cuts).")
+    log_message("Length of state_names must be equal to 1+length(cuts)", message_type = "error")
   }
 
   if (is.null(state_names)) {
@@ -151,6 +153,7 @@ split_states_by_pseudotime <- function(dynamic_object, cuts, state_names = NULL)
 #'
 #' Splits data into states given group assignment
 #'
+#' @md
 #' @param dynamic_object result of running findDynGenes or compileDynGenes
 #' @param assignment a list of vectors where names(assignment) are state names, and vectors contain groups belonging to corresponding state
 #'
@@ -175,6 +178,7 @@ split_states_by_group <- function(dynamic_object, assignment) {
 #' @description
 #'  Returns cuts to define states via sliding window comparison
 #'
+#' @md
 #' @param matrix genes-by-cells expression matrix
 #' @param dynamic_object result of running findDynGenes or define_states
 #' @param winSize number of cells to each side to compare each cell to
@@ -224,6 +228,7 @@ find_cuts_by_similarity <- function(
 #'
 #' Returns cuts to define states via clustering
 #'
+#' @md
 #' @param matrix genes-by-cells expression matrix
 #' @param dynamic_object result of running findDynGenes or define_states
 #' @param num_states the number of states
@@ -270,7 +275,7 @@ find_cuts_by_clustering <- function(
     cuts <- sort(cuts)
     cuts <- cuts[1:length(cuts) - 1]
   } else {
-    stop("method must be either 'kmeans' or 'hierarchical'.")
+    log_message("method must be either 'kmeans' or 'hierarchical'", message_type = "error")
   }
 
   cat("Cut points: ", cuts, "\n")
@@ -279,6 +284,7 @@ find_cuts_by_clustering <- function(
 
 #' Assigns genes to states
 #'
+#' @md
 #' @param matrix genes-by-cells expression matrix
 #' @param dynamic_object individual path result of running define_states
 #' @param method method of assigning state genes, either "active_expression" (looks for active expression in state) or "DE" (looks for differentially expressed genes per state)
@@ -290,7 +296,6 @@ find_cuts_by_clustering <- function(
 #'
 #' @return states a list detailing genes active in each state
 #' @export
-#'
 assign_genes_to_states <- function(
   matrix,
   dynamic_object,
@@ -303,7 +308,7 @@ assign_genes_to_states <- function(
 ) {
   dynamic_object <- normalize_state_data(dynamic_object)
   if (active_thresh < 0 | active_thresh > 1) {
-    stop("active_thresh must be between 0 and 1.")
+    log_message("active_thresh must be between 0 and 1", message_type = "error")
   }
 
 
@@ -407,7 +412,7 @@ assign_genes_to_states <- function(
   if (forceGenes) {
     assignedGenes <- unique(unlist(states))
     orphanGenes <- setdiff(rownames(exp), assignedGenes)
-    message("There are ", length(orphanGenes), " orphan genes\n")
+    log_message("There are {length(orphanGenes)} orphan genes")
     for (oGene in orphanGenes) {
       xdat <- mean_expression[mean_expression$gene == oGene, ]
       state_id <- xdat[which.max(xdat$mean_expression), ]$state
@@ -422,12 +427,14 @@ assign_genes_to_states <- function(
 
 #' Divides grnDF into states, filters interactions between genes not in same or consecutive states
 #'
+#' @md
 #' @param grnDF result of GRN reconstruction
 #' @param states result of running assign_genes_to_states
 #' @param state_network dataframe outlining higher level state connectivity (i.e. state transition network).
 #' If NULL, will assume states is ordered linear trajectory
 #'
-#' @return list of GRNs across states and transitions
+#' @return A list of networks named `from..to`. Percent signs and dots that
+#'   would make a boundary ambiguous are escaped as `%25` and `%2E`.
 #' @export
 split_network_by_states <- function(
   grnDF,
@@ -435,54 +442,55 @@ split_network_by_states <- function(
   state_network = NULL
 ) {
   states <- normalize_state_data(states)
-  if (!is.null(state_network)) {
-    state_network$from <- normalize_state_labels(state_network$from)
-    state_network$to <- normalize_state_labels(state_network$to)
-  }
   states$mean_expression <- NULL
-  all_dyngenes <- unique(unlist(states, use.names = FALSE))
-
-
+  labels <- names(states)
+  if (!length(labels) || anyNA(labels) || any(!nzchar(labels))) {
+    log_message("Supply named gene sets in {.arg states}", message_type = "error")
+  }
   if (is.null(state_network)) {
-    state_network <- data.frame(from = character(), to = character())
-    for (i in 1:(length(names(states)) - 1)) {
-      df <- data.frame(from = c(names(states)[i]), to = c(names(states)[i + 1]))
-      state_network <- rbind(state_network, df)
+    transitions <- data.frame(from = utils::head(labels, -1L), to = utils::tail(labels, -1L))
+  } else {
+    if (!all(c("from", "to") %in% names(state_network))) {
+      log_message("Supply {.arg from} and {.arg to} columns in {.arg state_network}", message_type = "error")
+    }
+    transitions <- data.frame(
+      from = normalize_state_labels(as.character(state_network$from)),
+      to = normalize_state_labels(as.character(state_network$to))
+    )
+    if (!all(c(transitions$from, transitions$to) %in% labels)) {
+      log_message("Unknown state in {.arg state_network}", message_type = "error")
     }
   }
-
-
-  state_network <- rbind(
-    state_network,
-    data.frame(from = names(states), to = names(states))
-  )
-
-
-  state_network$name <- paste(state_network[, 1], state_network[, 2], sep = "..")
-  GRN <- vector("list", nrow(state_network))
-  names(GRN) <- state_network$name
-
-  print(state_network)
-
-  for (t in 1:nrow(state_network)) {
-    from <- as.character(state_network[t, 1])
-    to <- as.character(state_network[t, 2])
-
-
-    temp <- grnDF[grnDF$regulator %in% states[[from]], ]
-
-
+  pairs <- unique(rbind(transitions, data.frame(from = labels, to = labels)))
+  target <- if ("target" %in% names(grnDF)) grnDF$target else grnDF$TG
+  if (is.null(target) || is.null(grnDF$regulator)) {
+    log_message("Expected regulator and target (or TG) columns", message_type = "error")
+  }
+  networks <- lapply(seq_len(nrow(pairs)), function(i) {
+    from <- pairs$from[i]
+    to <- pairs$to[i]
+    keep <- grnDF$regulator %in% states[[from]]
     if (from != to) {
-      remove_tgs_in_both <- intersect(states[[to]], states[[from]])
-      remove_tgs_in_neither <- intersect(setdiff(all_dyngenes, states[[from]]), setdiff(all_dyngenes, states[[to]]))
-
-      temp <- temp[!(temp$TG %in% remove_tgs_in_both), ]
-      temp <- temp[!(temp$TG %in% remove_tgs_in_neither), ]
+      keep <- keep & xor(target %in% states[[from]], target %in% states[[to]])
     }
+    grnDF[keep, , drop = FALSE]
+  })
+  names(networks) <- paste(encode_state_label(pairs$from), encode_state_label(pairs$to), sep = "..")
+  networks
+}
 
+encode_state_label <- function(x) {
+  escaped <- gsub("%", "%25", x, fixed = TRUE)
+  special <- startsWith(x, ".") | endsWith(x, ".") | grepl("..", x, fixed = TRUE)
+  escaped[special] <- gsub(".", "%2E", escaped[special], fixed = TRUE)
+  escaped
+}
 
-    GRN[[state_network[t, "name"]]] <- temp
+state_endpoints <- function(key) {
+  parts <- strsplit(key, "..", fixed = TRUE)[[1L]]
+  if (length(parts) == 1L) return(rep(key, 2L))
+  if (length(parts) != 2L || any(!nzchar(parts))) {
+    log_message("Ambiguous state transition {.val {key}}", message_type = "error")
   }
-
-  GRN
+  gsub("%25", "%", gsub("%2E", ".", parts, fixed = TRUE), fixed = TRUE)
 }

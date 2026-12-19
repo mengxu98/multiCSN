@@ -13,7 +13,7 @@ get_umap(x, n_pcs = NULL, verbose = TRUE, ...)
 
 \item{verbose}{Whether to print messages.}
 
-\item{...}{other parameters}
+\item{...}{Additional parameters to other functions.}
 }
 \value{
 umap

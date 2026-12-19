@@ -9,9 +9,11 @@ vignette: >
 
 ```{r setup, include = FALSE}
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
-run <- requireNamespace("BSgenome.Hsapiens.UCSC.hg38", quietly = TRUE) &&
-  requireNamespace("motifmatchr", quietly = TRUE)
-knitr::opts_chunk$set(eval = run)
+backends <- thisutils::check_r(
+  c("BSgenome.Hsapiens.UCSC.hg38", "motifmatchr", "TFBSTools"),
+  install = FALSE, strict = FALSE, verbose = FALSE
+)
+scan_motifs <- all(unlist(backends))
 options(log_message.verbose = FALSE)
 ```
 
@@ -30,18 +32,21 @@ groups to fit.
 library(multiCSN)
 set.seed(1)
 simulated <- simulate_csn_data(n_cells = 300, n_genes = 80, n_tfs = 30, n_peaks = 3000)
-object <- suppressWarnings(suppressMessages(create_seurat_object(simulated, variable_features = 50)))
+object <- create_seurat_object(simulated, variable_features = 50)
 object <- Signac::RunTFIDF(object, assay = "ATAC", verbose = FALSE)
 object
 ```
 
 ## Candidate catalogue
 
+Motif scanning requires `BSgenome.Hsapiens.UCSC.hg38` and `motifmatchr`. The bundled motifs use `TFBSTools`.
+`r if (!scan_motifs) paste("The remaining code is shown without execution. Missing packages:", paste(names(backends)[!unlist(backends)], collapse = ", "))`
+
 `prepare_candidates()` keeps every RNA gene as a candidate target, scans the
 peaks for motifs with the bundled `motifs` and `motif2tf` resources and
 records the TFs with a motif.
 
-```{r candidates}
+```{r candidates, eval = scan_motifs}
 genome <- BSgenome.Hsapiens.UCSC.hg38::BSgenome.Hsapiens.UCSC.hg38
 object <- prepare_candidates(object, group.by = "celltype", genome = genome, verbose = FALSE)
 get_attribute(object, attribute = "celltypes")
@@ -55,8 +60,8 @@ one normalization; `preset = "timepoint"` re-normalizes the group and requires
 targets and TFs to be detected in 20 cells. Any argument you pass overrides
 the preset.
 
-```{r fit}
-output <- file.path(tempdir(), "celltype_1")
+```{r fit, eval = scan_motifs}
+output <- tempfile("celltype_1-")
 fit <- fit_layered_network(
   object,
   cell_group = "celltype_1",
@@ -74,7 +79,7 @@ weights in `weight`.
 
 ## Reading results
 
-```{r read}
+```{r read, eval = scan_motifs}
 validate_network_endpoints(output)
 networks <- read_network_endpoints(output)
 names(networks)
@@ -83,7 +88,7 @@ head(networks$`TF-gene`)
 
 ## Comparing states
 
-```{r compare}
+```{r compare, eval = scan_motifs}
 other <- fit_layered_network(
   object, cell_group = "celltype_2", preset = "state", upstream = 5e7, verbose = FALSE
 )

@@ -11,7 +11,7 @@ find_communities(network_table, use_weights = FALSE, directed = FALSE)
 
 \item{use_weights}{whether or not to use edge weights (for weighted graphs)}
 
-\item{directed}{Default set to `FALSE`.
+\item{directed}{Default set to \code{FALSE}.
 If directed = TRUE, remember to flip target and regulator in diffnet dfs}
 }
 \value{

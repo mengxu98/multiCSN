@@ -14,7 +14,7 @@ map_peaks_to_consensus(
 \arguments{
 \item{peaks}{A \code{GRanges} or \code{"chr:start-end"} character vector.}
 
-\item{consensus}{Consensus ranges from \code{\link{consensus_peak_set}}.}
+\item{consensus}{Consensus ranges from \code{\link[=consensus_peak_set]{consensus_peak_set()}}.}
 
 \item{type}{Overlap type forwarded to \code{GenomicRanges::findOverlaps()}.
 The default requires each peak to fall inside one consensus region.}

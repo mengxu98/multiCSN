@@ -28,7 +28,7 @@ fit_within_state_dynamics(
 and \code{target} (and optionally \code{static_beta}).}
 
 \item{basis}{Numeric spline basis matrix (cells by spline degrees of
-freedom), typically from \code{\link{build_spline_design}()}.}
+freedom), typically from \code{\link[=build_spline_design]{build_spline_design()}}.}
 
 \item{grid_basis}{Intercept-augmented spline basis matrix evaluated on the
 reporting grid (grid points by \code{ncol(basis) + 1}).}
@@ -58,12 +58,12 @@ for \code{estimable}.}
 }
 \value{
 A \code{data.table} with fitted spline coefficients (\code{beta0},
-  \code{b1}..\code{bd}), curve summaries (\code{beta_start},
-  \code{beta_end}, \code{delta}, \code{amplitude}, \code{beta_min},
-  \code{beta_max}, \code{change_time_index}, \code{change_time}),
-  \code{delta_bic_dynamic}, \code{status}, \code{static_beta_spline},
-  \code{static_fraction}, \code{local_fraction}, \code{static_estimable}, and
-  \code{estimable}.
+\code{b1}..\code{bd}), curve summaries (\code{beta_start},
+\code{beta_end}, \code{delta}, \code{amplitude}, \code{beta_min},
+\code{beta_max}, \code{change_time_index}, \code{change_time}),
+\code{delta_bic_dynamic}, \code{status}, \code{static_beta_spline},
+\code{static_fraction}, \code{local_fraction}, \code{static_estimable}, and
+\code{estimable}.
 }
 \description{
 Evaluates time-varying regulatory coefficients \eqn{\beta_{r \to t}(u)} along

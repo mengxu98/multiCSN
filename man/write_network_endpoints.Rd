@@ -12,7 +12,7 @@ write_network_endpoints(
 )
 }
 \arguments{
-\item{fit}{A result of \code{\link{fit_layered_network}}.}
+\item{fit}{A result of \code{\link[=fit_layered_network]{fit_layered_network()}}.}
 
 \item{root}{Output directory.}
 

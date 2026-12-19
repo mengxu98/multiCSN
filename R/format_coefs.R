@@ -1,5 +1,6 @@
 #' @title Format network coefficients
 #'
+#' @md
 #' @param coefficients A data frame with coefficients
 #' @param variable variable
 #' @param adjust_method adjust_method

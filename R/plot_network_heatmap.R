@@ -1,10 +1,11 @@
 #' @title Plot a network heatmap
 #'
+#' @md
 #' @inheritParams inferCSN::network_format
 #' @param switch_matrix Convert edge tables to matrices.
 #' @param show_names Logical display control.
 #' @param heatmap_size_lock Use the requested dimensions as square-cell bounds.
-#'   If \code{FALSE}, choose the square-cell size automatically.
+#'   If `FALSE`, choose the square-cell size automatically.
 #' @param show_names_position Name placement for multiple heatmaps.
 #' @param heatmap_size,heatmap_height,heatmap_width Heatmap body bounds in cm.
 #'   Cell width and height are always equal.
@@ -80,8 +81,8 @@ plot_network_heatmap <- function(
   performance_ground_truth = NULL,
   truth_cell_border = TRUE,
   truth_cell_border_legend = TRUE,
-  truth_match_border_color = "#2E7D32",
-  truth_mismatch_border_color = "#F2C94C",
+  truth_match_border_color = "#4C8045",
+  truth_mismatch_border_color = "#F6C430",
   truth_cell_border_lwd = 1.2,
   border_color = "gray",
   heatmap_palette = NULL,
@@ -120,7 +121,7 @@ plot_network_heatmap <- function(
   row_title = "Regulators",
   heatmap_title_color = NULL
 ) {
-  check_r(c("ComplexHeatmap", "circlize", "patchwork", "thisplot"), strict = TRUE, verbose = FALSE)
+  check_r(c("ComplexHeatmap", "circlize", "patchwork", "thisplot"), install = FALSE, strict = TRUE, verbose = FALSE)
   show_names_position <- match.arg(show_names_position)
   if (is.null(heatmap_palcolor)) {
     heatmap_palcolor <- heatmap_color
@@ -131,9 +132,9 @@ plot_network_heatmap <- function(
   n_heatmaps <- if (is_network_list) length(network_table) else 1L
   if (!is.null(heatmap_title_color) &&
     length(heatmap_title_color) != n_heatmaps) {
-    stop(
-      "heatmap_title_color must contain one color per input network (",
-      n_heatmaps, "), including ground truth if present."
+    log_message(
+      "heatmap_title_color must contain one color per input network ({n_heatmaps}), including ground truth if present",
+      message_type = "error"
     )
   }
   if (is.null(row_anno)) {
@@ -350,10 +351,9 @@ plot_network_heatmap <- function(
   performance_title_label <- ""
   if (length(performance_metrics)) {
     if (is.null(performance_ground_truth)) {
-      stop(
-        "performance_ground_truth must be provided when performance_metrics ",
-        "is not \"none\" for a single network_table.",
-        call. = FALSE
+      log_message(
+        "performance_ground_truth must be provided when performance_metrics is not \"none\" for a single network_table",
+        message_type = "error"
       )
     }
     performance_title_label <- network_heatmap_performance_label(
@@ -464,7 +464,7 @@ network_to_heatmap_matrix <- function(
       valid_network_heatmap_name(network_table$col)
     network_table <- network_table[valid_edges, , drop = FALSE]
     if (!nrow(network_table)) {
-      stop("network_table contains no valid regulator-target pairs.")
+      log_message("network_table contains no valid regulator-target pairs", message_type = "error")
     }
     if (!is.numeric(network_table$value)) {
       value <- as.character(network_table$value)
@@ -527,7 +527,7 @@ network_to_aligned_heatmap_matrix <- function(
   regulators <- valid_network_heatmap_names(regulators)
   targets <- valid_network_heatmap_names(targets)
   if (!length(regulators) || !length(targets)) {
-    stop("network_table contains no valid regulator-target pairs.")
+    log_message("network_table contains no valid regulator-target pairs", message_type = "error")
   }
   aligned_matrix <- matrix(
     0,
@@ -577,10 +577,9 @@ network_heatmap_performance_metrics <- function(metrics) {
   )
   invalid <- setdiff(metrics, allowed)
   if (length(invalid)) {
-    stop(
-      "performance_metrics contains unsupported metric(s): ",
-      paste(invalid, collapse = ", "),
-      call. = FALSE
+    log_message(
+      "performance_metrics contains unsupported metric(s): {paste(invalid, collapse = \", \")}",
+      message_type = "error"
     )
   }
   metrics
@@ -597,7 +596,7 @@ network_heatmap_performance_title_labels <- function(
     return(labels)
   }
   if (is.null(ground_truth)) {
-    stop("performance_ground_truth must be provided.", call. = FALSE)
+    log_message("performance_ground_truth must be provided", message_type = "error")
   }
   for (i in seq_along(network_tables)) {
     if (i %in% skip) {
@@ -860,13 +859,13 @@ network_heatmap_grid_layout <- function(n, ncol = NULL, nrow = NULL) {
   if (!is.null(ncol)) {
     ncol <- as.integer(ncol)
     if (length(ncol) != 1 || is.na(ncol) || ncol < 1) {
-      stop("ncol must be a positive integer.", call. = FALSE)
+      log_message("ncol must be a positive integer", message_type = "error")
     }
   }
   if (!is.null(nrow)) {
     nrow <- as.integer(nrow)
     if (length(nrow) != 1 || is.na(nrow) || nrow < 1) {
-      stop("nrow must be a positive integer.", call. = FALSE)
+      log_message("nrow must be a positive integer", message_type = "error")
     }
   }
 
@@ -877,7 +876,7 @@ network_heatmap_grid_layout <- function(n, ncol = NULL, nrow = NULL) {
     nrow <- ceiling(n / ncol)
   }
   if (ncol * nrow < n) {
-    stop("ncol * nrow must be at least the number of heatmaps.", call. = FALSE)
+    log_message("ncol * nrow must be at least the number of heatmaps", message_type = "error")
   }
 
   list(ncol = ncol, nrow = nrow)
@@ -944,8 +943,8 @@ network_heatmap_truth_cell_borders <- function(
   weight_matrix,
   truth_matrix = NULL,
   skip = FALSE,
-  match_color = "#2E7D32",
-  mismatch_color = "#F2C94C"
+  match_color = "#4C8045",
+  mismatch_color = "#F6C430"
 ) {
   if (isTRUE(skip) || is.null(truth_matrix)) {
     return(NULL)
@@ -1004,8 +1003,8 @@ network_heatmap_truth_cell_summary <- function(
 network_heatmap_truth_cell_legend <- function(
   summaries,
   show = TRUE,
-  match_color = "#2E7D32",
-  mismatch_color = "#F2C94C",
+  match_color = "#4C8045",
+  mismatch_color = "#F6C430",
   visible = TRUE
 ) {
   if (!isTRUE(show) || is.null(summaries) || !length(summaries)) {
@@ -1093,11 +1092,11 @@ square_heatmap_cells <- function(ht, cell_size = NULL) {
   }
   if (!grid::is.unit(cell_size)) cell_size <- grid::unit(cell_size, "mm")
   if (!all(grid::unitType(cell_size) %in% c("mm", "cm", "inches", "points", "bigpts", "picas", "dida", "cicero"))) {
-    stop("cell_size must use absolute physical units.", call. = FALSE)
+    log_message("cell_size must use absolute physical units", message_type = "error")
   }
   edge <- grid::convertUnit(cell_size, "mm", valueOnly = TRUE)
   if (length(edge) != 1L || !is.finite(edge) || edge <= 0) {
-    stop("cell_size must be a positive physical length.", call. = FALSE)
+    log_message("cell_size must be a positive physical length", message_type = "error")
   }
   cell_size <- grid::unit(edge, "mm")
   ht@matrix_param$height <- nrow(ht@matrix) * cell_size + gaps[[1L]]
@@ -1195,9 +1194,7 @@ register_network_heatmap_grid_draw_method <- function(where = topenv(parent.fram
 }
 
 .onLoad <- function(libname, pkgname) {
-  if (isTRUE(thisutils::check_pkg_status("ComplexHeatmap"))) {
-    register_network_heatmap_grid_draw_method(asNamespace(pkgname))
-  }
+  register_network_heatmap_grid_draw_method(asNamespace(pkgname))
 }
 
 network_value_label <- function(network_table, switch_matrix = TRUE) {

@@ -2,7 +2,7 @@
 % Please edit documentation in R/network_heatmap.R
 \name{plot_top_features}
 \alias{plot_top_features}
-\title{quick plot of top regulators in dynamic networks}
+\title{Plot top regulators and targets across networks}
 \usage{
 plot_top_features(
   network_list,
@@ -16,9 +16,9 @@ plot_top_features(
 )
 }
 \arguments{
-\item{network_list}{the result of running split_network_by_states}
+\item{network_list}{A list of network tables with regulator, target and weight columns.}
 
-\item{gene_ranks}{the result of running compute_pagerank}
+\item{gene_ranks}{Optional per-network tables from \code{\link[=compute_pagerank]{compute_pagerank()}}.}
 
 \item{regulators}{regulators}
 
@@ -30,13 +30,13 @@ plot_top_features(
 
 \item{network_order}{which states or transitions to plot}
 
-\item{method}{Choose method to rank regulators for plot.
-Defaule set to `weight`, mean choose regulators rely weights in network infer by \link[inferCSN]{inferCSN}.
-Also can choose `page_rank`, then will ranking regulators rely the result of \link[igraph]{page_rank}.}
+\item{method}{How to select regulators. Use \code{"weight"} for the input network
+order or \code{"page_rank"} for ranks supplied in \code{gene_ranks} or computed by
+\code{\link[=calculate_gene_rank]{calculate_gene_rank()}}.}
 }
 \value{
-plot
+A patchwork of the selected networks with a shared legend.
 }
 \description{
-quick plot of top regulators in dynamic networks
+Plot top regulators and targets across networks
 }

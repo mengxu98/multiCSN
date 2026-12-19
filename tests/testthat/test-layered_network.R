@@ -4,26 +4,26 @@ test_that("row-compressed blocks reproduce sparse row subsetting", {
   dimnames(x) <- list(paste0("r", seq_len(40)), paste0("c", seq_len(12)))
   x[3, ] <- 0
   x[5, 1] <- 0
-  row_compressed <- multiCSN:::row_compressed_matrix(x)
+  row_compressed <- row_compressed_matrix(x)
   rows <- c(2L, 3L, 5L, 17L)
   reference <- Matrix::t(x[rows, , drop = FALSE])
-  block <- multiCSN:::row_compressed_block(row_compressed, rows)
+  block <- row_compressed_block(row_compressed, rows)
   expect_identical(block@i, reference@i)
   expect_identical(block@p, reference@p)
   expect_identical(block@x, reference@x)
   expect_identical(block@Dim, reference@Dim)
   expect_identical(
-    multiCSN:::row_compressed_nonzero(row_compressed, 3L), integer()
+    row_compressed_nonzero(row_compressed, 3L), integer()
   )
   expect_identical(
-    multiCSN:::row_compressed_nonzero(row_compressed, 5L),
+    row_compressed_nonzero(row_compressed, 5L),
     as.integer(which(x[5, ] != 0))
   )
   expect_equal(
-    multiCSN:::row_compressed_dense(row_compressed, 7L, ncol(x)),
+    row_compressed_dense(row_compressed, 7L, ncol(x)),
     as.numeric(x[7, ])
   )
-  expect_equal(dim(multiCSN:::row_compressed_block(row_compressed, integer())), c(12L, 0L))
+  expect_equal(dim(row_compressed_block(row_compressed, integer())), c(12L, 0L))
 })
 
 test_that("column-compressed blocks reproduce sparse column subsetting", {
@@ -33,7 +33,7 @@ test_that("column-compressed blocks reproduce sparse column subsetting", {
   x[, 3] <- 0
   for (columns in list(integer(), 3L, 1:5, c(14L, 2L, 14L, 18L))) {
     reference <- x[, columns, drop = FALSE]
-    block <- multiCSN:::column_compressed_block(x, columns)
+    block <- column_compressed_block(x, columns)
     expect_identical(block@i, reference@i)
     expect_identical(block@p, reference@p)
     expect_identical(block@x, reference@x)
@@ -52,7 +52,7 @@ test_that("sparse block assembly preserves slots and rejects invalid indices", {
   x[, 3] <- 0
   x[2, 2] <- NA_real_
   x[4, 5] <- Inf
-  rows <- multiCSN:::row_compressed_matrix(x)
+  rows <- row_compressed_matrix(x)
   for (selected in list(integer(), 3L, c(65L, 3L, 2L, 4L, 65L, 1L))) {
     for (by_row in c(FALSE, TRUE)) {
       source <- if (by_row) rows else x
@@ -67,17 +67,17 @@ test_that("sparse block assembly preserves slots and rejects invalid indices", {
         Dim = as.integer(c(if (by_row) ncol(source) else nrow(source), length(selected)))
       )
       actual <- if (by_row) {
-        multiCSN:::row_compressed_block(source, selected)
+        row_compressed_block(source, selected)
       } else {
-        multiCSN:::column_compressed_block(source, selected)
+        column_compressed_block(source, selected)
       }
       expect_identical(actual, expected)
       expect_true(methods::validObject(actual))
     }
   }
   for (bad in list(NA_integer_, 0L, -1L, 81L)) {
-    expect_error(multiCSN:::row_compressed_block(rows, bad), "Row indices")
-    expect_error(multiCSN:::column_compressed_block(x, bad), "Column indices")
+    expect_error(row_compressed_block(rows, bad), "Row indices")
+    expect_error(column_compressed_block(x, bad), "Column indices")
   }
 })
 
@@ -106,7 +106,7 @@ test_that("layered candidate construction matches the reference selection", {
     ),
     sparse = TRUE
   )
-  candidate <- multiCSN:::layered_candidate_functions(
+  candidate <- layered_candidate_functions(
     gene_by_cell = gene_by_cell, peaks2gene = peaks2gene,
     peak_tf_gate = peak_tf_gate, features = genes, regulators = colnames(peak_tf_gate),
     min_detected = 0L, endpoint = "tf_gene"
@@ -123,7 +123,7 @@ test_that("layered candidate construction matches the reference selection", {
     expected <- setdiff(expected, match(target, colnames(peak_tf_gate)))
     expect_identical(candidate(index), as.integer(expected))
   }
-  region_candidate <- multiCSN:::layered_candidate_functions(
+  region_candidate <- layered_candidate_functions(
     gene_by_cell = gene_by_cell, peaks2gene = peaks2gene,
     peak_tf_gate = peak_tf_gate, features = genes, regulators = colnames(peak_tf_gate),
     min_detected = 0L, endpoint = "tf_region"
@@ -166,7 +166,7 @@ test_that("region-gene layer matches the naive per-target reference", {
     response_chunk = 1024L, cores = 1L, max_support_size = NULL,
     min_improvement = 1e-10, verbose = FALSE
   )
-  fitted <- multiCSN:::fit_layered_region_gene(
+  fitted <- fit_layered_region_gene(
     peak_by_cell, gene_by_cell, genes, peaks2gene, settings
   )
   naive <- lapply(genes, function(target) {
@@ -258,11 +258,11 @@ test_that("checkpoints round-trip without changing the layered fit", {
   candidates <- function(index) seq_len(ncol(design))
   cache <- file.path(tempdir(), "layered-checkpoints")
   unlink(cache, recursive = TRUE)
-  first <- multiCSN:::fit_layered_shared_design(
+  first <- fit_layered_shared_design(
     design, Matrix::t(response), responses, candidates, "TF-gene", settings, cache
   )
   expect_true(length(list.files(cache, recursive = TRUE)) > 0L)
-  second <- multiCSN:::fit_layered_shared_design(
+  second <- fit_layered_shared_design(
     design, Matrix::t(response), responses, candidates, "TF-gene", settings, cache
   )
   expect_identical(first$edges, second$edges)
@@ -279,36 +279,39 @@ test_that("checkpoint identity rejects changed inputs and legacy parts", {
     peaks2gene = matrix(1, 1, 1), peak_tf_gate = matrix(1, 1, 1)
   )
   settings <- list(min_detected = 0L, cores = 1L, checkpoint_dir = root)
-  multiCSN:::layered_prepare_checkpoint(root, inputs, settings)
-  expect_silent(multiCSN:::layered_prepare_checkpoint(root, inputs, settings))
+  layered_prepare_checkpoint(root, inputs, settings)
+  expect_silent(layered_prepare_checkpoint(root, inputs, settings))
   parallel_settings <- settings
   parallel_settings$cores <- 2L
-  expect_silent(multiCSN:::layered_prepare_checkpoint(root, inputs, parallel_settings))
+  expect_silent(layered_prepare_checkpoint(root, inputs, parallel_settings))
   changed <- inputs
   changed$gene_by_cell[1, 1] <- 2
   expect_error(
-    multiCSN:::layered_prepare_checkpoint(root, changed, settings),
+    layered_prepare_checkpoint(root, changed, settings),
     "different input"
   )
   changed_settings <- settings
   changed_settings$min_detected <- 20L
   expect_error(
-    multiCSN:::layered_prepare_checkpoint(root, inputs, changed_settings),
+    layered_prepare_checkpoint(root, inputs, changed_settings),
     "different input"
   )
   unlink(file.path(root, "layered_checkpoint_identity.rds"))
   dir.create(file.path(root, "tf_gene_parts"))
   saveRDS(list(edges = data.frame()), file.path(root, "tf_gene_parts", "chunk_000001_000001.rds"))
   expect_error(
-    multiCSN:::layered_prepare_checkpoint(root, inputs, settings),
+    layered_prepare_checkpoint(root, inputs, settings),
     "no identity"
   )
 })
 
 test_that("parallel worker errors retain the original message", {
-  expect_error(
-    multiCSN:::layered_lapply(1:2, function(i) stop("target failed"), cores = 2L),
-    "target failed"
+  expect_warning(
+    expect_error(
+      layered_lapply(1:2, function(i) stop("target failed"), cores = 2L),
+      "target failed"
+    ),
+    "2 failed results"
   )
 })
 
@@ -316,7 +319,7 @@ test_that("PSOCK workers return ordered results", {
   previous <- getOption("multicsn.parallel_backend")
   on.exit(options(multicsn.parallel_backend = previous), add = TRUE)
   options(multicsn.parallel_backend = "psock")
-  observed <- multiCSN:::layered_lapply(1:3, function(i) i * i, cores = 2L)
+  observed <- layered_lapply(1:3, function(i) i * i, cores = 2L)
   expect_identical(unname(observed), list(1L, 4L, 9L))
 })
 
@@ -350,7 +353,7 @@ test_that("native sparse gathering preserves explicit values and logical fallbac
       x = if (logical_values) c(TRUE, FALSE, NA, TRUE) else c(0, -0, NaN, -Inf),
       dims = c(6L, 7L)
     )
-    rows <- multiCSN:::row_compressed_matrix(x)
+    rows <- row_compressed_matrix(x)
     for (selected in list(integer(), 2L, c(5L, 1L, 3L, 5L, 2L))) {
       for (by_row in c(FALSE, TRUE)) {
         source <- if (by_row) rows else x
@@ -362,7 +365,7 @@ test_that("native sparse gathering preserves explicit values and logical fallbac
           p = as.integer(c(0L, cumsum(lengths))), x = as.numeric(source@x[positions]),
           Dim = as.integer(c(if (by_row) ncol(source) else nrow(source), length(selected)))
         )
-        actual <- if (by_row) multiCSN:::row_compressed_block(source, selected) else multiCSN:::column_compressed_block(source, selected)
+        actual <- if (by_row) row_compressed_block(source, selected) else column_compressed_block(source, selected)
         expect_identical(actual, expected)
         expect_identical(serialize(actual, NULL), serialize(expected, NULL))
       }
@@ -385,8 +388,8 @@ test_that("layered binding preserves all internal table schemas and empty parts"
     parts <- list(first = part, NULL, empty(), last = part[3:1, , drop = FALSE])
     expected <- do.call(rbind, parts[c(1L, 4L)])
     rownames(expected) <- NULL
-    expect_identical(multiCSN:::layered_rbind(parts, empty), expected)
-    expect_identical(multiCSN:::layered_rbind(list(NULL, empty()), empty), empty())
+    expect_identical(layered_rbind(parts, empty), expected)
+    expect_identical(layered_rbind(list(NULL, empty()), empty), empty())
   }
 })
 
@@ -394,10 +397,10 @@ test_that("sparse gathering does not touch the random state and checks overflow"
   set.seed(10143)
   x <- methods::as(Matrix::rsparsematrix(8, 9, density = 0.2), "dgCMatrix")
   seed <- .Random.seed
-  multiCSN:::column_compressed_block(x, c(4L, 2L))
+  column_compressed_block(x, c(4L, 2L))
   expect_identical(.Random.seed, seed)
   expect_error(
-    multiCSN:::gather_sparse_block(c(0L, .Machine$integer.max), integer(), numeric(), c(1L, 1L), 1L),
+    gather_sparse_block(c(0L, .Machine$integer.max), integer(), numeric(), c(1L, 1L), 1L),
     "compressed matrix index limit"
   )
 })
@@ -416,23 +419,23 @@ test_that("native candidate unions preserve sparse value and ordering semantics"
     domain <- Matrix::rsparsematrix(11, 19, density = 0.3)
     gate@x[seq_len(4)] <- c(0, NA_real_, NaN, Inf)
     domain@x[seq_len(4)] <- c(0, NA_real_, NaN, -Inf)
-    g <- multiCSN:::row_compressed_matrix(gate)
-    d <- multiCSN:::row_compressed_matrix(domain)
+    g <- row_compressed_matrix(gate)
+    d <- row_compressed_matrix(domain)
     mapping <- sample(c(seq_len(17), NA_integer_), 19, replace = TRUE)
     for (row in seq_len(nrow(domain))) {
-      links <- mapping[multiCSN:::row_compressed_nonzero(d, row)]
+      links <- mapping[row_compressed_nonzero(d, row)]
       links <- links[!is.na(links)]
       expected <- sort(unique(unlist(lapply(links, function(i) {
         row_compressed_positive(g, i)
       }), use.names = FALSE)))
-      actual <- multiCSN:::sparse_candidate_union(
+      actual <- sparse_candidate_union(
         d@p, d@j, d@x, g@p, g@j, g@x, mapping, row, ncol(g)
       )
       expect_identical(actual, as.integer(expected))
     }
     for (row in seq_len(nrow(gate))) {
       expect_identical(
-        multiCSN:::positive_sparse_row(g@p, g@j, g@x, row),
+        positive_sparse_row(g@p, g@j, g@x, row),
         row_compressed_positive(g, row)
       )
     }
@@ -450,7 +453,7 @@ test_that("checkpoint identity detects package code changes without version chan
   writeBin(as.raw(1:5), file.path(package_root, "R", "multiCSN.rdb"))
   binary <- file.path(package_root, "libs", "multiCSN.so")
   writeBin(as.raw(1:9), binary)
-  original <- multiCSN:::layered_package_identity
+  original <- layered_package_identity
   testthat::local_mocked_bindings(
     layered_package_identity = function(root) original(package_root),
     .package = "multiCSN"
@@ -459,21 +462,21 @@ test_that("checkpoint identity detects package code changes without version chan
   on.exit(unlink(root, recursive = TRUE), add = TRUE)
   inputs <- list(cells = "c", features = "g", regulators = "r")
   settings <- list(cores = 1L)
-  multiCSN:::layered_prepare_checkpoint(root, inputs, settings)
-  expect_silent(multiCSN:::layered_prepare_checkpoint(root, inputs, settings))
+  layered_prepare_checkpoint(root, inputs, settings)
+  expect_silent(layered_prepare_checkpoint(root, inputs, settings))
   writeBin(as.raw(9:1), binary)
-  expect_error(multiCSN:::layered_prepare_checkpoint(root, inputs, settings), "different input")
+  expect_error(layered_prepare_checkpoint(root, inputs, settings), "different input")
   writeBin(as.raw(1:9), binary)
-  expect_silent(multiCSN:::layered_prepare_checkpoint(root, inputs, settings))
+  expect_silent(layered_prepare_checkpoint(root, inputs, settings))
   added <- file.path(package_root, "libs", "extra.dll")
   writeBin(as.raw(1:3), added)
-  expect_error(multiCSN:::layered_prepare_checkpoint(root, inputs, settings), "different input")
+  expect_error(layered_prepare_checkpoint(root, inputs, settings), "different input")
   unlink(added)
   unlink(binary)
-  expect_error(multiCSN:::layered_prepare_checkpoint(root, inputs, settings), "different input")
+  expect_error(layered_prepare_checkpoint(root, inputs, settings), "different input")
   writeBin(as.raw(1:9), binary)
   writeBin(as.raw(5:1), file.path(package_root, "R", "multiCSN.rdb"))
-  expect_error(multiCSN:::layered_prepare_checkpoint(root, inputs, settings), "different input")
+  expect_error(layered_prepare_checkpoint(root, inputs, settings), "different input")
 })
 
 test_that("shared Gram reuse preserves complete shared-design output", {
@@ -486,10 +489,10 @@ test_that("shared Gram reuse preserves complete shared-design output", {
     max_support_size = NULL, min_improvement = 1e-10
   )
   candidates <- function(i) seq_len(ncol(design))
-  reference <- multiCSN:::fit_layered_shared_design(
+  reference <- fit_layered_shared_design(
     design, response, paste0("g", seq_len(8)), candidates, "TF-gene", settings
   )
-  reused <- multiCSN:::fit_layered_shared_design(
+  reused <- fit_layered_shared_design(
     design, response, paste0("g", seq_len(8)), candidates, "TF-gene", settings,
     gram = crossprod(design)
   )
@@ -510,15 +513,15 @@ test_that("TF-region fitting preserves output with compatible and fallback kerne
     response_chunk = 2L, cores = 1L, exclude_response_alias = TRUE,
     max_support_size = NULL, min_improvement = 1e-10
   )
-  fit <- function(endpoint) multiCSN:::fit_layered_shared_design(
+  fit <- function(endpoint) fit_layered_shared_design(
     design, response, peaks, function(i) candidates[[i]], endpoint, settings
   )
   reference <- fit("TF-gene")
   reference$accounting$endpoint <- rep("TF-region", ncol(response))
   expect_gt(nrow(reference$edges), 0L)
   expect_identical(reference$accounting$n_candidates[[1L]], 1L)
-  compatible <- multiCSN:::candidate_crossprod_compatible()
-  native <- multiCSN:::sparse_candidate_crossprod
+  compatible <- candidate_crossprod_compatible()
+  native <- sparse_candidate_crossprod
   native_calls <- 0L
   testthat::local_mocked_bindings(
     sparse_candidate_crossprod = function(...) {
@@ -548,7 +551,7 @@ test_that("TF-region fitting preserves output with compatible and fallback kerne
 })
 
 test_that("candidate cross-products match Matrix with compatible arithmetic", {
-  skip_if_not(multiCSN:::candidate_crossprod_compatible())
+  skip_if_not(candidate_crossprod_compatible())
   set.seed(11391)
   design <- matrix(rnorm(133), ncol = 7)
   response <- Matrix::rsparsematrix(nrow(design), 5L, density = 0.35)
@@ -556,7 +559,7 @@ test_that("candidate cross-products match Matrix with compatible arithmetic", {
   candidates <- list(c(4L, 1L), 3L, integer(), c(2L, 5L, 3L))
   scales <- c(0.75, 0, 1.0, 1.5)
   variable <- c(TRUE, FALSE, TRUE, TRUE)
-  actual <- multiCSN:::sparse_candidate_crossprod(
+  actual <- sparse_candidate_crossprod(
     design, response@p, response@i, response@x, columns, candidates, scales, variable
   )
   raw <- as.matrix(Matrix::crossprod(design, response[, columns, drop = FALSE]))

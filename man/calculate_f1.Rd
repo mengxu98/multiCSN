@@ -12,12 +12,12 @@ calculate_f1(network_table, ground_truth, tf_edges = FALSE)
 \item{ground_truth}{A data frame of ground truth network.}
 
 \item{tf_edges}{Whether to restrict the candidate edge universe to
-TF-to-gene edges. Default is `FALSE`.}
+TF-to-gene edges. Default is \code{FALSE}.}
 }
 \value{
-A list with a `metrics` data frame containing F1.
+A list with a \code{metrics} data frame containing F1.
 }
 \description{
 Calculates the F1 score (harmonic mean of precision and recall)
-  for predicted edges against a ground truth network after optimal thresholding.
+for predicted edges against a ground truth network after optimal thresholding.
 }

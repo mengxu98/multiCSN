@@ -28,13 +28,13 @@ no larger than \code{.Machine$integer.max}.}
 }
 \value{
 \code{ranking_metrics()} returns a list with \code{auroc},
-  \code{average_precision}, \code{auprc}, a \code{topk} data frame and the
-  descending score \code{order}. If either class is absent, the metrics
-  and cutoff scores are \code{NA} and the requested budgets are retained.
-  The other functions return one number and drop pairs with missing labels
-  or non-finite scores. Average precision requires a positive label, AUROC
-  requires both classes, and expected precision at \code{k} requires a
-  usable pair and a positive budget; otherwise they return \code{NA}.
+\code{average_precision}, \code{auprc}, a \code{topk} data frame and the
+descending score \code{order}. If either class is absent, the metrics
+and cutoff scores are \code{NA} and the requested budgets are retained.
+The other functions return one number and drop pairs with missing labels
+or non-finite scores. Average precision requires a positive label, AUROC
+requires both classes, and expected precision at \code{k} requires a
+usable pair and a positive budget; otherwise they return \code{NA}.
 }
 \description{
 Ranking metrics for a score vector against binary labels. Scores tied at a
@@ -49,8 +49,8 @@ falls inside a tie block takes the block's expected positives.
 }
 \details{
 \code{ranking_metrics()} requires at least one finite score and
-  rejects non-finite scores and missing labels. With both classes present,
-  budgets above the number of scores are reduced to that number.
+rejects non-finite scores and missing labels. With both classes present,
+budgets above the number of scores are reduced to that number.
 }
 \examples{
 scores <- c(0.9, 0.8, 0.8, 0.3, 0.1)

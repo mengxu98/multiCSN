@@ -17,6 +17,6 @@ Project strongest sign-consistent mediated paths
 }
 \details{
 Paths within 1e-12 * (1 + abs(maximum evidence)) of the maximum
-  are numerical ties. Opposite-sign ties are excluded. The representative
-  region is lexicographically first; pair evidence remains the maximum.
+are numerical ties. Opposite-sign ties are excluded. The representative
+region is lexicographically first; pair evidence remains the maximum.
 }

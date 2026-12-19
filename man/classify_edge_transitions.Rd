@@ -31,8 +31,8 @@ direction column.}
 }
 \value{
 A \code{data.table} with the key columns,
-  \code{previous_direction}, \code{next_direction} and \code{topology_class};
-  edges present in only one state have \code{NA} on the other side.
+\code{previous_direction}, \code{next_direction} and \code{topology_class};
+edges present in only one state have \code{NA} on the other side.
 }
 \description{
 Merges two endpoint tables on their key columns and labels every edge as

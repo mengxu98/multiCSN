@@ -41,3 +41,27 @@ test_that("anchored windows retain their own nodes and labels", {
     expect_equal(sum(data$celltype == "early"), sum(data$celltype == "late"))
   }
 })
+
+test_that("PageRank selects genes by identifier with or without specified regulators", {
+  skip_if_not_installed("ggnetwork")
+  skip_if_not_installed("igraph")
+  skip_if_not_installed("patchwork")
+  edges <- data.frame(
+    regulator = c("A", "A", "B", "C"),
+    target = c("B", "C", "D", "D"),
+    weight = c(0.9, 0.5, 0.4, 0.3)
+  )
+  withr::local_pdf(NULL)
+  ranks <- data.frame(gene = c("D", "B", "A", "C"), page_rank = c(0.1, 0.2, 0.4, 0.3))
+  plot <- plot_top_features(list(S1 = edges), method = "page_rank")
+  expect_s3_class(plot[[1]], "ggplot")
+  fixed <- plot_top_features(list(S1 = edges), regulators = "A", method = "page_rank")
+  expect_setequal(fixed[[1]]$layers[[1]]$data$name, c("A", "B", "C"))
+  selected <- plot_top_features(list(S1 = edges), gene_ranks = list(S1 = ranks),
+    method = "page_rank", regulators_num = 1L, targets_num = 1L
+  )
+  expect_setequal(selected[[1]]$layers[[1]]$data$name, c("A", "C"))
+  top <- select_target_networks(list(S1 = edges), "D", list(S1 = ranks), "page_rank", 1L)
+  expect_identical(top$S1$regulator, "C")
+  expect_error(plot_top_features(list(S1 = edges), regulators = "absent"), "No edges")
+})
