@@ -41,7 +41,7 @@ Initiate the CSNObject object"><meta property="og:image" content="https://mengxu
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.svg" class="logo" alt=""><h1>Initiate object</h1>
-      <small class="dont-index">Source: <a href="https://github.com/mengxu98/multiCSN/blob/main/R/setGenerics.R" class="external-link"><code>R/setGenerics.R</code></a>, <a href="https://github.com/mengxu98/multiCSN/blob/main/R/initiate_object.R" class="external-link"><code>R/initiate_object.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/mengxu98/multiCSN/blob/main/R/set_generics.R" class="external-link"><code>R/set_generics.R</code></a>, <a href="https://github.com/mengxu98/multiCSN/blob/main/R/initiate_object.R" class="external-link"><code>R/initiate_object.R</code></a></small>
       <div class="d-none name"><code>initiate_object.Rd</code></div>
     </div>
 
@@ -100,7 +100,7 @@ Initiate the CSNObject object"><meta property="og:image" content="https://mengxu
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
-<dd><p>Additional arguments passed to marker detection functions.</p></dd>
+<dd><p>Additional parameters to other functions.</p></dd>
 
 
 <dt id="arg-regulators">regulators<a class="anchor" aria-label="anchor" href="#arg-regulators"></a></dt>
@@ -174,22 +174,15 @@ types) of character vectors per cell type.</p></dd>
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>CSNObject object.</p>
     </div>
+    <div class="section level2">
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
+    <p>Arguments in <code>...</code> are forwarded to marker detection functions.</p>
+    </div>
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="cn">FALSE</span><span class="op">)</span> <span class="op">{</span> <span class="co"># \dontrun{</span></span></span>
-<span class="r-in"><span><span class="co"># Supply a Seurat object containing RNA and chromatin accessibility assays.</span></span></span>
-<span class="r-in"><span><span class="va">object</span> <span class="op">&lt;-</span> <span class="fu">Seurat</span><span class="fu">::</span><span class="fu"><a href="https://satijalab.org/seurat/reference/NormalizeData.html" class="external-link">NormalizeData</a></span><span class="op">(</span><span class="va">object</span>, assay <span class="op">=</span> <span class="st">"RNA"</span>, verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="va">object</span> <span class="op">&lt;-</span> <span class="fu">Signac</span><span class="fu">::</span><span class="fu"><a href="https://stuartlab.org/signac/reference/RunTFIDF.html" class="external-link">RunTFIDF</a></span><span class="op">(</span><span class="va">object</span>, assay <span class="op">=</span> <span class="st">"peaks"</span>, verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
-<span class="r-in"><span></span></span>
-<span class="r-in"><span><span class="va">object</span> <span class="op">&lt;-</span> <span class="fu">initiate_object</span><span class="op">(</span></span></span>
-<span class="r-in"><span>  <span class="va">object</span>,</span></span>
-<span class="r-in"><span>  group.by <span class="op">=</span> <span class="st">"CellType"</span>,</span></span>
-<span class="r-in"><span>  rna_assay <span class="op">=</span> <span class="st">"RNA"</span>,</span></span>
-<span class="r-in"><span>  peak_assay <span class="op">=</span> <span class="st">"peaks"</span>,</span></span>
-<span class="r-in"><span>  verbose <span class="op">=</span> <span class="cn">FALSE</span></span></span>
-<span class="r-in"><span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="op">}</span> <span class="co"># }</span></span></span>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="st">"example_matrix"</span>, package <span class="op">=</span> <span class="st">"inferCSN"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">object</span> <span class="op">&lt;-</span> <span class="fu">initiate_object</span><span class="op">(</span><span class="va">example_matrix</span><span class="op">)</span></span></span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

@@ -25,7 +25,7 @@ coef(object, network = DefaultNetwork(object), celltypes = NULL, ...)
 
 - ...:
 
-  Other parameters
+  Additional parameters to other functions.
 
 ## Value
 

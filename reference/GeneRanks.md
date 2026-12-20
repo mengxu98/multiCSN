@@ -22,7 +22,7 @@ GeneRanks(object, ...)
 
 - ...:
 
-  Arguments for other methods
+  Additional parameters to other functions.
 
 - network:
 
@@ -31,3 +31,7 @@ GeneRanks(object, ...)
 - celltypes:
 
   Cell types to get ranks for; NULL for all.
+
+## Value
+
+The stored gene rankings, or NULL if unavailable.

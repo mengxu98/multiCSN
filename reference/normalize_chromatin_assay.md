@@ -48,9 +48,7 @@ normalize_chromatin_assay(
 
 - sep:
 
-  Character vector of two literal separators used in peak names.
-  Explicit values control coordinate parsing. If omitted, the supported
-  identifier forms are detected automatically.
+  Separator used in peak names.
 
 ## Value
 

@@ -16,7 +16,12 @@ with the cell groups to fit.
 library(multiCSN)
 set.seed(1)
 simulated <- simulate_csn_data(n_cells = 300, n_genes = 80, n_tfs = 30, n_peaks = 3000)
-object <- suppressWarnings(suppressMessages(create_seurat_object(simulated, variable_features = 50)))
+object <- create_seurat_object(simulated, variable_features = 50)
+#> Normalizing layer: counts
+#> Finding variable features for layer counts
+#> Centering and scaling data matrix
+#> Warning in Signac::CreateChromatinAssay(counts = atac_counts, ranges =
+#> grange_counts, : Overlapping ranges supplied. Ranges should be non-overlapping.
 object <- Signac::RunTFIDF(object, assay = "ATAC", verbose = FALSE)
 object
 #> An object of class Seurat 
@@ -27,6 +32,9 @@ object
 ```
 
 ## Candidate catalogue
+
+Motif scanning requires `BSgenome.Hsapiens.UCSC.hg38` and `motifmatchr`.
+The bundled motifs use `TFBSTools`.
 
 [`prepare_candidates()`](https://mengxu98.github.io/multiCSN/reference/prepare_candidates.md)
 keeps every RNA gene as a candidate target, scans the peaks for motifs
@@ -52,7 +60,7 @@ argument you pass overrides the preset.
 
 ``` r
 
-output <- file.path(tempdir(), "celltype_1")
+output <- tempfile("celltype_1-")
 fit <- fit_layered_network(
   object,
   cell_group = "celltype_1",

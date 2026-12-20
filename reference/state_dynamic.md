@@ -38,7 +38,7 @@ state_dynamic(
 
 - method:
 
-  The sole supported regression method, \`"greedy_l0"\`.
+  The sole supported regression method, `"greedy_l0"`.
 
 - r_squared_threshold:
 
@@ -99,10 +99,14 @@ state_dynamic(
 
 - ...:
 
-  Additional parameters forwarded to
-  [`inferCSN()`](https://mengxu98.github.io/multiCSN/reference/inferCSN.md)
-  on `Network` objects.
+  Additional parameters to other functions.
 
 ## Value
 
 A `Seurat` object with a dynamic network stored in CSNObject state.
+
+## Details
+
+Arguments in `...` are forwarded to
+[`inferCSN()`](https://mengxu98.github.io/multiCSN/reference/inferCSN.md)
+on `Network` objects.

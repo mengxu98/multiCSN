@@ -1,5 +1,15 @@
 # Changelog
 
+## multiCSN (development version)
+
+- fix: Use gene identifiers for PageRank plots and preserve state labels
+  in transition networks.
+- feat: Use `cores` for motif scanning in
+  [`find_motifs()`](https://mengxu98.github.io/multiCSN/reference/find_motifs.md)
+  and
+  [`prepare_candidates()`](https://mengxu98.github.io/multiCSN/reference/prepare_candidates.md).
+  The `motif_cores` argument is deprecated.
+
 ## multiCSN 0.1.0
 
 - Added compiled C++ (`RcppArmadillo`) within-state conditional

@@ -70,7 +70,7 @@ plotPerturbationTrajectory(
 
 - ...:
 
-  Additional arguments
+  Additional parameters to other functions.
 
 ## Value
 

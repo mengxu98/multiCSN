@@ -1,7 +1,7 @@
 # Prepare a multiome object for layered network inference
 
 Builds the candidate catalogue used by
-[`fit_layered_network`](https://mengxu98.github.io/multiCSN/reference/fit_layered_network.md):
+[`fit_layered_network()`](https://mengxu98.github.io/multiCSN/reference/fit_layered_network.md):
 it initializes the multiCSN state without marker filtering (every RNA
 gene is a candidate target), aligns the gene annotation with the peak
 chromosome names and scans the selected peaks for motifs.
@@ -22,8 +22,9 @@ prepare_candidates(
   exclude_exons = TRUE,
   align_annotation = TRUE,
   verbose = TRUE,
-  motif_cores = 1L,
-  motif_batch_size = 80L
+  cores = 1L,
+  motif_batch_size = 80L,
+  motif_cores = NULL
 )
 ```
 
@@ -53,14 +54,13 @@ prepare_candidates(
 - pfm, motif_tfs:
 
   Motif matrices and motif-to-TF map; default to the bundled
-  [`motifs`](https://mengxu98.github.io/multiCSN/reference/motifs.md)
-  and
-  [`motif2tf`](https://mengxu98.github.io/multiCSN/reference/motif2tf.md).
+  [motifs](https://mengxu98.github.io/multiCSN/reference/motifs.md) and
+  [motif2tf](https://mengxu98.github.io/multiCSN/reference/motif2tf.md).
 
 - backend:
 
   Motif scanning backend, see
-  [`find_motifs`](https://mengxu98.github.io/multiCSN/reference/find_motifs.md).
+  [`find_motifs()`](https://mengxu98.github.io/multiCSN/reference/find_motifs.md).
 
 - exclude_exons:
 
@@ -75,26 +75,20 @@ prepare_candidates(
 
   Print progress messages.
 
-- motif_cores:
+- cores:
 
   Number of parallel worker processes for batched `"motifmatchr"`
   scanning.
 
 - motif_batch_size:
 
-  Number of motifs per batch when `motif_cores > 1`.
+  Number of motifs per batch when `cores > 1`.
+
+- motif_cores:
+
+  Deprecated alias for `cores`. Supply only one of the two.
 
 ## Value
 
 The object with candidate genes, peaks, transcription factors and motif
 matches.
-
-## Examples
-
-``` r
-if (FALSE) { # \dontrun{
-genome <- BSgenome.Hsapiens.UCSC.hg38::BSgenome.Hsapiens.UCSC.hg38
-object <- prepare_candidates(object, group.by = "cell_type", genome = genome)
-fit <- fit_layered_network(object, cell_group = "HSC", preset = "state")
-} # }
-```

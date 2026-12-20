@@ -61,7 +61,7 @@
 - [`plot_tf_network()`](https://mengxu98.github.io/multiCSN/reference/plot_tf_network.md)
   : Plot TF network
 - [`plot_top_features()`](https://mengxu98.github.io/multiCSN/reference/plot_top_features.md)
-  : quick plot of top regulators in dynamic networks
+  : Plot top regulators and targets across networks
 - [`heatmap_by_treatment_group()`](https://mengxu98.github.io/multiCSN/reference/heatmap_by_treatment_group.md)
   : Useful plotting function to plot heatmap of module expression across
   time with pre-split matrix
@@ -215,7 +215,7 @@
   [`print(`*`<Modules>`*`)`](https://mengxu98.github.io/multiCSN/reference/print.md)
   [`print(`*`<Regions>`*`)`](https://mengxu98.github.io/multiCSN/reference/print.md)
   [`print(`*`<CSNObject>`*`)`](https://mengxu98.github.io/multiCSN/reference/print.md)
-  : Print Network objects
+  : Print network objects
 - [`add_interaction_type()`](https://mengxu98.github.io/multiCSN/reference/add_interaction_type.md)
   : add_interaction_type
 - [`add_type()`](https://mengxu98.github.io/multiCSN/reference/add_type.md)
@@ -369,7 +369,7 @@
 - [`motif2tf`](https://mengxu98.github.io/multiCSN/reference/motif2tf.md)
   : motif2tf
 - [`motifs`](https://mengxu98.github.io/multiCSN/reference/motifs.md) :
-  motifs
+  Transcription factor binding motifs
 
 ### Cell-type rewiring and state analysis
 
@@ -444,7 +444,7 @@
 - [`plot_tf_peak_overlap_scenic_style()`](https://mengxu98.github.io/multiCSN/reference/plot_tf_peak_overlap_scenic_style.md)
   : Plot TF-supported peak overlap across ordered states
 
-### Peak annotation and internal helpers
+### Peak annotation and network utilities
 
 - [`collapse_peak_gene_domains()`](https://mengxu98.github.io/multiCSN/reference/collapse_peak_gene_domains.md)
   : Collapse repeated gene annotations into peak-gene domains
@@ -462,9 +462,6 @@
   : Normalize an ATAC assay to a Signac ChromatinAssay
 - [`parse_peak_ranges()`](https://mengxu98.github.io/multiCSN/reference/parse_peak_ranges.md)
   : Parse peak identifiers
-- [`parse_regulators_targets()`](https://mengxu98.github.io/multiCSN/reference/parse_regulators_targets.md)
-  : Internal helper to normalize regulators/targets specification into a
-  per-celltype named list.
 
 ### Classes and methods
 
@@ -482,6 +479,6 @@
   [`print(`*`<Modules>`*`)`](https://mengxu98.github.io/multiCSN/reference/print.md)
   [`print(`*`<Regions>`*`)`](https://mengxu98.github.io/multiCSN/reference/print.md)
   [`print(`*`<CSNObject>`*`)`](https://mengxu98.github.io/multiCSN/reference/print.md)
-  : Print Network objects
+  : Print network objects
 - [`print(`*`<multicsn_logo>`*`)`](https://mengxu98.github.io/multiCSN/reference/print.multicsn_logo.md)
   : Print logo

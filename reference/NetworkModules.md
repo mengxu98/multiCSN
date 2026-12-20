@@ -26,7 +26,7 @@ NetworkModules(object, ...)
 
 - ...:
 
-  Arguments for other methods
+  Additional parameters to other functions.
 
 - network:
 
@@ -35,3 +35,7 @@ NetworkModules(object, ...)
 - celltypes:
 
   cell types to analyze, NULL for all cell types
+
+## Value
+
+The modules of the selected network.

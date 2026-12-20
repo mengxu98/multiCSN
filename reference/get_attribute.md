@@ -33,7 +33,7 @@ get_attribute(object, ...)
 
 - ...:
 
-  Arguments for other methods
+  Additional parameters to other functions.
 
 - celltypes:
 

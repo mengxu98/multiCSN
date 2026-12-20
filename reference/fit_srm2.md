@@ -1,6 +1,7 @@
 # Fit a sparse regression model
 
-Fits a sparse regression model using \[inferCSN::fit_greedy_l0()\].
+Fits a sparse regression model using
+[`inferCSN::fit_greedy_l0()`](https://mengxu98.github.io/inferCSN/reference/fit_greedy_l0.html).
 
 ## Usage
 
@@ -18,7 +19,7 @@ fit_srm2(
 
 - formula:
 
-  An object of class \`formula\` describing the model.
+  An object of class `formula` describing the model.
 
 - data:
 
@@ -30,7 +31,8 @@ fit_srm2(
 
 - max_support_size, min_improvement:
 
-  See \[inferCSN::fit_greedy_l0()\].
+  See
+  [`inferCSN::fit_greedy_l0()`](https://mengxu98.github.io/inferCSN/reference/fit_greedy_l0.html).
 
 ## Value
 

@@ -1,7 +1,7 @@
 # inferring cell-type specific gene regulatory network
 
 Infers cell-specific gene regulatory networks. Matrix methods come from
-inferCSN; `Network` and `Seurat` methods are implemented here.
+`inferCSN`; `Network` and `Seurat` methods are implemented here.
 
 ## Usage
 
@@ -114,6 +114,11 @@ inferCSN(
 
   Optional integer lag for matrix inference.
 
+- ebic_gamma:
+
+  Non-negative extended BIC penalty weight for matrix input. Zero uses
+  standard BIC.
+
 - cores:
 
   Number of workers.
@@ -130,7 +135,7 @@ inferCSN(
 
 - ...:
 
-  Additional method arguments.
+  Additional parameters to other functions.
 
 - seed:
 
@@ -239,9 +244,9 @@ data("example_matrix", package = "inferCSN")
 network_table_1 <- inferCSN(
   example_matrix
 )
-#> ℹ [2026-12-18 06:10:20] Inferring network for <matrix/array>...
-#> ✔ [2026-12-18 06:10:20] Inferring network done
-#> ℹ [2026-12-18 06:10:20] Network information:
+#> ℹ [2026-12-20 03:51:39] Inferring network for <matrix/array>...
+#> ✔ [2026-12-20 03:51:39] Inferring network done
+#> ℹ [2026-12-20 03:51:39] Network information:
 #> ℹ                         Edges Regulators Targets
 #> ℹ                       1    12          6       6
 
@@ -249,9 +254,9 @@ network_table_2 <- inferCSN(
   example_matrix,
   cores = 2
 )
-#> ℹ [2026-12-18 06:10:20] Inferring network for <matrix/array>...
-#> ✔ [2026-12-18 06:10:20] Inferring network done
-#> ℹ [2026-12-18 06:10:20] Network information:
+#> ℹ [2026-12-20 03:51:39] Inferring network for <matrix/array>...
+#> ✔ [2026-12-20 03:51:39] Inferring network done
+#> ℹ [2026-12-20 03:51:39] Network information:
 #> ℹ                         Edges Regulators Targets
 #> ℹ                       1    12          6       6
 
@@ -275,9 +280,9 @@ inferCSN(
   regulators = c("g1", "g2"),
   targets = c("g3", "g4")
 )
-#> ℹ [2026-12-18 06:10:20] Inferring network for <matrix/array>...
-#> ✔ [2026-12-18 06:10:20] Inferring network done
-#> ℹ [2026-12-18 06:10:20] Network information:
+#> ℹ [2026-12-20 03:51:39] Inferring network for <matrix/array>...
+#> ✔ [2026-12-20 03:51:39] Inferring network done
+#> ℹ [2026-12-20 03:51:40] Network information:
 #> ℹ                         Edges Regulators Targets
 #> ℹ                       1     4          2       2
 #>   regulator target weight
@@ -285,62 +290,4 @@ inferCSN(
 #> 2        g1     g4 -0.625
 #> 3        g2     g4 -0.375
 #> 4        g1     g3 -0.125
-inferCSN(
-  example_matrix,
-  regulators = c("g1", "g2"),
-  targets = c("g3", "g0")
-)
-#> ℹ [2026-12-18 06:10:20] Inferring network for <matrix/array>...
-#> ! [2026-12-18 06:10:20] Ignoring 1 requested targets absent from `object`: "g0"
-#> Warning: Ignoring 1 requested targets absent from `object`: "g0"
-#> ✔ [2026-12-18 06:10:20] Inferring network done
-#> ℹ [2026-12-18 06:10:20] Network information:
-#> ℹ                         Edges Regulators Targets
-#> ℹ                       1     2          2       1
-#>   regulator target weight
-#> 1        g2     g3  -0.75
-#> 2        g1     g3  -0.25
-
-if (FALSE) { # \dontrun{
-data("example_ground_truth", package = "inferCSN")
-calculate_metrics(
-  network_table_1,
-  example_ground_truth,
-  return_plot = TRUE
-)
-} # }
-
-# multiome input: motif scanning comes first
-if (FALSE) { # \dontrun{
-# Supply a Seurat object containing RNA and chromatin accessibility assays.
-data(motifs)
-
-object <- Seurat::NormalizeData(object, assay = "RNA", verbose = FALSE)
-object <- Signac::RunTFIDF(object, assay = "peaks", verbose = FALSE)
-object <- initiate_object(
-  object,
-  group.by = "CellType",
-  rna_assay = "RNA",
-  peak_assay = "peaks",
-  verbose = FALSE
-)
-
-genome <- BSgenome.Hsapiens.UCSC.hg38::BSgenome.Hsapiens.UCSC.hg38
-object <- find_motifs(
-  object,
-  pfm = motifs,
-  genome = genome,
-  backend = "motifmatchr",
-  verbose = FALSE
-)
-
-object <- inferCSN(object, cores = 2, verbose = FALSE)
-networks <- export_csn(object)
-head(networks[[1]])
-} # }
-if (FALSE) { # \dontrun{
-data("example_matrix", package = "inferCSN")
-object <- initiate_object(example_matrix)
-object <- inferCSN(object)
-} # }
 ```

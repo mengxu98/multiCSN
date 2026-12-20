@@ -43,7 +43,7 @@ sign of its fitted weights."><meta property="og:image" content="https://mengxu98
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.svg" class="logo" alt=""><h1>Prioritize signed regulons and their target genes</h1>
-
+      <small class="dont-index">Source: <a href="https://github.com/mengxu98/multiCSN/blob/main/R/prioritize_regulons.R" class="external-link"><code>R/prioritize_regulons.R</code></a></small>
       <div class="d-none name"><code>prioritize_regulons.Rd</code></div>
     </div>
 
@@ -67,64 +67,63 @@ sign of its fitted weights.</p>
 
     <div class="section level2">
     <h2 id="arguments">Arguments<a class="anchor" aria-label="anchor" href="#arguments"></a></h2>
-    <p></p>
+
+
 <dl><dt id="arg-network">network<a class="anchor" aria-label="anchor" href="#arg-network"></a></dt>
-<dd><p>A data frame, such as the <code>tf_gene</code> or <code>triplets</code>
-    table returned by <code><a href="fit_layered_network.html">fit_layered_network</a></code>. It must contain
-    non-empty <code>regulator</code> and <code>target</code> identifiers and a signed
-    weight column. Optional <code>region</code> and <code>context</code> columns record
-    supporting regions and contexts. Identifiers can be character or factor;
-    <code>context</code> also accepts finite numeric identifiers. Empty strings
-    and missing identifiers in optional columns are excluded from counts.</p></dd>
+<dd><p>A data frame, such as the <code>tf_gene</code> or <code>triplets</code> table returned by
+<code><a href="fit_layered_network.html">fit_layered_network()</a></code>. It must contain non-empty <code>regulator</code> and
+<code>target</code> identifiers and a signed weight column. Optional <code>region</code> and
+<code>context</code> columns record supporting regions and contexts. Identifiers can be character
+or factor; <code>context</code> also accepts finite numeric identifiers. Empty strings and
+missing identifiers in optional columns are excluded from counts.</p></dd>
 
-  <dt id="arg-weight-column">weight_column<a class="anchor" aria-label="anchor" href="#arg-weight-column"></a></dt>
-<dd><p>Name of the column containing finite, nonzero signed
-    weights. Their magnitudes should be comparable across the rows supplied.</p></dd>
 
-  <dt id="arg-min-targets">min_targets<a class="anchor" aria-label="anchor" href="#arg-min-targets"></a></dt>
+<dt id="arg-weight-column">weight_column<a class="anchor" aria-label="anchor" href="#arg-weight-column"></a></dt>
+<dd><p>Name of the column containing finite, nonzero signed weights. Their
+magnitudes should be comparable across the rows supplied.</p></dd>
+
+
+<dt id="arg-min-targets">min_targets<a class="anchor" aria-label="anchor" href="#arg-min-targets"></a></dt>
 <dd><p>Minimum number of distinct targets in a signed regulon.</p></dd>
 
-  <dt id="arg-scores">scores<a class="anchor" aria-label="anchor" href="#arg-scores"></a></dt>
-<dd><p>Optional data frame containing one finite numeric <code>score</code>
-    per <code>regulator</code> and numeric <code>direction</code> (<code>1</code> or
-    <code>-1</code>). Use a score computed for the intended biological context, such
-    as stage partial R-squared or cell-type activity specificity, where larger
-    values indicate higher priority. Scores for regulons outside the eligible
-    set are ignored.</p></dd>
 
-  <dt id="arg-top-tfs">top_tfs<a class="anchor" aria-label="anchor" href="#arg-top-tfs"></a></dt>
-<dd><p>Maximum number of ranked signed regulons to return across the
-    whole table, or <code>NULL</code> to return all eligible regulons. A regulator
-    can occupy two positions, one for each direction.</p></dd>
+<dt id="arg-scores">scores<a class="anchor" aria-label="anchor" href="#arg-scores"></a></dt>
+<dd><p>Optional data frame containing one finite numeric <code>score</code> per
+<code>regulator</code> and numeric <code>direction</code> (<code>1</code> or <code>-1</code>). Use a score computed
+for the intended biological context, such as stage partial R-squared or cell-type activity
+specificity, where larger values indicate higher priority. Scores for regulons outside the
+eligible set are ignored.</p></dd>
 
-  <dt id="arg-top-targets">top_targets<a class="anchor" aria-label="anchor" href="#arg-top-targets"></a></dt>
-<dd><p>Maximum number of targets to return per signed regulon,
-    or <code>NULL</code> to return all targets.</p></dd>
+
+<dt id="arg-top-tfs">top_tfs<a class="anchor" aria-label="anchor" href="#arg-top-tfs"></a></dt>
+<dd><p>Maximum number of ranked signed regulons to return across the whole table, or
+<code>NULL</code> to return all eligible regulons. A regulator can occupy two positions, one for
+each direction.</p></dd>
+
+
+<dt id="arg-top-targets">top_targets<a class="anchor" aria-label="anchor" href="#arg-top-targets"></a></dt>
+<dd><p>Maximum number of targets to return per signed regulon, or <code>NULL</code> to
+return all targets.</p></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A named list with two data frames:</p><dl><dt><code>regulons</code></dt>
-<dd><p>One row per retained <code>regulator</code> and
-    <code>direction</code>. <code>rank</code> gives its overall priority,
-    <code>n_targets</code> is the number of distinct targets before truncation,
-    <code>median_abs_weight</code> is the median strongest absolute weight
-    across those targets, and <code>score</code> is the supplied context score
-    (<code>NA</code> if unavailable).</p></dd>
-
-  <dt><code>targets</code></dt>
-<dd><p>One row per retained <code>regulator</code>,
-    <code>direction</code>, and <code>target</code>. <code>rank</code> is the target's
-    rank within that regulon; <code>weight</code> and <code>abs_weight</code> are
-    the strongest signed and absolute weights, respectively.
-    <code>n_regions</code> and <code>n_contexts</code> count distinct identifiers across
-    all rows for that signed target (<code>NA</code> when the corresponding input
-    column is absent). <code>best_regions</code> is a list column containing every
-    distinct region tied at the strongest absolute weight, in identifier
-    order, or an empty character vector when no such region is recorded.</p></dd>
-
-
-</dl></div>
+    <p>A named list with two data frames:</p><ul><li><p><code>regulons</code> One row per retained <code>regulator</code> and
+<code>direction</code>. <code>rank</code> gives its overall priority,
+<code>n_targets</code> is the number of distinct targets before truncation,
+<code>median_abs_weight</code> is the median strongest absolute weight
+across those targets, and <code>score</code> is the supplied context score
+(<code>NA</code> if unavailable).</p></li>
+<li><p><code>targets</code> One row per retained <code>regulator</code>,
+<code>direction</code>, and <code>target</code>. <code>rank</code> is the target's
+rank within that regulon; <code>weight</code> and <code>abs_weight</code> are
+the strongest signed and absolute weights, respectively.
+<code>n_regions</code> and <code>n_contexts</code> count distinct identifiers across
+all rows for that signed target (<code>NA</code> when the corresponding input
+column is absent). <code>best_regions</code> is a list column containing every
+distinct region tied at the strongest absolute weight, in identifier
+order, or an empty character vector when no such region is recorded.</p></li>
+</ul></div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>For each signed regulon and target, only the row with the largest absolute
@@ -150,7 +149,7 @@ of a context score follows the analysis that produced it.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p><code><a href="fit_layered_network.html">fit_layered_network</a></code>, <code><a href="prioritize_features.html">prioritize_features</a></code></p></div>
+    <div class="dont-index"><p><code><a href="fit_layered_network.html">fit_layered_network()</a></code>, <code><a href="prioritize_features.html">prioritize_features()</a></code></p></div>
     </div>
 
     <div class="section level2">

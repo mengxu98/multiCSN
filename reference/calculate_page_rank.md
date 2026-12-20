@@ -32,7 +32,7 @@ calculate_page_rank(
 
 - ...:
 
-  Additional arguments
+  Additional parameters to other functions.
 
 - regulators:
 

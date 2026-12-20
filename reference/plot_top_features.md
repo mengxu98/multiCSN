@@ -1,6 +1,6 @@
-# quick plot of top regulators in dynamic networks
+# Plot top regulators and targets across networks
 
-quick plot of top regulators in dynamic networks
+Plot top regulators and targets across networks
 
 ## Usage
 
@@ -21,11 +21,12 @@ plot_top_features(
 
 - network_list:
 
-  the result of running split_network_by_states
+  A list of network tables with regulator, target and weight columns.
 
 - gene_ranks:
 
-  the result of running compute_pagerank
+  Optional per-network tables from
+  [`compute_pagerank()`](https://mengxu98.github.io/multiCSN/reference/compute_pagerank.md).
 
 - regulators:
 
@@ -49,12 +50,10 @@ plot_top_features(
 
 - method:
 
-  Choose method to rank regulators for plot. Defaule set to \`weight\`,
-  mean choose regulators rely weights in network infer by
-  [inferCSN](https://mengxu98.github.io/inferCSN/reference/inferCSN.html).
-  Also can choose \`page_rank\`, then will ranking regulators rely the
-  result of [page_rank](https://r.igraph.org/reference/page_rank.html).
+  How to select regulators. Use `"weight"` for the input network order
+  or `"page_rank"` for ranks supplied in `gene_ranks` or computed by
+  [`calculate_gene_rank()`](https://mengxu98.github.io/multiCSN/reference/calculate_gene_rank.md).
 
 ## Value
 
-plot
+A patchwork of the selected networks with a shared legend.

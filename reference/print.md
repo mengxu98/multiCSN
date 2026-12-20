@@ -1,12 +1,6 @@
-# Print Network objects
+# Print network objects
 
-Print Network objects
-
-Print Modules objects
-
-Print Regions objects
-
-Print CSNObject objects
+Print network objects
 
 ## Usage
 
@@ -28,8 +22,12 @@ print(x, ...)
 
 - x:
 
-  x
+  A Network, Modules, Regions or CSNObject instance.
 
 - ...:
 
-  other parameters
+  Additional parameters to other functions.
+
+## Value
+
+The object, invisibly, after printing its summary.

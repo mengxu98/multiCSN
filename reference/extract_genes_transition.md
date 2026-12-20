@@ -46,7 +46,7 @@ extract_genes_transition(object, ...)
 
 - ...:
 
-  Passed to methods.
+  Additional parameters to other functions.
 
 - regulators:
 
@@ -93,3 +93,7 @@ extract_genes_transition(object, ...)
 - weight_cutoff:
 
   Passed to `export_csn`.
+
+## Value
+
+Transition-specific gene sets or the object with these results stored.

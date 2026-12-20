@@ -43,7 +43,7 @@ Compute network graph embedding using UMAP."><meta property="og:image" content="
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.svg" class="logo" alt=""><h1>Get network graph</h1>
-      <small class="dont-index">Source: <a href="https://github.com/mengxu98/multiCSN/blob/main/R/setGenerics.R" class="external-link"><code>R/setGenerics.R</code></a>, <a href="https://github.com/mengxu98/multiCSN/blob/main/R/generics.R" class="external-link"><code>R/generics.R</code></a>, <a href="https://github.com/mengxu98/multiCSN/blob/main/R/utils_plots.R" class="external-link"><code>R/utils_plots.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/mengxu98/multiCSN/blob/main/R/set_generics.R" class="external-link"><code>R/set_generics.R</code></a>, <a href="https://github.com/mengxu98/multiCSN/blob/main/R/generics.R" class="external-link"><code>R/generics.R</code></a>, <a href="https://github.com/mengxu98/multiCSN/blob/main/R/utils_plots.R" class="external-link"><code>R/utils_plots.R</code></a></small>
       <div class="d-none name"><code>get_network_graph.Rd</code></div>
     </div>
 
@@ -84,7 +84,7 @@ Compute network graph embedding using UMAP."><meta property="og:image" content="
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
-<dd><p>Additional arguments for <code><a href="https://jlmelville.github.io/uwot/reference/umap.html" class="external-link">umap</a></code>.</p></dd>
+<dd><p>Additional parameters to other functions.</p></dd>
 
 
 <dt id="arg-network">network<a class="anchor" aria-label="anchor" href="#arg-network"></a></dt>
@@ -109,12 +109,12 @@ If <code>NULL</code>, all celltypes are plotted.</p></dd>
 
 
 <dt id="arg-umap-method">umap_method<a class="anchor" aria-label="anchor" href="#arg-umap-method"></a></dt>
-<dd><p>Method to compute edge weights for UMAP:
-* <code>'weighted'</code> - Correlation weighted by GRN coefficient.
-* <code>'corr'</code> - Only correlation.
-* <code>'coef'</code> - Only GRN coefficient.
-* <code>'none'</code> - Don't compute UMAP and create the graph directly
-from modules.</p></dd>
+<dd><p>Method to compute edge weights for UMAP:</p><ul><li><p><code>'weighted'</code> - Correlation weighted by GRN coefficient.</p></li>
+<li><p><code>'corr'</code> - Only correlation.</p></li>
+<li><p><code>'coef'</code> - Only GRN coefficient.</p></li>
+<li><p><code>'none'</code> - Don't compute UMAP and create the graph directly
+from modules.</p></li>
+</ul></dd>
 
 
 <dt id="arg-features">features<a class="anchor" aria-label="anchor" href="#arg-features"></a></dt>
@@ -133,6 +133,10 @@ uses all features in the network.</p></dd>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A CSNObject object.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
+    <p>Arguments in <code>...</code> are forwarded to <code><a href="https://jlmelville.github.io/uwot/reference/umap.html" class="external-link">uwot::umap()</a></code>.</p>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

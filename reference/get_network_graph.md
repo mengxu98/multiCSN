@@ -37,8 +37,7 @@ get_network_graph(
 
 - ...:
 
-  Additional arguments for
-  [`umap`](https://jlmelville.github.io/uwot/reference/umap.html).
+  Additional parameters to other functions.
 
 - network:
 
@@ -62,10 +61,16 @@ get_network_graph(
 
 - umap_method:
 
-  Method to compute edge weights for UMAP: \* `'weighted'` - Correlation
-  weighted by GRN coefficient. \* `'corr'` - Only correlation. \*
-  `'coef'` - Only GRN coefficient. \* `'none'` - Don't compute UMAP and
-  create the graph directly from modules.
+  Method to compute edge weights for UMAP:
+
+  - `'weighted'` - Correlation weighted by GRN coefficient.
+
+  - `'corr'` - Only correlation.
+
+  - `'coef'` - Only GRN coefficient.
+
+  - `'none'` - Don't compute UMAP and create the graph directly from
+    modules.
 
 - features:
 
@@ -83,3 +88,8 @@ get_network_graph(
 ## Value
 
 A CSNObject object.
+
+## Details
+
+Arguments in `...` are forwarded to
+[`uwot::umap()`](https://jlmelville.github.io/uwot/reference/umap.html).

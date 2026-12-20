@@ -9,9 +9,16 @@ combined with other Gviz tracks.
 
 ``` r
 peak_detection_tracks(
-  detection, peaks, region = NULL, n = NULL, annotations = NULL, exons = NULL,
-  value_scale = c("fraction", "percent"), transform = c("sqrt", "identity"),
-  max_percent = NULL, fill = "#39778E"
+  detection,
+  peaks,
+  region = NULL,
+  n = NULL,
+  annotations = NULL,
+  exons = NULL,
+  value_scale = c("fraction", "percent"),
+  transform = c("sqrt", "identity"),
+  max_percent = NULL,
+  fill = "#32788A"
 )
 ```
 
@@ -61,8 +68,8 @@ peak_detection_tracks(
 
 - value_scale:
 
-  Units of the input values, either proportions in \[0, 1\] or
-  percentages in \[0, 100\].
+  Units of the input values, either proportions in `[0, 1]` or
+  percentages in `[0, 100]`.
 
 - transform:
 
@@ -109,17 +116,12 @@ Gviz keeps the supplied sequence names.
 
 ## See also
 
-[`parse_peak_ranges`](https://mengxu98.github.io/multiCSN/reference/parse_peak_ranges.md)
+[`parse_peak_ranges()`](https://mengxu98.github.io/multiCSN/reference/parse_peak_ranges.md)
 
 ## Examples
 
 ``` r
-if (requireNamespace("Gviz", quietly = TRUE)) {
-  peaks <- parse_peak_ranges(c("chr3:100-115", "chr3:240-251", "chr3:370-383"))
-  detected <- cbind(A = c(0.16, 0, NA), B = c(0.04, NA, 0.20))
-  rownames(detected) <- names(peaks)
-  region <- GenomicRanges::GRanges("chr3", IRanges::IRanges(75, 400))
-  tracks <- peak_detection_tracks(detected, peaks, region, n = c(A = 25, B = 25))
-  Gviz::plotTracks(tracks, from = IRanges::start(region), to = IRanges::end(region))
-}
+peaks <- parse_peak_ranges(c("chr3:100-115", "chr3:240-251", "chr3:370-383"))
+names(peaks)
+#> [1] "chr3:100-115" "chr3:240-251" "chr3:370-383"
 ```

@@ -20,7 +20,7 @@ evaluate_network(network_table, ground_truth)
 - network_table:
 
   Predicted edges, see
-  [`as_edge_table`](https://mengxu98.github.io/multiCSN/reference/as_edge_table.md).
+  [`as_edge_table()`](https://mengxu98.github.io/multiCSN/reference/as_edge_table.md).
 
 - ground_truth:
 

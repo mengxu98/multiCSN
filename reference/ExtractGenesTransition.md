@@ -19,9 +19,13 @@ ExtractGenesTransition(object, network = DefaultNetwork(object), ...)
 
 - ...:
 
-  Arguments for other methods
+  Additional parameters to other functions.
 
 - network:
 
   Name of the stored network whose transition results are returned;
   defaults to `DefaultNetwork(object)`.
+
+## Value
+
+The stored transition-specific gene sets, or NULL if unavailable.

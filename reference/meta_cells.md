@@ -100,7 +100,7 @@ meta_cells(
 
 - ...:
 
-  Additional arguments.
+  Additional parameters to other functions.
 
 ## Value
 
@@ -108,7 +108,8 @@ A metacell-by-gene matrix.
 
 ## Details
 
-Unlike \[aggregate_assay()\], which summarizes predefined cell groups
-within a Seurat object, this function infers groups using PCA, a
-neighbor graph and community detection. Input and output matrices are
-cell-by-gene.
+Unlike
+[`aggregate_assay()`](https://mengxu98.github.io/multiCSN/reference/aggregate_assay.md),
+which summarizes predefined cell groups within a Seurat object, this
+function infers groups using PCA, a neighbor graph and community
+detection. Input and output matrices are cell-by-gene.

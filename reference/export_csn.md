@@ -30,7 +30,7 @@ export_csn(object, weight_cutoff = NULL, ...)
 
 - ...:
 
-  Additional arguments
+  Additional parameters to other functions.
 
 - active_network:
 
@@ -47,14 +47,3 @@ export_csn(object, weight_cutoff = NULL, ...)
 ## Value
 
 A list of network data frames by cell type
-
-## Examples
-
-``` r
-if (FALSE) { # \dontrun{
-# Supply a multiome Seurat object with a completed CSN.
-
-networks <- export_csn(object)
-head(networks[[1]])
-} # }
-```

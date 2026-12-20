@@ -23,8 +23,8 @@ calculate_f1(network_table, ground_truth, tf_edges = FALSE)
 - tf_edges:
 
   Whether to restrict the candidate edge universe to TF-to-gene edges.
-  Default is \`FALSE\`.
+  Default is `FALSE`.
 
 ## Value
 
-A list with a \`metrics\` data frame containing F1.
+A list with a `metrics` data frame containing F1.

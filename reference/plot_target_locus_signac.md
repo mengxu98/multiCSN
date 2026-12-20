@@ -37,7 +37,7 @@ plot_target_locus_signac(
 - key_target_tbl:
 
   Output of
-  [`prioritize_features`](https://mengxu98.github.io/multiCSN/reference/prioritize_features.md)
+  [`prioritize_features()`](https://mengxu98.github.io/multiCSN/reference/prioritize_features.md)
   with `type = "targets"` and `strategy = "integrated"`.
 
 - tfs:

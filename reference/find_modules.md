@@ -40,7 +40,7 @@ find_modules(object, ...)
 
 - ...:
 
-  Arguments for other methods
+  Additional parameters to other functions.
 
 - rsq_thresh:
 

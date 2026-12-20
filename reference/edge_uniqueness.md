@@ -33,7 +33,7 @@ edge_uniqueness(object, ...)
 
 - ...:
 
-  Passed to methods.
+  Additional parameters to other functions.
 
 - tfs:
 
@@ -54,3 +54,7 @@ edge_uniqueness(object, ...)
 - weight_cutoff:
 
   Passed to `export_csn`.
+
+## Value
+
+An edge uniqueness table or the object with this table stored.

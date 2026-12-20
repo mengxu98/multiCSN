@@ -33,4 +33,4 @@ compute_betweenness_degree(
 
 ## Value
 
-list of each network, ranked by \`betweenness\*degree\`
+list of each network, ranked by `betweenness*degree`

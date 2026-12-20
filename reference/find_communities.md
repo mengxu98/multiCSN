@@ -20,7 +20,7 @@ find_communities(network_table, use_weights = FALSE, directed = FALSE)
 
 - directed:
 
-  Default set to \`FALSE\`. If directed = TRUE, remember to flip target
+  Default set to `FALSE`. If directed = TRUE, remember to flip target
   and regulator in diffnet dfs
 
 ## Value

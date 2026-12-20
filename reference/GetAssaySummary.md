@@ -26,7 +26,7 @@ GetAssaySummary(object, group_name, assay = NULL, verbose = TRUE, ...)
 
 - ...:
 
-  Arguments for other methods
+  Additional parameters to other functions.
 
 - group_name:
 
@@ -39,3 +39,7 @@ GetAssaySummary(object, group_name, assay = NULL, verbose = TRUE, ...)
 - verbose:
 
   verbose
+
+## Value
+
+A summary of the selected assay.

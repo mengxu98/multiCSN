@@ -22,7 +22,7 @@ map_peaks_to_consensus(
 - consensus:
 
   Consensus ranges from
-  [`consensus_peak_set`](https://mengxu98.github.io/multiCSN/reference/consensus_peak_set.md).
+  [`consensus_peak_set()`](https://mengxu98.github.io/multiCSN/reference/consensus_peak_set.md).
 
 - type:
 

@@ -51,7 +51,7 @@ calculate_gene_rank(
 
 - ...:
 
-  Additional arguments
+  Additional parameters to other functions.
 
 - regulators:
 

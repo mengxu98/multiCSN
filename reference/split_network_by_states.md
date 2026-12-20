@@ -27,4 +27,5 @@ split_network_by_states(grnDF, states, state_network = NULL)
 
 ## Value
 
-list of GRNs across states and transitions
+A list of networks named `from..to`. Percent signs and dots that would
+make a boundary ambiguous are escaped as `%25` and `%2E`.

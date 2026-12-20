@@ -58,20 +58,13 @@ plot_coefficient(
 
 - ...:
 
-  Additional arguments passed to
-  [thisplot::plot_stat](https://mengxu98.github.io/thisplot/reference/plot_stat.html).
+  Additional parameters to other functions.
 
 ## Value
 
 A ggplot object
 
-## Examples
+## Details
 
-``` r
-if (FALSE) { # \dontrun{
-data(example_matrix, package = "inferCSN")
-network_table <- inferCSN::inferCSN(example_matrix, targets = "g1")
-plot_coefficient(network_table)
-plot_coefficient(network_table, style = "binary")
-} # }
-```
+Arguments in `...` are forwarded to
+[thisplot::plot_stat](https://mengxu98.github.io/thisplot/reference/plot_stat.html).

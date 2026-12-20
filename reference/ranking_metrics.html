@@ -104,19 +104,19 @@ no larger than <code>.Machine$integer.max</code>.</p></dd>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p><code>ranking_metrics()</code> returns a list with <code>auroc</code>,
-  <code>average_precision</code>, <code>auprc</code>, a <code>topk</code> data frame and the
-  descending score <code>order</code>. If either class is absent, the metrics
-  and cutoff scores are <code>NA</code> and the requested budgets are retained.
-  The other functions return one number and drop pairs with missing labels
-  or non-finite scores. Average precision requires a positive label, AUROC
-  requires both classes, and expected precision at <code>k</code> requires a
-  usable pair and a positive budget; otherwise they return <code>NA</code>.</p>
+<code>average_precision</code>, <code>auprc</code>, a <code>topk</code> data frame and the
+descending score <code>order</code>. If either class is absent, the metrics
+and cutoff scores are <code>NA</code> and the requested budgets are retained.
+The other functions return one number and drop pairs with missing labels
+or non-finite scores. Average precision requires a positive label, AUROC
+requires both classes, and expected precision at <code>k</code> requires a
+usable pair and a positive budget; otherwise they return <code>NA</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p><code>ranking_metrics()</code> requires at least one finite score and
-  rejects non-finite scores and missing labels. With both classes present,
-  budgets above the number of scores are reduced to that number.</p>
+rejects non-finite scores and missing labels. With both classes present,
+budgets above the number of scores are reduced to that number.</p>
     </div>
 
     <div class="section level2">

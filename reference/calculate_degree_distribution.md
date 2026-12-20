@@ -34,7 +34,7 @@ calculate_degree_distribution(
 
 - ...:
 
-  Parameters for other methods.
+  Additional parameters to other functions.
 
 - regulators:
 
@@ -47,3 +47,7 @@ calculate_degree_distribution(
 - directed:
 
   directed
+
+## Value
+
+A data frame of genes, degrees, degree frequencies and rank values.

@@ -1,7 +1,7 @@
 # Calculate Jaccard Index
 
-Calculates the Jaccard Index (JI) — the size of the intersection divided
-by the size of the union of predicted and true edge sets.
+Computes the Jaccard index as the size of the intersection divided by
+the size of the union of predicted and true edge sets.
 
 ## Usage
 
@@ -22,8 +22,8 @@ calculate_ji(network_table, ground_truth, tf_edges = FALSE)
 - tf_edges:
 
   Whether to restrict the candidate edge universe to TF-to-gene edges.
-  Default is \`FALSE\`.
+  Default is `FALSE`.
 
 ## Value
 
-A list with a \`metrics\` data frame containing JI.
+A list with a `metrics` data frame containing JI.

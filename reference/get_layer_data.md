@@ -16,8 +16,12 @@ get_layer_data(object, ...)
 
 - ...:
 
-  Arguments passed to SeuratObject::LayerData.
+  Additional parameters to other functions.
 
 ## Value
 
 An assay layer matrix.
+
+## Details
+
+Arguments in `...` are forwarded to SeuratObject::LayerData.

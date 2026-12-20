@@ -34,9 +34,13 @@ prioritize_features(
 
 - ...:
 
-  Additional arguments forwarded to the underlying ranking or
-  integrated-prioritization routine.
+  Additional parameters to other functions.
 
 ## Value
 
 A data.frame of prioritized features.
+
+## Details
+
+Arguments in `...` are forwarded to the underlying ranking or
+integrated-prioritization routine.

@@ -24,7 +24,7 @@ get_umap(x, n_pcs = NULL, verbose = TRUE, ...)
 
 - ...:
 
-  other parameters
+  Additional parameters to other functions.
 
 ## Value
 

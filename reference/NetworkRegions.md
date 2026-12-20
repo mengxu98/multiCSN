@@ -23,4 +23,8 @@ NetworkRegions(object, ...)
 
 - ...:
 
-  Arguments for other methods
+  Additional parameters to other functions.
+
+## Value
+
+The regions associated with the network.

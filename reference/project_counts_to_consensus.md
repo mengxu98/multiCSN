@@ -27,12 +27,12 @@ project_counts_to_consensus(
 - consensus:
 
   Consensus ranges from
-  [`consensus_peak_set`](https://mengxu98.github.io/multiCSN/reference/consensus_peak_set.md).
+  [`consensus_peak_set()`](https://mengxu98.github.io/multiCSN/reference/consensus_peak_set.md).
 
 - type, require_one_to_one:
 
   Passed to
-  [`map_peaks_to_consensus`](https://mengxu98.github.io/multiCSN/reference/map_peaks_to_consensus.md).
+  [`map_peaks_to_consensus()`](https://mengxu98.github.io/multiCSN/reference/map_peaks_to_consensus.md).
 
 ## Value
 

@@ -23,4 +23,8 @@ Params(object, ...)
 
 - ...:
 
-  Arguments for other methods
+  Additional parameters to other functions.
+
+## Value
+
+The parameters stored in the object.

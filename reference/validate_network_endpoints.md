@@ -1,12 +1,8 @@
 # Validate a layered network result directory
 
-Checks that every endpoint and accounting file is present and non-empty,
-that tables can be read, that endpoint keys are complete and unique, and
-that finite nonnegative integer summary counts match the endpoint row
-counts. Accounting tables retain their endpoint, target and
-selected-count columns. Header-only tables are accepted for complete
-empty networks. With `error = FALSE`, malformed files and invalid result
-metadata return `FALSE` without signaling a parsing or validation error.
+Checks that every endpoint and accounting table is present and
+non-empty, that the endpoint keys are complete and unique, and that the
+row counts match `endpoint_summary`.
 
 ## Usage
 

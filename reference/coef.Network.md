@@ -17,7 +17,7 @@ coef(object, ...)
 
 - ...:
 
-  Other parameters
+  Additional parameters to other functions.
 
 ## Value
 

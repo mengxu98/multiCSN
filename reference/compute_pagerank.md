@@ -24,4 +24,4 @@ compute_pagerank(networks_list, regulators = NULL, targets = NULL)
 
 ## Value
 
-list of each network, ranked by \`page_rank\`
+list of each network, ranked by `page_rank`

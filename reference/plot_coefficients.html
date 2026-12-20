@@ -62,36 +62,27 @@
 
 <dt id="arg-targets">targets<a class="anchor" aria-label="anchor" href="#arg-targets"></a></dt>
 <dd><p>Targets to plot.
-Default is `NULL`.</p></dd>
+Default is <code>NULL</code>.</p></dd>
 
 
 <dt id="arg-nrow">nrow<a class="anchor" aria-label="anchor" href="#arg-nrow"></a></dt>
 <dd><p>Number of rows for the plot.
-Default is `NULL`.</p></dd>
+Default is <code>NULL</code>.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
-<dd><p>Other arguments passed to [plot_coefficient].</p></dd>
+<dd><p>Additional parameters to other functions.</p></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A patchwork of ggplot objects</p>
     </div>
-
     <div class="section level2">
-    <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="cn">FALSE</span><span class="op">)</span> <span class="op">{</span> <span class="co"># \dontrun{</span></span></span>
-<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">example_matrix</span>, package <span class="op">=</span> <span class="st">"inferCSN"</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="va">network_table</span> <span class="op">&lt;-</span> <span class="fu">inferCSN</span><span class="fu">::</span><span class="fu"><a href="https://mengxu98.github.io/inferCSN/reference/inferCSN.html" class="external-link">inferCSN</a></span><span class="op">(</span></span></span>
-<span class="r-in"><span>  <span class="va">example_matrix</span>,</span></span>
-<span class="r-in"><span>  targets <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"g1"</span>, <span class="st">"g2"</span>, <span class="st">"g3"</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="fu">plot_coefficients</span><span class="op">(</span><span class="va">network_table</span>, show_values <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="fu">plot_coefficients</span><span class="op">(</span><span class="va">network_table</span>, targets <span class="op">=</span> <span class="st">"g1"</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="op">}</span> <span class="co"># }</span></span></span>
-</code></pre></div>
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
+    <p>Arguments in <code>...</code> are forwarded to <a href="plot_coefficient.html">plot_coefficient</a>.</p>
     </div>
+
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>
 

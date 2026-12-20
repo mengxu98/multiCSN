@@ -26,7 +26,7 @@ plot_module_metrics(object, network = NULL, celltypes = NULL, ...)
 
 - ...:
 
-  Additional arguments
+  Additional parameters to other functions.
 
 - network:
 

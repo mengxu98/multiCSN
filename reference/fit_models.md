@@ -58,7 +58,7 @@ fit_models(
 
 - ...:
 
-  Additional arguments passed to methods
+  Additional parameters to other functions.
 
 - regulators:
 

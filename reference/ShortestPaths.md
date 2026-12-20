@@ -22,7 +22,7 @@ ShortestPaths(object, ...)
 
 - ...:
 
-  Arguments for other methods
+  Additional parameters to other functions.
 
 - network:
 
@@ -31,3 +31,7 @@ ShortestPaths(object, ...)
 - celltypes:
 
   Cell types/states to get paths for; NULL for all.
+
+## Value
+
+The stored shortest paths, or NULL if unavailable.

@@ -100,19 +100,12 @@ stored in the object are taken as-is.</p>
 
 <dl><dt id="arg-object">object<a class="anchor" aria-label="anchor" href="#arg-object"></a></dt>
 <dd><p>A Seurat object with chromatin accessibility and gene expression
-assays plus the multiCSN state (see <code><a href="initiate_object.html">initiate_object</a></code>).</p></dd>
+assays plus the multiCSN state (see <code><a href="initiate_object.html">initiate_object()</a></code>).</p></dd>
 
 
 <dt id="arg-cell-group">cell_group<a class="anchor" aria-label="anchor" href="#arg-cell-group"></a></dt>
 <dd><p>Catalogue key (cell type, state or timepoint) used to select
 cells, peaks and target genes.</p></dd>
-
-
-<dt id="arg-preset">preset<a class="anchor" aria-label="anchor" href="#arg-preset"></a></dt>
-<dd><p>Default settings for <code>min_detected</code>,
-<code>tf_region_scope</code>, <code>exclude_response_alias</code>, <code>renormalize</code>
-and <code>sort_regulators</code>: <code>"state"</code> or <code>"timepoint"</code>.
-<code>NULL</code> keeps the individual defaults.</p></dd>
 
 
 <dt id="arg-cells">cells<a class="anchor" aria-label="anchor" href="#arg-cells"></a></dt>
@@ -187,17 +180,27 @@ when checkpointing is enabled; <code>NULL</code> keeps everything in memory.</p>
 
 <dt id="arg-store">store<a class="anchor" aria-label="anchor" href="#arg-store"></a></dt>
 <dd><p>Store the three layers as <code>Network</code> entries in the returned
-object. The default <code>FALSE</code> returns only the fitted result and does not
-include a copy of the Seurat object.</p></dd>
+object.</p></dd>
 
 
 <dt id="arg-network-name">network_name<a class="anchor" aria-label="anchor" href="#arg-network-name"></a></dt>
 <dd><p>Name of the stored network entries.</p></dd>
 
 
+<dt id="arg-verbose">verbose<a class="anchor" aria-label="anchor" href="#arg-verbose"></a></dt>
+<dd><p>Print progress messages.</p></dd>
+
+
+<dt id="arg-preset">preset<a class="anchor" aria-label="anchor" href="#arg-preset"></a></dt>
+<dd><p>Default settings for <code>min_detected</code>,
+<code>tf_region_scope</code>, <code>exclude_response_alias</code>, <code>renormalize</code>
+and <code>sort_regulators</code>: <code>"state"</code> or <code>"timepoint"</code>.
+<code>NULL</code> keeps the individual defaults.</p></dd>
+
+
 <dt id="arg-output-dir">output_dir<a class="anchor" aria-label="anchor" href="#arg-output-dir"></a></dt>
 <dd><p>Optional directory receiving the endpoint tables (see
-<code><a href="write_network_endpoints.html">write_network_endpoints</a></code>). The tables are written to a
+<code><a href="write_network_endpoints.html">write_network_endpoints()</a></code>). The tables are written to a
 temporary sibling directory and published only after the fit completes. Use
 <code>checkpoint_dir</code> to retain resumable checkpoints. An existing
 <code>output_dir</code> is never overwritten.</p></dd>
@@ -208,21 +211,17 @@ temporary sibling directory and published only after the fit completes. Use
 
 
 <dt id="arg-ebic-gamma">ebic_gamma<a class="anchor" aria-label="anchor" href="#arg-ebic-gamma"></a></dt>
-<dd><p>Extended BIC penalty parameter.</p></dd>
-
-
-<dt id="arg-verbose">verbose<a class="anchor" aria-label="anchor" href="#arg-verbose"></a></dt>
-<dd><p>Print progress messages.</p></dd>
+<dd><p>Non-negative extended BIC penalty weight for each layer.
+Zero uses standard BIC.</p></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A list with <code>tf_gene</code>, <code>tf_region</code>, <code>region_gene</code>,
-  <code>triplets</code>, <code>mediated_tf_gene</code>, <code>accounting</code>, <code>summary</code>,
-  <code>settings</code>, <code>cells</code>, <code>targets</code>, <code>regulators</code> and,
-  when <code>store = TRUE</code>, <code>object</code>.
-  With <code>output_dir</code> the list is returned invisibly and also holds the
-  written <code>paths</code>.</p>
+<code>triplets</code>, <code>mediated_tf_gene</code>, <code>accounting</code>, <code>summary</code>,
+<code>settings</code>, <code>cells</code> and, when <code>store = TRUE</code>, <code>object</code>.
+With <code>output_dir</code> the list is returned invisibly and also holds the
+written <code>paths</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -232,47 +231,8 @@ Two presets cover the common designs: <code>"state"</code> fits cell states that
 share one normalization, and <code>"timepoint"</code> re-normalizes each group,
 requires every target and TF to be detected in 20 cells and drops affine
 response aliases. Arguments supplied explicitly override the preset.</p>
-<p>Each assay must have one layer named <code>data</code>; split layers require
-<code><a href="https://satijalab.github.io/seurat-object/reference/SplitLayers.html" class="external-link">SeuratObject::JoinLayers()</a></code> before fitting. Per-group normalization
-also requires a single <code>counts</code> layer in each assay. With
-<code>store = FALSE</code>, fitting leaves the supplied object unchanged.</p>
-<p>Each edge layer retains its own <code>standardized_beta</code>,
-<code>deletion_delta_bic</code> and signed ordinal <code>weight</code>. The coefficient
-sign gives that layer's fitted direction. Ordinal weights rank deletion
-evidence within an endpoint and retain coefficient signs. They are not
-coefficients or probabilities.</p>
-<p><code>triplets</code> links selected TF-region and region-gene edges. Its
-<code>chain_delta_bic</code> is the minimum of the two endpoint deletion scores;
-<code>chain_direction</code> is the product of their signs.
-<code>backbone_selected</code> records whether the direct TF-gene edge exists,
-and <code>backbone_sign_concordant</code> records agreement with the direct sign.
-<code>mediated_tf_gene</code> keeps the strongest sign-consistent path per TF-gene
-pair. These projections retain their own scores and support flags.</p>
-<p><code>settings</code> records the effective settings after applying the preset
-and explicit arguments. <code>cells</code>, <code>targets</code> and <code>regulators</code>
-record the entities actually used. The five endpoint tables, accounting
-tables and summary can be saved independently with
-<code><a href="write_network_endpoints.html">write_network_endpoints()</a></code> and read with
-<code><a href="read_network_endpoints.html">read_network_endpoints()</a></code>.</p>
-<p>Valid inputs can yield empty endpoint tables. If no TF has variable expression,
-the TF layers have no selected edges and their accounting status is
-<code>no_variable_candidate</code>; the region-gene layer is still fitted independently.</p>
     </div>
 
-    <div class="section level2">
-    <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="cn">FALSE</span><span class="op">)</span> <span class="op">{</span> <span class="co"># \dontrun{</span></span></span>
-<span class="r-in"><span><span class="va">object</span> <span class="op">&lt;-</span> <span class="fu"><a href="prepare_candidates.html">prepare_candidates</a></span><span class="op">(</span><span class="va">object</span>, group.by <span class="op">=</span> <span class="st">"cell_type"</span>, genome <span class="op">=</span> <span class="va">genome</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu">fit_layered_network</span><span class="op">(</span></span></span>
-<span class="r-in"><span>  <span class="va">object</span>,</span></span>
-<span class="r-in"><span>  cell_group <span class="op">=</span> <span class="st">"Erythroblast"</span>,</span></span>
-<span class="r-in"><span>  preset <span class="op">=</span> <span class="st">"state"</span>,</span></span>
-<span class="r-in"><span>  output_dir <span class="op">=</span> <span class="st">"networks/erythroblast"</span></span></span>
-<span class="r-in"><span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="va">networks</span> <span class="op">&lt;-</span> <span class="fu"><a href="read_network_endpoints.html">read_network_endpoints</a></span><span class="op">(</span><span class="st">"networks/erythroblast"</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="op">}</span> <span class="co"># }</span></span></span>
-</code></pre></div>
-    </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>
 

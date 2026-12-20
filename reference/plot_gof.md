@@ -25,7 +25,7 @@ plot_gof(object, network = NULL, celltypes = NULL, point_size = 0.5, ...)
 
 - ...:
 
-  Additional arguments.
+  Additional parameters to other functions.
 
 - network:
 

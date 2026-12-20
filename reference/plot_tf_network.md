@@ -39,7 +39,7 @@ plot_tf_network(
 
 - ...:
 
-  Additional arguments
+  Additional parameters to other functions.
 
 - tfs:
 
@@ -79,9 +79,13 @@ plot_tf_network(
 
 - label_nodes:
 
-  String, indicating what to label. \* `'tfs'` - Label all TFs. \*
-  `'all'` - Label all genes. \* `'none'` - Label nothing (except the
-  root TF).
+  String, indicating what to label.
+
+  - `'tfs'` - Label all TFs.
+
+  - `'all'` - Label all genes.
+
+  - `'none'` - Label nothing (except the root TF).
 
 - color_edges:
 

@@ -27,7 +27,7 @@ fit_perturbation_effects(
 - pseudobulk:
 
   Named list of pseudobulk matrices (see
-  [`pseudobulk_perturbation`](https://mengxu98.github.io/multiCSN/reference/pseudobulk_perturbation.md)).
+  [`pseudobulk_perturbation()`](https://mengxu98.github.io/multiCSN/reference/pseudobulk_perturbation.md)).
 
 - sample_metadata:
 

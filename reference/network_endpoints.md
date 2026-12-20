@@ -1,7 +1,7 @@
 # Endpoint tables of a layered multi-omic network
 
 The five endpoint tables written by
-[`fit_layered_network`](https://mengxu98.github.io/multiCSN/reference/fit_layered_network.md)
+[`fit_layered_network()`](https://mengxu98.github.io/multiCSN/reference/fit_layered_network.md)
 share one contract: a file name, a key column set and a signed weight.
 This function returns that contract so writers, readers and validators
 cannot drift apart.

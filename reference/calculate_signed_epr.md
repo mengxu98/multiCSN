@@ -19,7 +19,7 @@ calculate_signed_epr(network_table, ground_truth)
 
 - ground_truth:
 
-  A data frame with columns regulator, target and type (\`+\` or \`-\`)
+  A data frame with columns regulator, target and type (`+` or `-`)
 
 ## Value
 

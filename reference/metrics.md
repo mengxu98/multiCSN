@@ -26,7 +26,7 @@ metrics(object, ...)
 
 - ...:
 
-  Arguments for other methods
+  Additional parameters to other functions.
 
 - network:
 
@@ -35,3 +35,7 @@ metrics(object, ...)
 - celltypes:
 
   cell types to analyze, NULL for all cell types
+
+## Value
+
+The stored network metrics or a list of metrics by cell type.

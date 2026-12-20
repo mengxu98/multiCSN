@@ -32,7 +32,7 @@ NetworkGraph(object, graph = "module_graph", ...)
 
 - ...:
 
-  Arguments for other methods
+  Additional parameters to other functions.
 
 - network:
 
@@ -45,3 +45,7 @@ NetworkGraph(object, graph = "module_graph", ...)
 - celltypes:
 
   cell types to analyze, NULL for all cell types
+
+## Value
+
+The graph stored for the selected network.

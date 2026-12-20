@@ -22,7 +22,7 @@ prioritize_regulons(
 - network:
 
   A data frame, such as the `tf_gene` or `triplets` table returned by
-  [`fit_layered_network`](https://mengxu98.github.io/multiCSN/reference/fit_layered_network.md).
+  [`fit_layered_network()`](https://mengxu98.github.io/multiCSN/reference/fit_layered_network.md).
   It must contain non-empty `regulator` and `target` identifiers and a
   signed weight column. Optional `region` and `context` columns record
   supporting regions and contexts. Identifiers can be character or
@@ -63,24 +63,21 @@ prioritize_regulons(
 
 A named list with two data frames:
 
-- `regulons`:
+- `regulons` One row per retained `regulator` and `direction`. `rank`
+  gives its overall priority, `n_targets` is the number of distinct
+  targets before truncation, `median_abs_weight` is the median strongest
+  absolute weight across those targets, and `score` is the supplied
+  context score (`NA` if unavailable).
 
-  One row per retained `regulator` and `direction`. `rank` gives its
-  overall priority, `n_targets` is the number of distinct targets before
-  truncation, `median_abs_weight` is the median strongest absolute
-  weight across those targets, and `score` is the supplied context score
-  (`NA` if unavailable).
-
-- `targets`:
-
-  One row per retained `regulator`, `direction`, and `target`. `rank` is
-  the target's rank within that regulon; `weight` and `abs_weight` are
-  the strongest signed and absolute weights, respectively. `n_regions`
-  and `n_contexts` count distinct identifiers across all rows for that
-  signed target (`NA` when the corresponding input column is absent).
-  `best_regions` is a list column containing every distinct region tied
-  at the strongest absolute weight, in identifier order, or an empty
-  character vector when no such region is recorded.
+- `targets` One row per retained `regulator`, `direction`, and `target`.
+  `rank` is the target's rank within that regulon; `weight` and
+  `abs_weight` are the strongest signed and absolute weights,
+  respectively. `n_regions` and `n_contexts` count distinct identifiers
+  across all rows for that signed target (`NA` when the corresponding
+  input column is absent). `best_regions` is a list column containing
+  every distinct region tied at the strongest absolute weight, in
+  identifier order, or an empty character vector when no such region is
+  recorded.
 
 ## Details
 
@@ -109,8 +106,8 @@ interpretation of a context score follows the analysis that produced it.
 
 ## See also
 
-[`fit_layered_network`](https://mengxu98.github.io/multiCSN/reference/fit_layered_network.md),
-[`prioritize_features`](https://mengxu98.github.io/multiCSN/reference/prioritize_features.md)
+[`fit_layered_network()`](https://mengxu98.github.io/multiCSN/reference/fit_layered_network.md),
+[`prioritize_features()`](https://mengxu98.github.io/multiCSN/reference/prioritize_features.md)
 
 ## Examples
 

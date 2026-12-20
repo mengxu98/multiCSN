@@ -45,11 +45,11 @@ dynamic_shortest_path_multiple(object, ...)
 - object:
 
   A CSNObject with a dynamic network (states in
-  object@networks\[\[network\]\]).
+  object@networks\[[network](https://rdrr.io/pkg/network/man/network.html)\]).
 
 - ...:
 
-  Arguments for other methods.
+  Additional parameters to other functions.
 
 - regulators:
 

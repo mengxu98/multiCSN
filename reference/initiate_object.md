@@ -55,7 +55,7 @@ initiate_object(object, ...)
 
 - ...:
 
-  Additional arguments passed to marker detection functions.
+  Additional parameters to other functions.
 
 - regulators:
 
@@ -129,20 +129,13 @@ initiate_object(object, ...)
 
 CSNObject object.
 
+## Details
+
+Arguments in `...` are forwarded to marker detection functions.
+
 ## Examples
 
 ``` r
-if (FALSE) { # \dontrun{
-# Supply a Seurat object containing RNA and chromatin accessibility assays.
-object <- Seurat::NormalizeData(object, assay = "RNA", verbose = FALSE)
-object <- Signac::RunTFIDF(object, assay = "peaks", verbose = FALSE)
-
-object <- initiate_object(
-  object,
-  group.by = "CellType",
-  rna_assay = "RNA",
-  peak_assay = "peaks",
-  verbose = FALSE
-)
-} # }
+data("example_matrix", package = "inferCSN")
+object <- initiate_object(example_matrix)
 ```

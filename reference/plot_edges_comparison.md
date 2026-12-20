@@ -18,12 +18,12 @@ plot_edges_comparison(
 
 - network_table:
 
-  A data frame of predicted network structure with \`regulator\` and
-  \`target\` columns.
+  A data frame of predicted network structure with `regulator` and
+  `target` columns.
 
 - ground_truth:
 
-  A data frame of ground truth network with \`regulator\` and \`target\`
+  A data frame of ground truth network with `regulator` and `target`
   columns.
 
 - color_pattern:

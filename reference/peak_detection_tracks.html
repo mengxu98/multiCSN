@@ -43,7 +43,7 @@ with other Gviz tracks."><meta property="og:image" content="https://mengxu98.git
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.svg" class="logo" alt=""><h1>Display peak detection by group at genomic coordinates</h1>
-
+      <small class="dont-index">Source: <a href="https://github.com/mengxu98/multiCSN/blob/main/R/peak_detection_tracks.R" class="external-link"><code>R/peak_detection_tracks.R</code></a></small>
       <div class="d-none name"><code>peak_detection_tracks.Rd</code></div>
     </div>
 
@@ -56,9 +56,16 @@ with other Gviz tracks.</p>
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">peak_detection_tracks</span><span class="op">(</span></span>
-<span>  <span class="va">detection</span>, <span class="va">peaks</span>, region <span class="op">=</span> <span class="cn">NULL</span>, n <span class="op">=</span> <span class="cn">NULL</span>, annotations <span class="op">=</span> <span class="cn">NULL</span>, exons <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  value_scale <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"fraction"</span>, <span class="st">"percent"</span><span class="op">)</span>, transform <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"sqrt"</span>, <span class="st">"identity"</span><span class="op">)</span>,</span>
-<span>  max_percent <span class="op">=</span> <span class="cn">NULL</span>, fill <span class="op">=</span> <span class="st">"#39778E"</span></span>
+<span>  <span class="va">detection</span>,</span>
+<span>  <span class="va">peaks</span>,</span>
+<span>  region <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  n <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  annotations <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  exons <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  value_scale <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"fraction"</span>, <span class="st">"percent"</span><span class="op">)</span>,</span>
+<span>  transform <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"sqrt"</span>, <span class="st">"identity"</span><span class="op">)</span>,</span>
+<span>  max_percent <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  fill <span class="op">=</span> <span class="st">"#32788A"</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -67,54 +74,60 @@ with other Gviz tracks.</p>
 
 
 <dl><dt id="arg-detection">detection<a class="anchor" aria-label="anchor" href="#arg-detection"></a></dt>
-<dd><p>A numeric matrix or <code>Matrix</code> with unique peak row names
-and group column names. Values give the proportion of units with a detected
-peak in each group. Supply <code>NA</code> for missing measurements.</p></dd>
+<dd><p>A numeric matrix or <code>Matrix</code> with unique peak row names and group
+column names. Values give the proportion of units with a detected peak in each group.
+Supply <code>NA</code> for missing measurements.</p></dd>
+
 
 <dt id="arg-peaks">peaks<a class="anchor" aria-label="anchor" href="#arg-peaks"></a></dt>
-<dd><p>A <code>GRanges</code> with one-based, closed peak intervals. Range
-names match the row names of <code>detection</code>. If the ranges are unnamed,
-the row names must encode coordinates accepted by <code>parse_peak_ranges</code>.</p></dd>
+<dd><p>A <code>GRanges</code> with one-based, closed peak intervals. Range names match the
+row names of <code>detection</code>. If the ranges are unnamed, the row names must encode
+coordinates accepted by <code>parse_peak_ranges</code>.</p></dd>
+
 
 <dt id="arg-region">region<a class="anchor" aria-label="anchor" href="#arg-region"></a></dt>
-<dd><p>One <code>GRanges</code> interval to display. By default the window
-spans the measured peaks on one chromosome. Supply a window for data from
-multiple chromosomes.</p></dd>
+<dd><p>One <code>GRanges</code> interval to display. By default the window spans the
+measured peaks on one chromosome. Supply a window for data from multiple chromosomes.</p></dd>
+
 
 <dt id="arg-n">n<a class="anchor" aria-label="anchor" href="#arg-n"></a></dt>
-<dd><p>Optional named vector of nonnegative integer group denominators,
-printed next to the group names. Use <code>NA</code> to omit an unknown denominator.
-A group with denominator zero must have only missing measurements in the window.</p></dd>
+<dd><p>Optional named vector of nonnegative integer group denominators, printed next to the
+group names. Use <code>NA</code> to omit an unknown denominator. A group with denominator zero
+must have only missing measurements in the window.</p></dd>
+
 
 <dt id="arg-annotations">annotations<a class="anchor" aria-label="anchor" href="#arg-annotations"></a></dt>
-<dd><p>Optional <code>GRanges</code> with a <code>track</code> metadata column.
-Each track displays its intervals on a separate row. An optional <code>label</code>
-column gives interval labels, defaulting to range names. An optional
-<code>colour</code> column gives one colour per track.</p></dd>
+<dd><p>Optional <code>GRanges</code> with a <code>track</code> metadata column. Each track
+displays its intervals on a separate row. An optional <code>label</code> column gives interval
+labels, defaulting to range names. An optional <code>colour</code> column gives one colour per
+track.</p></dd>
+
 
 <dt id="arg-exons">exons<a class="anchor" aria-label="anchor" href="#arg-exons"></a></dt>
-<dd><p>Optional <code>GRanges</code> of exons, or one interval per gene span.
-The <code>gene</code> metadata column gives the gene identifier to display. Optional
-<code>transcript</code> identifiers group exons into transcripts. Use the range
-strand for annotated direction and <code>"*"</code> for unknown strand. Whole-gene
-spans supplied as single intervals are displayed as single blocks. Each gene
-whose span overlaps the window is shown with its supplied exons merged across
-transcripts.</p></dd>
+<dd><p>Optional <code>GRanges</code> of exons, or one interval per gene span. The <code>gene</code>
+metadata column gives the gene identifier to display. Optional <code>transcript</code>
+identifiers group exons into transcripts. Use the range strand for annotated direction and
+<code>"*"</code> for unknown strand. Whole-gene spans supplied as single intervals are displayed
+as single blocks. Each gene whose span overlaps the window is shown with its supplied exons
+merged across transcripts.</p></dd>
+
 
 <dt id="arg-value-scale">value_scale<a class="anchor" aria-label="anchor" href="#arg-value-scale"></a></dt>
-<dd><p>Units of the input values, either proportions in [0, 1]
-or percentages in [0, 100].</p></dd>
+<dd><p>Units of the input values, either proportions in <code>[0, 1]</code> or percentages in
+<code>[0, 100]</code>.</p></dd>
+
 
 <dt id="arg-transform">transform<a class="anchor" aria-label="anchor" href="#arg-transform"></a></dt>
-<dd><p>Square-root or linear scaling of bar height. All groups use
-the same transformation, zero baseline and upper limit. The stored data are
-percentages on the original scale.</p></dd>
+<dd><p>Square-root or linear scaling of bar height. All groups use the same
+transformation, zero baseline and upper limit. The stored data are percentages on the
+original scale.</p></dd>
+
 
 <dt id="arg-max-percent">max_percent<a class="anchor" aria-label="anchor" href="#arg-max-percent"></a></dt>
-<dd><p>Common upper limit in percent, including when the input is
-fractional. By default the largest observed percentage in the selected window
-is rounded up to an integer, with a minimum of one. Use the same value for
-panels that need to share a scale.</p></dd>
+<dd><p>Common upper limit in percent, including when the input is fractional. By
+default the largest observed percentage in the selected window is rounded up to an integer,
+with a minimum of one. Use the same value for panels that need to share a scale.</p></dd>
+
 
 <dt id="arg-fill">fill<a class="anchor" aria-label="anchor" href="#arg-fill"></a></dt>
 <dd><p>Colour of the detection bars.</p></dd>
@@ -146,20 +159,14 @@ call so Gviz keeps the supplied sequence names.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p><code><a href="parse_peak_ranges.html">parse_peak_ranges</a></code></p></div>
+    <div class="dont-index"><p><code><a href="parse_peak_ranges.html">parse_peak_ranges()</a></code></p></div>
     </div>
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"Gviz"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span></span>
-<span class="r-in"><span>  <span class="va">peaks</span> <span class="op">&lt;-</span> <span class="fu"><a href="parse_peak_ranges.html">parse_peak_ranges</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"chr3:100-115"</span>, <span class="st">"chr3:240-251"</span>, <span class="st">"chr3:370-383"</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-in"><span>  <span class="va">detected</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span>A <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.16</span>, <span class="fl">0</span>, <span class="cn">NA</span><span class="op">)</span>, B <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.04</span>, <span class="cn">NA</span>, <span class="fl">0.20</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">detected</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">peaks</span><span class="op">)</span></span></span>
-<span class="r-in"><span>  <span class="va">region</span> <span class="op">&lt;-</span> <span class="fu">GenomicRanges</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/GenomicRanges/man/GRanges-class.html" class="external-link">GRanges</a></span><span class="op">(</span><span class="st">"chr3"</span>, <span class="fu">IRanges</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/IRanges/man/IRanges-constructor.html" class="external-link">IRanges</a></span><span class="op">(</span><span class="fl">75</span>, <span class="fl">400</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-in"><span>  <span class="va">tracks</span> <span class="op">&lt;-</span> <span class="fu">peak_detection_tracks</span><span class="op">(</span><span class="va">detected</span>, <span class="va">peaks</span>, <span class="va">region</span>, n <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>A <span class="op">=</span> <span class="fl">25</span>, B <span class="op">=</span> <span class="fl">25</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-in"><span>  <span class="fu">Gviz</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/Gviz/man/plotTracks.html" class="external-link">plotTracks</a></span><span class="op">(</span><span class="va">tracks</span>, from <span class="op">=</span> <span class="fu">IRanges</span><span class="fu">::</span><span class="fu">start</span><span class="op">(</span><span class="va">region</span><span class="op">)</span>, to <span class="op">=</span> <span class="fu">IRanges</span><span class="fu">::</span><span class="fu">end</span><span class="op">(</span><span class="va">region</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="op">}</span></span></span>
-<span class="r-plt img"><img src="peak_detection_tracks-1.png" alt="" width="700" height="433"></span>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="va">peaks</span> <span class="op">&lt;-</span> <span class="fu"><a href="parse_peak_ranges.html">parse_peak_ranges</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"chr3:100-115"</span>, <span class="st">"chr3:240-251"</span>, <span class="st">"chr3:370-383"</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">peaks</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "chr3:100-115" "chr3:240-251" "chr3:370-383"</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

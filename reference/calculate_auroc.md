@@ -9,7 +9,7 @@ calculate_auroc(
   network_table,
   ground_truth,
   return_plot = FALSE,
-  line_color = "#1563cc",
+  line_color = "#1661AB",
   line_width = 1,
   tf_edges = FALSE
 )
@@ -39,8 +39,7 @@ calculate_auroc(
 
 - tf_edges:
 
-  Whether to restrict candidate edges to TF-to-gene. Default is
-  \`FALSE\`.
+  Whether to restrict candidate edges to TF-to-gene. Default is `FALSE`.
 
 ## Value
 

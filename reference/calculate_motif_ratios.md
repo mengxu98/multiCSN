@@ -33,9 +33,9 @@ calculate_motif_ratios(
 
 - strategy:
 
-  Edge-selection strategy. Use \`"beeline"\` to match the BEELINE motif
-  evaluator, or \`"default"\` to use the package's general top-ranked
-  edge selector. Default is \`"beeline"\`.
+  Edge-selection strategy. Use `"beeline"` to match the BEELINE motif
+  evaluator, or `"default"` to use the package's general top-ranked edge
+  selector. Default is `"beeline"`.
 
 ## Value
 

@@ -12,7 +12,7 @@ calculate_metrics(
     "recall", "f1", "accuracy", "si", "ji"),
   return_plot = FALSE,
   tf_edges = FALSE,
-  line_color = "#1563cc",
+  line_color = "#1661AB",
   line_width = 1
 )
 ```

@@ -10,8 +10,8 @@ plot_contrast_networks(
   degree_value = 0,
   weight_value = 0,
   cols = NULL,
-  regulator_color = "#8C4985",
-  target_color = "#B0C4DE",
+  regulator_color = "#894276",
+  target_color = "#A3BBDB",
   label.size = 3.5,
   base_family = "",
   legend_position = "bottom"
@@ -39,11 +39,11 @@ plot_contrast_networks(
 
 - regulator_color:
 
-  Color of regulator nodes. Default is `"#8C4985"`.
+  Color of regulator nodes. Default is `"#894276"`.
 
 - target_color:
 
-  Color of target nodes. Default is `"#B0C4DE"`.
+  Color of target nodes. Default is `"#A3BBDB"`.
 
 - label.size:
 
@@ -66,9 +66,9 @@ A ggplot2 object.
 ``` r
 data(example_matrix, package = "inferCSN")
 network_table <- inferCSN::inferCSN(example_matrix)
-#> ℹ [2026-12-18 06:10:31] Inferring network for <matrix/array>...
-#> ✔ [2026-12-18 06:10:31] Inferring network done
-#> ℹ [2026-12-18 06:10:31] Network information:
+#> ℹ [2026-12-20 03:51:47] Inferring network for <matrix/array>...
+#> ✔ [2026-12-20 03:51:47] Inferring network done
+#> ℹ [2026-12-20 03:51:47] Network information:
 #> ℹ                         Edges Regulators Targets
 #> ℹ                       1    12          6       6
 plot_contrast_networks(network_table[1:50, ])

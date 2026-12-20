@@ -86,7 +86,12 @@ with the cell groups to fit.</p>
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://mengxu98.github.io/multiCSN/">multiCSN</a></span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span></span>
 <span><span class="va">simulated</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/simulate_csn_data.html">simulate_csn_data</a></span><span class="op">(</span>n_cells <span class="op">=</span> <span class="fl">300</span>, n_genes <span class="op">=</span> <span class="fl">80</span>, n_tfs <span class="op">=</span> <span class="fl">30</span>, n_peaks <span class="op">=</span> <span class="fl">3000</span><span class="op">)</span></span>
-<span><span class="va">object</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/warning.html" class="external-link">suppressWarnings</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/message.html" class="external-link">suppressMessages</a></span><span class="op">(</span><span class="fu"><a href="../reference/create_seurat_object.html">create_seurat_object</a></span><span class="op">(</span><span class="va">simulated</span>, variable_features <span class="op">=</span> <span class="fl">50</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">object</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/create_seurat_object.html">create_seurat_object</a></span><span class="op">(</span><span class="va">simulated</span>, variable_features <span class="op">=</span> <span class="fl">50</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Normalizing layer: counts</span></span>
+<span><span class="co">#&gt; Finding variable features for layer counts</span></span>
+<span><span class="co">#&gt; Centering and scaling data matrix</span></span>
+<span><span class="co">#&gt; Warning in Signac::CreateChromatinAssay(counts = atac_counts, ranges =</span></span>
+<span><span class="co">#&gt; grange_counts, : Overlapping ranges supplied. Ranges should be non-overlapping.</span></span>
 <span><span class="va">object</span> <span class="op">&lt;-</span> <span class="fu">Signac</span><span class="fu">::</span><span class="fu"><a href="https://stuartlab.org/signac/reference/RunTFIDF.html" class="external-link">RunTFIDF</a></span><span class="op">(</span><span class="va">object</span>, assay <span class="op">=</span> <span class="st">"ATAC"</span>, verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span><span class="va">object</span></span>
 <span><span class="co">#&gt; An object of class Seurat </span></span>
@@ -98,6 +103,9 @@ with the cell groups to fit.</p>
 <div class="section level2">
 <h2 id="candidate-catalogue">Candidate catalogue<a class="anchor" aria-label="anchor" href="#candidate-catalogue"></a>
 </h2>
+<p>Motif scanning requires <code>BSgenome.Hsapiens.UCSC.hg38</code> and
+<code>motifmatchr</code>. The bundled motifs use
+<code>TFBSTools</code>.</p>
 <p><code><a href="../reference/prepare_candidates.html">prepare_candidates()</a></code> keeps every RNA gene as a candidate
 target, scans the peaks for motifs with the bundled <code>motifs</code>
 and <code>motif2tf</code> resources and records the TFs with a
@@ -118,7 +126,7 @@ cell states sharing one normalization; <code>preset = "timepoint"</code>
 re-normalizes the group and requires targets and TFs to be detected in
 20 cells. Any argument you pass overrides the preset.</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">output</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir</a></span><span class="op">(</span><span class="op">)</span>, <span class="st">"celltype_1"</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">output</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span><span class="st">"celltype_1-"</span><span class="op">)</span></span>
 <span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fit_layered_network.html">fit_layered_network</a></span><span class="op">(</span></span>
 <span>  <span class="va">object</span>,</span>
 <span>  cell_group <span class="op">=</span> <span class="st">"celltype_1"</span>,</span>

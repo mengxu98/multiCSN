@@ -23,4 +23,8 @@ NetworkTFs(object, ...)
 
 - ...:
 
-  Arguments for other methods
+  Additional parameters to other functions.
+
+## Value
+
+The motif-to-transcription-factor assignments for the network.

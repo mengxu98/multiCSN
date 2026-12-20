@@ -26,7 +26,7 @@ NetworkParams(object, network = DefaultNetwork(object), celltypes = NULL, ...)
 
 - ...:
 
-  Arguments for other methods
+  Additional parameters to other functions.
 
 - network:
 
@@ -35,3 +35,7 @@ NetworkParams(object, network = DefaultNetwork(object), celltypes = NULL, ...)
 - celltypes:
 
   cell types to analyze, NULL for all cell types
+
+## Value
+
+The parameters used to construct the selected network.

@@ -39,7 +39,7 @@ subsampling(
 
 - ...:
 
-  Additional arguments.
+  Additional parameters to other functions.
 
 ## Value
 

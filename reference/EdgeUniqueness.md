@@ -19,8 +19,12 @@ EdgeUniqueness(object, network = DefaultNetwork(object), ...)
 
 - ...:
 
-  Arguments for other methods
+  Additional parameters to other functions.
 
 - network:
 
   Name of the network.
+
+## Value
+
+The stored edge uniqueness results, or NULL if unavailable.

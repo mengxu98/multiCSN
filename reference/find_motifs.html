@@ -59,8 +59,9 @@
 <span>  motif_tfs <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  backend <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"signac"</span>, <span class="st">"motifmatchr"</span><span class="op">)</span>,</span>
 <span>  verbose <span class="op">=</span> <span class="cn">TRUE</span>,</span>
-<span>  motif_cores <span class="op">=</span> <span class="fl">1L</span>,</span>
+<span>  cores <span class="op">=</span> <span class="fl">1L</span>,</span>
 <span>  motif_batch_size <span class="op">=</span> <span class="fl">80L</span>,</span>
+<span>  motif_cores <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span>
 <span></span>
@@ -77,12 +78,12 @@
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
-<dd><p>Arguments for other methods</p></dd>
+<dd><p>Additional parameters to other functions.</p></dd>
 
 
 <dt id="arg-pfm">pfm<a class="anchor" aria-label="anchor" href="#arg-pfm"></a></dt>
 <dd><p>A PFMatrixList object with position weight matrices. Defaults to
-the bundled <code><a href="motifs.html">motifs</a></code>.</p></dd>
+the bundled <a href="motifs.html">motifs</a>.</p></dd>
 
 
 <dt id="arg-genome">genome<a class="anchor" aria-label="anchor" href="#arg-genome"></a></dt>
@@ -91,26 +92,30 @@ the bundled <code><a href="motifs.html">motifs</a></code>.</p></dd>
 
 <dt id="arg-motif-tfs">motif_tfs<a class="anchor" aria-label="anchor" href="#arg-motif-tfs"></a></dt>
 <dd><p>A data frame matching motifs with TFs. First column motif,
-second TF. Defaults to the bundled <code><a href="motif2tf.html">motif2tf</a></code>.</p></dd>
+second TF. Defaults to the bundled <a href="motif2tf.html">motif2tf</a>.</p></dd>
 
 
 <dt id="arg-backend">backend<a class="anchor" aria-label="anchor" href="#arg-backend"></a></dt>
-<dd><p>Motif scanning backend. `"signac"` uses `Signac::AddMotifs()`;
-`"motifmatchr"` uses `motifmatchr::matchMotifs()` directly and wraps the
-result into a Signac `Motif` object.</p></dd>
+<dd><p>Motif scanning backend. <code>"signac"</code> uses <code><a href="https://stuartlab.org/signac/reference/AddMotifs.html" class="external-link">Signac::AddMotifs()</a></code>;
+<code>"motifmatchr"</code> uses <code><a href="https://rdrr.io/pkg/motifmatchr/man/matchMotifs.html" class="external-link">motifmatchr::matchMotifs()</a></code> directly and wraps the
+result into a Signac <code>Motif</code> object.</p></dd>
 
 
 <dt id="arg-verbose">verbose<a class="anchor" aria-label="anchor" href="#arg-verbose"></a></dt>
 <dd><p>Display messages.</p></dd>
 
 
-<dt id="arg-motif-cores">motif_cores<a class="anchor" aria-label="anchor" href="#arg-motif-cores"></a></dt>
+<dt id="arg-cores">cores<a class="anchor" aria-label="anchor" href="#arg-cores"></a></dt>
 <dd><p>Number of parallel worker processes for batched
-`"motifmatchr"` scanning (ignored on Windows or for `"signac"`).</p></dd>
+<code>"motifmatchr"</code> scanning (ignored on Windows or for <code>"signac"</code>).</p></dd>
 
 
 <dt id="arg-motif-batch-size">motif_batch_size<a class="anchor" aria-label="anchor" href="#arg-motif-batch-size"></a></dt>
-<dd><p>Number of motifs per batch when `motif_cores &gt; 1`.</p></dd>
+<dd><p>Number of motifs per batch when <code>cores &gt; 1</code>.</p></dd>
+
+
+<dt id="arg-motif-cores">motif_cores<a class="anchor" aria-label="anchor" href="#arg-motif-cores"></a></dt>
+<dd><p>Deprecated alias for <code>cores</code>. Supply only one of the two.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -118,33 +123,6 @@ result into a Signac `Motif` object.</p></dd>
     <p>A Seurat object with updated motif info.</p>
     </div>
 
-    <div class="section level2">
-    <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="cn">FALSE</span><span class="op">)</span> <span class="op">{</span> <span class="co"># \dontrun{</span></span></span>
-<span class="r-in"><span><span class="co"># Supply a Seurat object containing RNA and chromatin accessibility assays.</span></span></span>
-<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">motifs</span><span class="op">)</span></span></span>
-<span class="r-in"><span></span></span>
-<span class="r-in"><span><span class="va">object</span> <span class="op">&lt;-</span> <span class="fu">Seurat</span><span class="fu">::</span><span class="fu"><a href="https://satijalab.org/seurat/reference/NormalizeData.html" class="external-link">NormalizeData</a></span><span class="op">(</span><span class="va">object</span>, assay <span class="op">=</span> <span class="st">"RNA"</span>, verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="va">object</span> <span class="op">&lt;-</span> <span class="fu">Signac</span><span class="fu">::</span><span class="fu"><a href="https://stuartlab.org/signac/reference/RunTFIDF.html" class="external-link">RunTFIDF</a></span><span class="op">(</span><span class="va">object</span>, assay <span class="op">=</span> <span class="st">"peaks"</span>, verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="va">object</span> <span class="op">&lt;-</span> <span class="fu"><a href="initiate_object.html">initiate_object</a></span><span class="op">(</span></span></span>
-<span class="r-in"><span>  <span class="va">object</span>,</span></span>
-<span class="r-in"><span>  group.by <span class="op">=</span> <span class="st">"CellType"</span>,</span></span>
-<span class="r-in"><span>  rna_assay <span class="op">=</span> <span class="st">"RNA"</span>,</span></span>
-<span class="r-in"><span>  peak_assay <span class="op">=</span> <span class="st">"peaks"</span>,</span></span>
-<span class="r-in"><span>  verbose <span class="op">=</span> <span class="cn">FALSE</span></span></span>
-<span class="r-in"><span><span class="op">)</span></span></span>
-<span class="r-in"><span></span></span>
-<span class="r-in"><span><span class="va">genome</span> <span class="op">&lt;-</span> <span class="fu">BSgenome.Hsapiens.UCSC.hg38</span><span class="fu">::</span><span class="va"><a href="https://rdrr.io/pkg/BSgenome.Hsapiens.UCSC.hg38/man/package.html" class="external-link">BSgenome.Hsapiens.UCSC.hg38</a></span></span></span>
-<span class="r-in"><span><span class="va">object</span> <span class="op">&lt;-</span> <span class="fu">find_motifs</span><span class="op">(</span></span></span>
-<span class="r-in"><span>  <span class="va">object</span>,</span></span>
-<span class="r-in"><span>  pfm <span class="op">=</span> <span class="va">motifs</span>,</span></span>
-<span class="r-in"><span>  genome <span class="op">=</span> <span class="va">genome</span>,</span></span>
-<span class="r-in"><span>  backend <span class="op">=</span> <span class="st">"motifmatchr"</span>,</span></span>
-<span class="r-in"><span>  verbose <span class="op">=</span> <span class="cn">FALSE</span></span></span>
-<span class="r-in"><span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="op">}</span> <span class="co"># }</span></span></span>
-</code></pre></div>
-    </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>
 

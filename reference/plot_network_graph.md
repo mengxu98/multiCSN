@@ -44,7 +44,7 @@ plot_network_graph(
 
 - ...:
 
-  Additional arguments
+  Additional parameters to other functions.
 
 - network:
 
@@ -62,7 +62,7 @@ plot_network_graph(
 
   Layout for the graph. Can be 'umap' or any force-directed layout
   implemented in
-  [`ggraph`](https://ggraph.data-imaginist.com/reference/ggraph.html)
+  [`ggraph::ggraph()`](https://ggraph.data-imaginist.com/reference/ggraph.html)
 
 - edge_width:
 

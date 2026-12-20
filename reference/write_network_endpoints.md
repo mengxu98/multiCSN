@@ -18,7 +18,7 @@ write_network_endpoints(
 - fit:
 
   A result of
-  [`fit_layered_network`](https://mengxu98.github.io/multiCSN/reference/fit_layered_network.md).
+  [`fit_layered_network()`](https://mengxu98.github.io/multiCSN/reference/fit_layered_network.md).
 
 - root:
 

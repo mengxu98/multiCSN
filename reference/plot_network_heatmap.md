@@ -24,8 +24,8 @@ plot_network_heatmap(
   performance_ground_truth = NULL,
   truth_cell_border = TRUE,
   truth_cell_border_legend = TRUE,
-  truth_match_border_color = "#2E7D32",
-  truth_mismatch_border_color = "#F2C94C",
+  truth_match_border_color = "#4C8045",
+  truth_mismatch_border_color = "#F6C430",
   truth_cell_border_lwd = 1.2,
   border_color = "gray",
   heatmap_palette = NULL,
@@ -117,8 +117,7 @@ plot_network_heatmap(
 
 - heatmap_color:
 
-  Alias for \`heatmap_palcolor\`. Used when \`heatmap_palcolor\` is
-  \`NULL\`.
+  Alias for `heatmap_palcolor`. Used when `heatmap_palcolor` is `NULL`.
 
 - row_anno_palette, row_anno_palcolor:
 
@@ -147,7 +146,7 @@ plot_network_heatmap(
 
 - heatmap_title_color:
 
-  Optional title colors. Default \`NULL\` preserves the default text
+  Optional title colors. Default `NULL` preserves the default text
   color. Otherwise, supply one color per input network, in input order
   (including a ground-truth network, if present).
 

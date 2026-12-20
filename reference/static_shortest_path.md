@@ -47,9 +47,9 @@ shortest path, distance, normalized distance, and action
 ``` r
 data("example_matrix", package = "inferCSN")
 network_table <- inferCSN::inferCSN(example_matrix)
-#> ℹ [2026-12-18 06:10:45] Inferring network for <matrix/array>...
-#> ✔ [2026-12-18 06:10:45] Inferring network done
-#> ℹ [2026-12-18 06:10:45] Network information:
+#> ℹ [2026-12-20 03:52:01] Inferring network for <matrix/array>...
+#> ✔ [2026-12-20 03:52:01] Inferring network done
+#> ℹ [2026-12-20 03:52:01] Network information:
 #> ℹ                         Edges Regulators Targets
 #> ℹ                       1    12          6       6
 static_shortest_path(

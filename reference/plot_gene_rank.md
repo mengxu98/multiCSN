@@ -52,7 +52,7 @@ plot_gene_rank(
 
 - ...:
 
-  Other params
+  Additional parameters to other functions.
 
 - method:
 

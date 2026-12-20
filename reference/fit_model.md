@@ -1,6 +1,7 @@
 # Fit model
 
-Fits a sparse regression model through \[inferCSN::fit_greedy_l0()\].
+Fits a sparse regression model through
+[`inferCSN::fit_greedy_l0()`](https://mengxu98.github.io/inferCSN/reference/fit_greedy_l0.html).
 
 ## Usage
 
@@ -20,7 +21,7 @@ fit_model(formula, data, method = "greedy_l0", max_support_size = NULL, ...)
 
 - method:
 
-  The sole supported method, \`"greedy_l0"\`.
+  The sole supported method, `"greedy_l0"`.
 
 - max_support_size:
 
@@ -28,11 +29,16 @@ fit_model(formula, data, method = "greedy_l0", max_support_size = NULL, ...)
 
 - ...:
 
-  Additional arguments passed to \[fit_srm2()\].
+  Additional parameters to other functions.
 
 ## Value
 
 A list containing the model, fit metrics, and selected coefficients.
+
+## Details
+
+Arguments in `...` are forwarded to
+[`fit_srm2()`](https://mengxu98.github.io/multiCSN/reference/fit_srm2.md).
 
 ## Examples
 

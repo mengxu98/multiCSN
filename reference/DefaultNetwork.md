@@ -28,8 +28,12 @@ DefaultNetwork(object) <- value
 
 - ...:
 
-  Arguments for other methods
+  Additional parameters to other functions.
 
 - value:
 
   Name of the network to activate.
+
+## Value
+
+The name of the active network.

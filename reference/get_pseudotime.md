@@ -41,7 +41,7 @@ get_pseudotime(
 
 - ...:
 
-  Arguments for other methods
+  Additional parameters to other functions.
 
 - meta_data:
 

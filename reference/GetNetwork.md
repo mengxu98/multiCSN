@@ -23,7 +23,7 @@ GetNetwork(object, network = DefaultNetwork(object), celltypes = NULL, ...)
 
 - ...:
 
-  Arguments for other methods
+  Additional parameters to other functions.
 
 - network:
 
@@ -32,3 +32,7 @@ GetNetwork(object, network = DefaultNetwork(object), celltypes = NULL, ...)
 - celltypes:
 
   cell types to analyze, NULL for all cell types
+
+## Value
+
+The requested network or a named list of networks by cell type.

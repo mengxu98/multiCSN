@@ -37,7 +37,7 @@ get_tf_network(
 
 - ...:
 
-  Additional arguments
+  Additional parameters to other functions.
 
 - celltypes:
 
@@ -74,8 +74,8 @@ get_tf_network(
 
 - cores:
 
-  Logical. Whether to parallelize the computation with
-  [`foreach`](https://rdrr.io/pkg/foreach/man/foreach.html).
+  Number of workers passed to
+  [`thisutils::parallelize_fun()`](https://mengxu98.github.io/thisutils/reference/parallelize_fun.html).
 
 ## Value
 
