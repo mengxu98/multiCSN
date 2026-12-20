@@ -32,7 +32,7 @@ jobs:
 
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
-          extra-packages: any::pkgdown, local::.
+          extra-packages: any::pkgdown, local::., github::Bioconductor/BiocParallel@77c151e3475aea166d7aff744aca887727a7d1f6
           needs: website
 
       - name: Build site
