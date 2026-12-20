@@ -27,7 +27,7 @@ jobs:
         env:
           GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
         with:
-          extra-packages: any::covr
+          extra-packages: any::covr, github::Bioconductor/BiocParallel@77c151e3475aea166d7aff744aca887727a7d1f6
           needs: coverage
 
       - name: Test coverage
