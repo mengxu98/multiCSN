@@ -92,13 +92,13 @@ test_data <- rbind(
   data.frame(cluster = "cluster3", pseudotime = rnorm(500, mean = 3, sd = 1))
 )
 density_points(test_data, pseudotime_column = "pseudotime", group_column = "cluster")
-#> ℹ [2026-12-20 03:51:32] Dynamic state skeleton groups (ordered by median pseudotime): "cluster1", "cluster2", and "cluster3"
-#> ℹ [2026-12-20 03:51:32] Dynamic states: 3 stable, 2 transition states
-#> ℹ [2026-12-20 03:51:32]   state_1 (stable): cells=113, pseudotime=[-2.56, 0.289]
-#> ℹ [2026-12-20 03:51:32]   state_1_2 (transition): cells=539, pseudotime=[0.289, 2.02]
-#> ℹ [2026-12-20 03:51:32]   state_2 (stable): cells=0, pseudotime=[2.02, 2.02]
-#> ℹ [2026-12-20 03:51:32]   state_2_3 (transition): cells=540, pseudotime=[2.02, 3.87]
-#> ℹ [2026-12-20 03:51:32]   state_3 (stable): cells=105, pseudotime=[3.87, 6.21]
+#> ℹ [2026-12-20 04:47:25] Dynamic state skeleton groups (ordered by median pseudotime): "cluster1", "cluster2", and "cluster3"
+#> ℹ [2026-12-20 04:47:25] Dynamic states: 3 stable, 2 transition states
+#> ℹ [2026-12-20 04:47:25]   state_1 (stable): cells=113, pseudotime=[-2.56, 0.289]
+#> ℹ [2026-12-20 04:47:25]   state_1_2 (transition): cells=539, pseudotime=[0.289, 2.02]
+#> ℹ [2026-12-20 04:47:25]   state_2 (stable): cells=0, pseudotime=[2.02, 2.02]
+#> ℹ [2026-12-20 04:47:25]   state_2_3 (transition): cells=540, pseudotime=[2.02, 3.87]
+#> ℹ [2026-12-20 04:47:25]   state_3 (stable): cells=105, pseudotime=[3.87, 6.21]
 #> $params
 #> $params$pseudotime_column
 #> [1] "pseudotime"
