@@ -60,9 +60,9 @@ plot_network_graph(
 
 - layout:
 
-  Layout for the graph. Can be 'umap' or any force-directed layout
-  implemented in
-  [`ggraph::ggraph()`](https://ggraph.data-imaginist.com/reference/ggraph.html)
+  Use `"umap"` for stored UMAP coordinates or specify a layout name
+  accepted by
+  [`ggraph::ggraph()`](https://ggraph.data-imaginist.com/reference/ggraph.html).
 
 - edge_width:
 

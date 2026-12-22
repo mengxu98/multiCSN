@@ -44,8 +44,10 @@ dynamic_shortest_path_multiple(object, ...)
 
 - object:
 
-  A CSNObject with a dynamic network (states in
-  object@networks\[[network](https://rdrr.io/pkg/network/man/network.html)\]).
+  A list of edge tables, one per state, a single `Network` object, or a
+  `Seurat` object containing a dynamic network. Each edge table must
+  contain `regulator`, `target`, `corr`, and the column specified by
+  `weight_column`.
 
 - ...:
 

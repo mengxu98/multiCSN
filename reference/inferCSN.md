@@ -244,9 +244,9 @@ data("example_matrix", package = "inferCSN")
 network_table_1 <- inferCSN(
   example_matrix
 )
-#> ℹ [2026-12-20 04:47:31] Inferring network for <matrix/array>...
-#> ✔ [2026-12-20 04:47:31] Inferring network done
-#> ℹ [2026-12-20 04:47:31] Network information:
+#> ℹ [2026-12-22 03:15:54] Inferring network for <matrix/array>...
+#> ✔ [2026-12-22 03:15:54] Inferring network done
+#> ℹ [2026-12-22 03:15:54] Network information:
 #> ℹ                         Edges Regulators Targets
 #> ℹ                       1    12          6       6
 
@@ -254,9 +254,9 @@ network_table_2 <- inferCSN(
   example_matrix,
   cores = 2
 )
-#> ℹ [2026-12-20 04:47:31] Inferring network for <matrix/array>...
-#> ✔ [2026-12-20 04:47:31] Inferring network done
-#> ℹ [2026-12-20 04:47:31] Network information:
+#> ℹ [2026-12-22 03:15:54] Inferring network for <matrix/array>...
+#> ✔ [2026-12-22 03:15:54] Inferring network done
+#> ℹ [2026-12-22 03:15:54] Network information:
 #> ℹ                         Edges Regulators Targets
 #> ℹ                       1    12          6       6
 
@@ -280,9 +280,9 @@ inferCSN(
   regulators = c("g1", "g2"),
   targets = c("g3", "g4")
 )
-#> ℹ [2026-12-20 04:47:31] Inferring network for <matrix/array>...
-#> ✔ [2026-12-20 04:47:31] Inferring network done
-#> ℹ [2026-12-20 04:47:31] Network information:
+#> ℹ [2026-12-22 03:15:54] Inferring network for <matrix/array>...
+#> ✔ [2026-12-22 03:15:54] Inferring network done
+#> ℹ [2026-12-22 03:15:54] Network information:
 #> ℹ                         Edges Regulators Targets
 #> ℹ                       1     4          2       2
 #>   regulator target weight

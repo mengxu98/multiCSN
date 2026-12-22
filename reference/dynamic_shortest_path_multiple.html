@@ -88,7 +88,9 @@
 
 
 <dl><dt id="arg-object">object<a class="anchor" aria-label="anchor" href="#arg-object"></a></dt>
-<dd><p>A CSNObject with a dynamic network (states in object@networks[<a href="https://rdrr.io/pkg/network/man/network.html" class="external-link">network</a>]).</p></dd>
+<dd><p>A list of edge tables, one per state, a single <code>Network</code> object,
+or a <code>Seurat</code> object containing a dynamic network. Each edge table must
+contain <code>regulator</code>, <code>target</code>, <code>corr</code>, and the column specified by <code>weight_column</code>.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>

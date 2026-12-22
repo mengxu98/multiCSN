@@ -44,19 +44,21 @@
 
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="multicsn-development-version">multiCSN (development version)<a class="anchor" aria-label="anchor" href="#multicsn-development-version"></a></h2>
-<ul><li>fix: Use gene identifiers for PageRank plots and preserve state labels in transition networks.</li>
-<li>feat: Use <code>cores</code> for motif scanning in <code><a href="../reference/find_motifs.html">find_motifs()</a></code> and <code><a href="../reference/prepare_candidates.html">prepare_candidates()</a></code>. The <code>motif_cores</code> argument is deprecated.</li>
+<ul><li>
+<strong>compatibility</strong>: Use <code>cores</code> for motif scanning in <code><a href="../reference/find_motifs.html">find_motifs()</a></code> and <code><a href="../reference/prepare_candidates.html">prepare_candidates()</a></code>. The <code>motif_cores</code> argument is deprecated.</li>
+<li>
+<strong>fix</strong>: Use gene identifiers in PageRank plots and preserve state labels in transition networks.</li>
 </ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.1.0" id="multicsn-010">multiCSN 0.1.0<a class="anchor" aria-label="anchor" href="#multicsn-010"></a></h2>
-<ul><li><p>Added compiled C++ (<code>RcppArmadillo</code>) within-state conditional natural-cubic-spline varying-coefficient dynamics engine (<code><a href="../reference/build_spline_design.html">build_spline_design()</a></code>, <code><a href="../reference/fit_within_state_dynamics.html">fit_within_state_dynamics()</a></code>, <code><a href="../reference/stratified_bootstrap_rows.html">stratified_bootstrap_rows()</a></code>, and <code><a href="../reference/plot_within_state_curves.html">plot_within_state_curves()</a></code>).</p></li>
-<li><p>Added native parallel batched motif scanning (<code>motif_cores</code>, <code>motif_batch_size</code>) in <code><a href="../reference/find_motifs.html">find_motifs()</a></code> and <code><a href="../reference/prepare_candidates.html">prepare_candidates()</a></code>.</p></li>
-<li><p>Added pure <code>ggplot2</code> publication plotting helpers: <code><a href="../reference/plot_circular_network.html">plot_circular_network()</a></code>, <code><a href="../reference/plot_regulatory_locus.html">plot_regulatory_locus()</a></code>, and <code><a href="../reference/plot_peak_metaprofile.html">plot_peak_metaprofile()</a></code>.</p></li>
-<li><p>Updated package metadata and documentation consistently to multilayer cell-state-specific gene regulatory networks.</p></li>
-<li><p>Trajectory partitions, gene assignments, subnetworks, and heatmap annotations now use state terminology consistently, with default IDs such as state_1. Existing saved assignments are normalized when read by the new interfaces.</p></li>
-<li><p>Initial release.</p></li>
-<li><p>Removed the unused dynamic_genes and dynamic_genes_new interfaces, their legacy GAM implementation, and the gam dependency. State inference now uses <code><a href="https://mengxu98.github.io/inferCSN/reference/select_trend_features.html" class="external-link">inferCSN::select_trend_features()</a></code>.</p></li>
-<li><p>XGBoost fitting uses xgb.train with DMatrix input and maps nthread = -1 to the native all-thread setting, avoiding removed high-level API arguments.</p></li>
+<ul><li>
+<strong>feat</strong>: Model within-state dynamics with natural cubic splines using <code><a href="../reference/build_spline_design.html">build_spline_design()</a></code> and <code><a href="../reference/fit_within_state_dynamics.html">fit_within_state_dynamics()</a></code>. Bootstrap rows with <code><a href="../reference/stratified_bootstrap_rows.html">stratified_bootstrap_rows()</a></code> and visualize fitted curves with <code><a href="../reference/plot_within_state_curves.html">plot_within_state_curves()</a></code>.</li>
+<li>
+<strong>perf</strong>: Scan motifs in parallel batches with <code><a href="../reference/find_motifs.html">find_motifs()</a></code> and <code><a href="../reference/prepare_candidates.html">prepare_candidates()</a></code>.</li>
+<li>
+<strong>feat</strong>: Add <code><a href="../reference/plot_circular_network.html">plot_circular_network()</a></code>, <code><a href="../reference/plot_regulatory_locus.html">plot_regulatory_locus()</a></code> and <code><a href="../reference/plot_peak_metaprofile.html">plot_peak_metaprofile()</a></code>.</li>
+<li>
+<strong>compatibility</strong>: Use consistent state labels such as <code>state_1</code> across trajectory partitions, gene assignments, subnetworks and heatmaps. Normalize saved assignments when reading them.</li>
 </ul></div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>
