@@ -29,12 +29,15 @@ test_that("network ranking excludes zero and missing weights before node filteri
 
 test_that("anchored windows retain their own nodes and labels", {
   skip_if_not_installed("ggnetwork")
-  edges <- expand.grid(target = c("g1", "g2"), celltype = c("early", "late"),
-    stringsAsFactors = FALSE)
+  edges <- expand.grid(
+    target = c("g1", "g2"), celltype = c("early", "late"),
+    stringsAsFactors = FALSE
+  )
   edges$regulator <- "TF"
   edges$weight <- c(1, -2, 2, -1)
   plot <- suppressWarnings(plot_dynamic_networks(edges[c("regulator", "target", "weight", "celltype")],
-    layout = "anchor", align_nodes = TRUE, plot_type = "ggplot"))
+    layout = "anchor", align_nodes = TRUE, plot_type = "ggplot"
+  ))
   for (i in 2:4) {
     data <- plot$layers[[i]]$layer_data(plot$data)
     expect_setequal(as.character(data$celltype), c("early", "late"))
@@ -57,7 +60,8 @@ test_that("PageRank selects genes by identifier with or without specified regula
   expect_s3_class(plot[[1]], "ggplot")
   fixed <- plot_top_features(list(S1 = edges), regulators = "A", method = "page_rank")
   expect_setequal(fixed[[1]]$layers[[1]]$data$name, c("A", "B", "C"))
-  selected <- plot_top_features(list(S1 = edges), gene_ranks = list(S1 = ranks),
+  selected <- plot_top_features(list(S1 = edges),
+    gene_ranks = list(S1 = ranks),
     method = "page_rank", regulators_num = 1L, targets_num = 1L
   )
   expect_setequal(selected[[1]]$layers[[1]]$data$name, c("A", "C"))

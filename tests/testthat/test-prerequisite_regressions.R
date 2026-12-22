@@ -44,8 +44,10 @@ test_that("explicit peak separators preserve literal coordinate boundaries", {
 
 test_that("normalizing a plain peak assay honors sep and preserves counts", {
   counts <- Matrix::Matrix(
-    matrix(c(1, 3, 2, 4, 5, 2, 3, 1), nrow = 2,
-      dimnames = list(c("chr1:100:200", "chr2:300:400"), paste0("c", 1:4))),
+    matrix(c(1, 3, 2, 4, 5, 2, 3, 1),
+      nrow = 2,
+      dimnames = list(c("chr1:100:200", "chr2:300:400"), paste0("c", 1:4))
+    ),
     sparse = TRUE
   )
   object <- SeuratObject::CreateSeuratObject(counts, assay = "ATAC")

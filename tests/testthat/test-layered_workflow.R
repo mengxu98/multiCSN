@@ -9,7 +9,8 @@ check_layered_outputs <- function(object) {
   dir.create(unrelated, recursive = TRUE)
   writeLines("preserve me", file.path(unrelated, "keep.txt"))
   fit <- fit_layered_network(
-    object, cell_group = "A", preset = "state", output_dir = output, verbose = FALSE
+    object,
+    cell_group = "A", preset = "state", output_dir = output, verbose = FALSE
   )
   expect_true(validate_network_endpoints(output))
   expect_identical(readLines(file.path(unrelated, "keep.txt")), "preserve me")
@@ -22,7 +23,8 @@ check_layered_outputs <- function(object) {
     "will not be overwritten"
   )
   in_memory <- fit_layered_network(
-    object, cell_group = "A",
+    object,
+    cell_group = "A",
     min_detected = 0L, tf_region_scope = "domain_peaks", sort_regulators = TRUE,
     verbose = FALSE
   )
@@ -37,19 +39,22 @@ check_layered_outputs <- function(object) {
   expect_false(positional$settings$verbose)
 
   timepoint <- fit_layered_network(
-    object, cell_group = "B", preset = "timepoint", min_detected = 5L, verbose = FALSE
+    object,
+    cell_group = "B", preset = "timepoint", min_detected = 5L, verbose = FALSE
   )
   expect_identical(timepoint$settings$min_detected, 5L)
   expect_identical(timepoint$settings$tf_region_scope, "motif_peaks")
   expect_true(timepoint$settings$renormalize)
   empty <- fit_layered_network(
-    object, cell_group = "A", preset = "state", min_peak_cells = 1000L,
+    object,
+    cell_group = "A", preset = "state", min_peak_cells = 1000L,
     verbose = FALSE
   )
   expect_true(all(empty$summary$selected == 0L))
   expect_identical(nrow(empty$accounting$tf_region), 0L)
   empty_motif <- fit_layered_network(
-    object, cell_group = "A", tf_region_scope = "motif_peaks",
+    object,
+    cell_group = "A", tf_region_scope = "motif_peaks",
     min_peak_cells = 1000L, verbose = FALSE
   )
   expect_true(all(empty_motif$summary$selected == 0L))
@@ -61,7 +66,8 @@ check_layered_outputs <- function(object) {
   data[get_attribute(constant_tfs, attribute = "tfs"), ] <- 1
   constant_tfs <- SeuratObject::SetAssayData(constant_tfs, assay = "RNA", layer = "data", new.data = data)
   no_tf_fit <- fit_layered_network(
-    constant_tfs, cell_group = "A", preset = "state", verbose = FALSE
+    constant_tfs,
+    cell_group = "A", preset = "state", verbose = FALSE
   )
   expect_identical(nrow(no_tf_fit$tf_gene), 0L)
   expect_identical(nrow(no_tf_fit$tf_region), 0L)
@@ -80,7 +86,8 @@ test_that("prepare_candidates and fit_layered_network run end to end", {
   skip_if_not_installed("BSgenome.Hsapiens.UCSC.hg38")
   genome <- getExportedValue("BSgenome.Hsapiens.UCSC.hg38", "BSgenome.Hsapiens.UCSC.hg38")
   object <- prepare_candidates(
-    multiome_fixture(), group.by = "celltype", genome = genome, verbose = FALSE
+    multiome_fixture(),
+    group.by = "celltype", genome = genome, verbose = FALSE
   )
   check_layered_outputs(object)
 })
@@ -88,7 +95,8 @@ test_that("prepare_candidates and fit_layered_network run end to end", {
 test_that("layered outputs work with a fixed motif catalogue", {
   object <- multiome_fixture()
   object <- initiate_object(
-    object, group.by = "celltype", targets = rownames(object[["RNA"]]),
+    object,
+    group.by = "celltype", targets = rownames(object[["RNA"]]),
     filter_mode = "unfiltered", filter_by = "aggregate",
     rna_assay = "RNA", peak_assay = "ATAC", verbose = FALSE
   )
