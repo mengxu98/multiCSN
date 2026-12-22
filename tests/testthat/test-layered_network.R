@@ -513,9 +513,11 @@ test_that("TF-region fitting preserves output with compatible and fallback kerne
     response_chunk = 2L, cores = 1L, exclude_response_alias = TRUE,
     max_support_size = NULL, min_improvement = 1e-10
   )
-  fit <- function(endpoint) fit_layered_shared_design(
-    design, response, peaks, function(i) candidates[[i]], endpoint, settings
-  )
+  fit <- function(endpoint) {
+    fit_layered_shared_design(
+      design, response, peaks, function(i) candidates[[i]], endpoint, settings
+    )
+  }
   reference <- fit("TF-gene")
   reference$accounting$endpoint <- rep("TF-region", ncol(response))
   expect_gt(nrow(reference$edges), 0L)

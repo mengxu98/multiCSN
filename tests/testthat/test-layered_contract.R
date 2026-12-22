@@ -9,7 +9,8 @@ test_that("candidate preparation rejects split RNA data before motif scanning", 
 
 test_that("layered fitting rejects split RNA data before using candidates", {
   object <- initiate_object(
-    multiome_fixture(), group.by = "celltype", filter_mode = "unfiltered",
+    multiome_fixture(),
+    group.by = "celltype", filter_mode = "unfiltered",
     filter_by = "aggregate", rna_assay = "RNA", peak_assay = "ATAC",
     verbose = FALSE
   )
@@ -22,7 +23,8 @@ test_that("layered fitting rejects split RNA data before using candidates", {
 
 test_that("per-group normalization requires joined counts", {
   object <- initiate_object(
-    multiome_fixture(), group.by = "celltype", filter_mode = "unfiltered",
+    multiome_fixture(),
+    group.by = "celltype", filter_mode = "unfiltered",
     filter_by = "aggregate", rna_assay = "RNA", peak_assay = "ATAC",
     verbose = FALSE
   )
