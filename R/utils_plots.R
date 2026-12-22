@@ -579,8 +579,8 @@ setMethod(
 #' @param celltypes Celltypes to plot.
 #' If `NULL`, all celltypes are plotted.
 #' @param graph Name of the graph.
-#' @param layout Layout for the graph. Can be 'umap' or any force-directed layout
-#' implemented in [ggraph::ggraph()]
+#' @param layout Use `"umap"` for stored UMAP coordinates or specify a layout
+#'   name accepted by `ggraph::ggraph()`.
 #' @param edge_width Edge width.
 #' @param edge_color Edge color.
 #' @param node_color Node color or color gradient.
