@@ -42,8 +42,8 @@ If \code{NULL}, all celltypes are plotted.}
 
 \item{graph}{Name of the graph.}
 
-\item{layout}{Layout for the graph. Can be 'umap' or any force-directed layout
-implemented in \code{\link[ggraph:ggraph]{ggraph::ggraph()}}}
+\item{layout}{Use \code{"umap"} for stored UMAP coordinates or specify a layout
+name accepted by \code{ggraph::ggraph()}.}
 
 \item{edge_width}{Edge width.}
 

@@ -368,6 +368,9 @@ dynamic_shortest_path <- function(
 #' Function to return shortest path from multiple TFs to multiple targets in a dynamic network
 #'
 #' @md
+#' @param object A list of edge tables, one per state, a single `Network` object,
+#'   or a `Seurat` object containing a dynamic network. Each edge table must
+#'   contain `regulator`, `target`, `corr`, and the column specified by `weight_column`.
 #' @param ... Additional parameters to other functions.
 #' @param regulators the starting TFs
 #' @param targets the end TFs
@@ -385,7 +388,6 @@ setGeneric(
 )
 
 #' @md
-#' @param object A dynamic network list (each element a data.frame with regulator/target/weight and optional corr).
 #' @rdname dynamic_shortest_path_multiple
 #' @export
 setMethod(
@@ -451,7 +453,6 @@ setMethod(
 )
 
 #' @md
-#' @param object A Network object (single network).
 #' @param regulators Starting genes/TFs.
 #' @param targets End genes.
 #' @param weight_column Column name for weights.
@@ -486,7 +487,6 @@ setMethod(
 )
 
 #' @md
-#' @param object A CSNObject with a dynamic network (states in object@networks[[network]]).
 #' @param network Name of the dynamic network.
 #' @param celltypes States/cell types to include; NULL for all.
 #' @param weight_cutoff Optional cutoff passed to export_csn.

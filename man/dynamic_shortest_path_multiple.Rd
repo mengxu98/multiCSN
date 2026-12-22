@@ -38,7 +38,9 @@ dynamic_shortest_path_multiple(object, ...)
 \S4method{dynamic_shortest_path_multiple}{CSNObject}(object, ...)
 }
 \arguments{
-\item{object}{A CSNObject with a dynamic network (states in object@networks[\link[network:network]{network}]).}
+\item{object}{A list of edge tables, one per state, a single \code{Network} object,
+or a \code{Seurat} object containing a dynamic network. Each edge table must
+contain \code{regulator}, \code{target}, \code{corr}, and the column specified by \code{weight_column}.}
 
 \item{...}{Additional parameters to other functions.}
 
