@@ -32,9 +32,9 @@ list
 ``` r
 data("example_matrix", package = "inferCSN")
 network_table <- inferCSN::inferCSN(example_matrix)
-#> ℹ [2026-12-22 03:16:12] Inferring network for <matrix/array>...
-#> ✔ [2026-12-22 03:16:12] Inferring network done
-#> ℹ [2026-12-22 03:16:12] Network information:
+#> ℹ [2026-12-22 16:39:35] Inferring network for <matrix/array>...
+#> ✔ [2026-12-22 16:39:35] Inferring network done
+#> ℹ [2026-12-22 16:39:35] Network information:
 #> ℹ                         Edges Regulators Targets
 #> ℹ                       1    12          6       6
 rough_hierarchy(network_table)
