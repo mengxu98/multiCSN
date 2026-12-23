@@ -26,16 +26,20 @@ get_attribute_impl <- function(
   is_dynamic_network <- FALSE
   if (is.list(nets_active) && length(nets_active) > 0) {
     first_net <- nets_active[[1]]
-    if (!is.null(first_net) &&
-      methods::is(first_net, "Network") &&
-      !is.null(first_net@params$network_type) &&
-      identical(first_net@params$network_type, "dynamic")) {
+    if (
+      !is.null(first_net) &&
+        methods::is(first_net, "Network") &&
+        !is.null(first_net@params$network_type) &&
+        identical(first_net@params$network_type, "dynamic")
+    ) {
       is_dynamic_network <- TRUE
     }
   }
 
   if (is.null(celltypes)) {
-    if (is_dynamic_network && !is.null(nets_active) && length(nets_active) > 0) {
+    if (
+      is_dynamic_network && !is.null(nets_active) && length(nets_active) > 0
+    ) {
       celltypes <- names(nets_active)
     } else {
       celltypes <- csn_celltypes(object)
@@ -100,18 +104,26 @@ get_attribute_impl <- function(
     ),
     "modules" = lapply(
       celltypes,
-      function(c) GetNetwork(object, network = active_network, celltypes = c)[[1]]@modules
+      function(c) {
+        GetNetwork(object, network = active_network, celltypes = c)[[1]]@modules
+      }
     ),
     "coefficients" = lapply(
       celltypes,
-      function(c) GetNetwork(object, network = active_network, celltypes = c)[[1]]@coefficients
+      function(c) {
+        GetNetwork(object, network = active_network, celltypes = c)[[
+          1
+        ]]@coefficients
+      }
     )
   )
   if (attribute == "tfs") {
     return(csn_get_tfs(object))
   }
   if (attribute == "celltypes") {
-    if (is_dynamic_network && !is.null(nets_active) && length(nets_active) > 0) {
+    if (
+      is_dynamic_network && !is.null(nets_active) && length(nets_active) > 0
+    ) {
       return(names(nets_active))
     }
     return(csn_celltypes(object))

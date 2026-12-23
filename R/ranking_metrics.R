@@ -44,25 +44,52 @@ NULL
 
 #' @rdname ranking_metrics
 #' @export
-ranking_metrics <- function(scores, labels,
-                            top_k = c(25L, 50L, 100L, 200L, 500L, 1000L)) {
-  if (!is.numeric(scores) || is.complex(scores) || !is.null(dim(scores)) ||
-    !length(scores) || any(!is.finite(scores))) {
-    log_message("{.arg scores} must be a non-empty finite numeric vector", message_type = "error")
+ranking_metrics <- function(
+  scores,
+  labels,
+  top_k = c(25L, 50L, 100L, 200L, 500L, 1000L)
+) {
+  if (
+    !is.numeric(scores) ||
+      is.complex(scores) ||
+      !is.null(dim(scores)) ||
+      !length(scores) ||
+      any(!is.finite(scores))
+  ) {
+    log_message(
+      "{.arg scores} must be a non-empty finite numeric vector",
+      message_type = "error"
+    )
   }
-  if (!(is.logical(labels) || is.numeric(labels)) || is.complex(labels) ||
-    !is.null(dim(labels)) || any(!labels %in% c(0, 1))) {
+  if (
+    !(is.logical(labels) || is.numeric(labels)) ||
+      is.complex(labels) ||
+      !is.null(dim(labels)) ||
+      any(!labels %in% c(0, 1))
+  ) {
     log_message(
       "{.arg labels} must be a logical vector or a numeric vector containing only 0 or 1, without missing values",
       message_type = "error"
     )
   }
   if (length(scores) != length(labels)) {
-    log_message("scores and labels must have the same length", message_type = "error")
+    log_message(
+      "scores and labels must have the same length",
+      message_type = "error"
+    )
   }
-  if (!is.numeric(top_k) || is.complex(top_k) || !is.null(dim(top_k)) ||
-    !length(top_k) || any(!is.finite(top_k) | top_k < 1 |
-    top_k > .Machine$integer.max | top_k != trunc(top_k))) {
+  if (
+    !is.numeric(top_k) ||
+      is.complex(top_k) ||
+      !is.null(dim(top_k)) ||
+      !length(top_k) ||
+      any(
+        !is.finite(top_k) |
+          top_k < 1 |
+          top_k > .Machine$integer.max |
+          top_k != trunc(top_k)
+      )
+  ) {
     log_message(
       "{.arg top_k} must be a non-empty numeric vector of positive integers up to .Machine$integer.max",
       message_type = "error"
@@ -100,7 +127,8 @@ ranking_metrics <- function(scores, labels,
   pr_precision <- c(1, precision)
   auprc <- sum(
     diff(pr_recall) *
-      (utils::head(pr_precision, -1L) + utils::tail(pr_precision, -1L)) / 2
+      (utils::head(pr_precision, -1L) + utils::tail(pr_precision, -1L)) /
+      2
   )
   ranks <- rank(scores, ties.method = "average")
   auroc <- (sum(ranks[labels]) - n_positive * (n_positive + 1) / 2) /
@@ -135,7 +163,10 @@ ranking_inputs <- function(labels, scores) {
   labels <- as.logical(labels)
   scores <- suppressWarnings(as.numeric(scores))
   if (length(labels) != length(scores)) {
-    log_message("labels and scores must have the same length", message_type = "error")
+    log_message(
+      "labels and scores must have the same length",
+      message_type = "error"
+    )
   }
   keep <- !is.na(labels) & is.finite(scores)
   list(labels = labels[keep], scores = scores[keep])
@@ -194,7 +225,9 @@ expected_precision_at_k <- function(labels, scores, k) {
   remaining <- k
   expected_true <- 0
   for (index in seq_along(block_size)) {
-    if (remaining <= 0L) break
+    if (remaining <= 0L) {
+      break
+    }
     selected <- min(remaining, block_size[[index]])
     expected_true <- expected_true +
       selected * block_positives[[index]] / block_size[[index]]
@@ -270,7 +303,10 @@ signed_ordinal_weight <- function(values, tolerance = 1e-12) {
 #' as_edge_table(data.frame(Gene1 = "A", Gene2 = "B", EdgeWeight = 0.4))
 as_edge_table <- function(table, weight = TRUE) {
   if (is.null(table) || ncol(table) < 2L) {
-    log_message("An edge table needs at least two columns", message_type = "error")
+    log_message(
+      "An edge table needs at least two columns",
+      message_type = "error"
+    )
   }
   table <- as.data.frame(table, stringsAsFactors = FALSE)
   table_names <- tolower(colnames(table))
@@ -278,7 +314,9 @@ as_edge_table <- function(table, weight = TRUE) {
     columns <- c(match("regulator", table_names), match("target", table_names))
   } else if (all(c("gene1", "gene2") %in% table_names)) {
     columns <- c(match("gene1", table_names), match("gene2", table_names))
-  } else if (!isTRUE(weight) && identical(table_names[1:2], c("gene2", "gene1"))) {
+  } else if (
+    !isTRUE(weight) && identical(table_names[1:2], c("gene2", "gene1"))
+  ) {
     columns <- c(2L, 1L)
   } else {
     columns <- c(1L, 2L)
@@ -332,7 +370,9 @@ weight_matrix_to_edges <- function(weight_matrix, remove_self = TRUE) {
   index <- which(!is.na(mat), arr.ind = TRUE)
   if (nrow(index) == 0) {
     return(data.frame(
-      regulator = character(0), target = character(0), weight = numeric(0)
+      regulator = character(0),
+      target = character(0),
+      weight = numeric(0)
     ))
   }
   network_table <- data.frame(
@@ -343,12 +383,14 @@ weight_matrix_to_edges <- function(weight_matrix, remove_self = TRUE) {
   )
   if (remove_self) {
     network_table <- network_table[
-      network_table$regulator != network_table$target, ,
+      network_table$regulator != network_table$target,
+      ,
       drop = FALSE
     ]
   }
   network_table <- network_table[
-    order(abs(network_table$weight), decreasing = TRUE), ,
+    order(abs(network_table$weight), decreasing = TRUE),
+    ,
     drop = FALSE
   ]
   rownames(network_table) <- NULL
@@ -387,8 +429,11 @@ weight_matrix_to_edges <- function(weight_matrix, remove_self = TRUE) {
 #' str(evaluate_network(prediction, truth))
 evaluate_network <- function(network_table, ground_truth) {
   gt <- as_edge_table(ground_truth, weight = FALSE)
-  if (anyNA(gt$regulator) || anyNA(gt$target) ||
-      any(!nzchar(gt$regulator) | !nzchar(gt$target))) {
+  if (
+    anyNA(gt$regulator) ||
+      anyNA(gt$target) ||
+      any(!nzchar(gt$regulator) | !nzchar(gt$target))
+  ) {
     log_message(
       "Ground-truth edges require non-missing, non-empty endpoints",
       message_type = "error"
@@ -398,18 +443,32 @@ evaluate_network <- function(network_table, ground_truth) {
   gt <- unique(gt)
   if (!nrow(gt)) {
     return(list(
-      AUROC = NA_real_, AUPRC = NA_real_, AP = NA_real_, ACC = NA_real_,
-      Precision = NA_real_, Recall = NA_real_, F1 = NA_real_, JI = NA_real_,
-      SI = 0, EarlyPrecision = NA_real_, EPR = NA_real_, TopK = 0L,
-      EarlySelectedEdges = 0L, EarlyTruePositives = 0L,
-      PositiveRate = NA_real_, GoldEdges = 0L
+      AUROC = NA_real_,
+      AUPRC = NA_real_,
+      AP = NA_real_,
+      ACC = NA_real_,
+      Precision = NA_real_,
+      Recall = NA_real_,
+      F1 = NA_real_,
+      JI = NA_real_,
+      SI = 0,
+      EarlyPrecision = NA_real_,
+      EPR = NA_real_,
+      TopK = 0L,
+      EarlySelectedEdges = 0L,
+      EarlyTruePositives = 0L,
+      PositiveRate = NA_real_,
+      GoldEdges = 0L
     ))
   }
   pred <- as_edge_table(network_table)
   gt_genes <- sort(unique(c(gt$regulator, gt$target)))
   pred <- pred[
-    pred$regulator %in% gt_genes & pred$target %in% gt_genes &
-      pred$regulator != pred$target, ,
+    pred$regulator %in%
+      gt_genes &
+      pred$target %in% gt_genes &
+      pred$regulator != pred$target,
+    ,
     drop = FALSE
   ]
   true_edge_ids <- unique(metric_edge_ids(gt$regulator, gt$target))
@@ -446,7 +505,10 @@ evaluate_network <- function(network_table, ground_truth) {
       grouped$pos[zero[[1]]] <- grouped$pos[zero[[1]]] + missing_pos
       grouped$neg[zero[[1]]] <- grouped$neg[zero[[1]]] + missing_neg
     } else {
-      grouped <- rbind(grouped, data.frame(weight = 0, pos = missing_pos, neg = missing_neg))
+      grouped <- rbind(
+        grouped,
+        data.frame(weight = 0, pos = missing_pos, neg = missing_neg)
+      )
     }
   }
   grouped <- grouped[order(-grouped$weight), , drop = FALSE]
@@ -480,14 +542,17 @@ evaluate_network <- function(network_table, ground_truth) {
   pr_recall <- c(recall_desc[reverse], 0)
   auprc <- abs(sum(
     diff(pr_recall) *
-      (utils::head(pr_precision, -1) + utils::tail(pr_precision, -1)) / 2
+      (utils::head(pr_precision, -1) + utils::tail(pr_precision, -1)) /
+      2
   ))
 
   if (n_negative <= 0) {
     tp_best <- 0
     fp_best <- 0
   } else {
-    best <- which.max(as.double(tp_cum) * n_negative - as.double(fp_cum) * n_true)
+    best <- which.max(
+      as.double(tp_cum) * n_negative - as.double(fp_cum) * n_true
+    )
     tp_best <- tp_cum[[best]]
     fp_best <- fp_cum[[best]]
   }
@@ -500,7 +565,11 @@ evaluate_network <- function(network_table, ground_truth) {
   } else {
     2 * precision_best * recall_best / (precision_best + recall_best)
   }
-  acc_best <- safe_metric_divide(tp_best + tn_best, n_true + n_negative, default = 0)
+  acc_best <- safe_metric_divide(
+    tp_best + tn_best,
+    n_true + n_negative,
+    default = 0
+  )
   union_n <- (tp_best + fp_best) + n_true - tp_best
   ji_best <- if (union_n == 0) 0 else tp_best / union_n
 

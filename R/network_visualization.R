@@ -71,7 +71,12 @@ plot_static_networks <- function(
   seed = NULL,
   edge_alpha = 0.7
 ) {
-  check_r(c("ggnetwork", "igraph", "thisplot"), install = FALSE, strict = TRUE, verbose = FALSE)
+  check_r(
+    c("ggnetwork", "igraph", "thisplot"),
+    install = FALSE,
+    strict = TRUE,
+    verbose = FALSE
+  )
   theme_use <- if (is.character(theme_use)) theme_use[1] else "theme_this"
   network_table <- inferCSN::network_format(
     network_table,
@@ -110,7 +115,10 @@ plot_static_networks <- function(
   }
 
   if (!is.null(node_size) && is.null(names(node_size))) {
-    log_message("{.arg node_size} must be a named numeric vector", message_type = "error")
+    log_message(
+      "{.arg node_size} must be a named numeric vector",
+      message_type = "error"
+    )
   }
 
   net <- igraph::graph_from_data_frame(
@@ -134,7 +142,8 @@ plot_static_networks <- function(
     regulator_network$name %in% regulators
   )
   node_network <- regulator_network[
-    !duplicated(regulator_network[, c("x", "y", "name")]), ,
+    !duplicated(regulator_network[, c("x", "y", "name")]),
+    ,
     drop = FALSE
   ]
   label_names <- if (is.null(label_nodes)) {
@@ -142,7 +151,11 @@ plot_static_networks <- function(
   } else {
     intersect(as.character(label_nodes), node_network$name)
   }
-  label_network <- node_network[node_network$name %in% label_names, , drop = FALSE]
+  label_network <- node_network[
+    node_network$name %in% label_names,
+    ,
+    drop = FALSE
+  ]
 
   if (is.null(cols)) {
     cols <- c("Activation" = "#1F78B4", "Repression" = "#E31A1C")
@@ -150,7 +163,8 @@ plot_static_networks <- function(
 
   node_colors <- thisplot::palette_colors(
     c("Regulator", "Target"),
-    palette = palette, palcolor = palcolor
+    palette = palette,
+    palcolor = palcolor
   )
   reg_col <- node_colors[["Regulator"]]
   tgt_col <- node_colors[["Target"]]
@@ -159,27 +173,32 @@ plot_static_networks <- function(
 
   add_static_labels <- function(plot, data, size, fontface) {
     if (isTRUE(thisutils::check_pkg_status("ggrepel"))) {
-      geom_text_repel_fn <- thisutils::get_namespace_fun("ggrepel", "geom_text_repel")
-      plot + geom_text_repel_fn(
-        data = data,
-        aes(x = x, y = y, label = name),
-        size = size,
-        fontface = fontface,
-        color = label.fg,
-        bg.color = label.bg,
-        bg.r = label.bg.r,
-        segment.colour = NA,
-        max.overlaps = Inf,
-        show.legend = FALSE
+      geom_text_repel_fn <- thisutils::get_namespace_fun(
+        "ggrepel",
+        "geom_text_repel"
       )
+      plot +
+        geom_text_repel_fn(
+          data = data,
+          aes(x = x, y = y, label = name),
+          size = size,
+          fontface = fontface,
+          color = label.fg,
+          bg.color = label.bg,
+          bg.r = label.bg.r,
+          segment.colour = NA,
+          max.overlaps = Inf,
+          show.legend = FALSE
+        )
     } else {
-      plot + ggnetwork::geom_nodetext(
-        data = data,
-        aes(x = x, y = y, label = name),
-        size = size,
-        fontface = fontface,
-        color = label.fg
-      )
+      plot +
+        ggnetwork::geom_nodetext(
+          data = data,
+          aes(x = x, y = y, label = name),
+          size = size,
+          fontface = fontface,
+          color = label.fg
+        )
     }
   }
 
@@ -187,8 +206,10 @@ plot_static_networks <- function(
     ggnetwork::geom_edges(
       data = regulator_network,
       aes(
-        x = x, y = y,
-        xend = xend, yend = yend,
+        x = x,
+        y = y,
+        xend = xend,
+        yend = yend,
         linewidth = weight,
         color = Interaction
       ),
@@ -209,12 +230,17 @@ plot_static_networks <- function(
     }
     if (!is.null(state_map)) {
       node_rows$peak_state <- unname(state_map[node_rows$name])
-      state_levels <- if (!is.null(state_colors) && !is.null(names(state_colors))) {
+      state_levels <- if (
+        !is.null(state_colors) && !is.null(names(state_colors))
+      ) {
         names(state_colors)
       } else {
         unique(stats::na.omit(node_rows$peak_state))
       }
-      node_rows$peak_state <- factor(node_rows$peak_state, levels = state_levels)
+      node_rows$peak_state <- factor(
+        node_rows$peak_state,
+        levels = state_levels
+      )
       if (is.null(state_colors)) {
         state_colors <- thisplot::palette_colors(
           state_levels,
@@ -240,16 +266,30 @@ plot_static_networks <- function(
       group_colors <- c("Node" = reg_col)
     }
     node_rows$label_size <- ifelse(
-      node_rows$is_tf, label.size, max(1, label.size - 0.7)
+      node_rows$is_tf,
+      label.size,
+      max(1, label.size - 0.7)
     )
     node_rows$label_face <- ifelse(node_rows$is_tf, "bold", "plain")
     node_rows <- node_rows[order(node_rows$is_tf), , drop = FALSE]
     return(thisplot::plot_network(
-      edge = as.data.frame(network_table[, c("regulator", "target", "weight", "Interaction")]),
-      node = as.data.frame(node_rows[, c(
-        "name", group_col, "node_type", "node_size", "label_size", "label_face"
+      edge = as.data.frame(network_table[, c(
+        "regulator",
+        "target",
+        "weight",
+        "Interaction"
       )]),
-      from = "regulator", to = "target", weight = "weight",
+      node = as.data.frame(node_rows[, c(
+        "name",
+        group_col,
+        "node_type",
+        "node_size",
+        "label_size",
+        "label_face"
+      )]),
+      from = "regulator",
+      to = "target",
+      weight = "weight",
       edge_group = "Interaction",
       edge_palcolor = cols,
       node_group = group_col,
@@ -300,7 +340,8 @@ plot_static_networks <- function(
   }
 
   if (identical(theme_use, "theme_this")) {
-    g <- g + thisplot::theme_this(aspect.ratio = aspect.ratio) +
+    g <- g +
+      thisplot::theme_this(aspect.ratio = aspect.ratio) +
       theme(
         axis.line = element_blank(),
         axis.text = element_blank(),
@@ -309,10 +350,12 @@ plot_static_networks <- function(
         legend.position = legend_position
       )
   } else if (identical(theme_use, "theme_blank")) {
-    g <- g + thisplot::theme_blank(add_coord = FALSE) +
+    g <- g +
+      thisplot::theme_blank(add_coord = FALSE) +
       theme(aspect.ratio = aspect.ratio, legend.position = legend_position)
   } else {
-    g <- g + theme_void() +
+    g <- g +
+      theme_void() +
       theme(aspect.ratio = aspect.ratio, legend.position = legend_position)
   }
   g <- g + theme(panel.border = element_blank())
@@ -355,7 +398,12 @@ plot_contrast_networks <- function(
   base_family = "",
   legend_position = "bottom"
 ) {
-  check_r(c("ggraph", "tidygraph"), install = FALSE, strict = TRUE, verbose = FALSE)
+  check_r(
+    c("ggraph", "tidygraph"),
+    install = FALSE,
+    strict = TRUE,
+    verbose = FALSE
+  )
   if (is.null(cols)) {
     cols <- c("Activation" = "#1F78B4", "Repression" = "#E31A1C")
   }
@@ -392,7 +440,12 @@ plot_contrast_networks <- function(
       labels = c(`TRUE` = "Regulator", `FALSE` = "Target"),
       name = "Node type"
     ) +
-    ggraph::geom_node_text(aes(label = name), repel = TRUE, size = label.size, fontface = "bold") +
+    ggraph::geom_node_text(
+      aes(label = name),
+      repel = TRUE,
+      size = label.size,
+      fontface = "bold"
+    ) +
     ggraph::facet_edges(~Interaction) +
     coord_fixed() +
     guides(
@@ -405,7 +458,11 @@ plot_contrast_networks <- function(
     theme_void(base_family = base_family) +
     theme(
       plot.margin = margin(10, 20, 10, 20),
-      strip.text = element_text(size = 12, face = "bold", margin = margin(b = 8)),
+      strip.text = element_text(
+        size = 12,
+        face = "bold",
+        margin = margin(b = 8)
+      ),
       legend.position = legend_position,
       legend.box = "vertical",
       legend.margin = margin(t = 8)
@@ -439,15 +496,22 @@ setGeneric(
 setMethod(
   "plot_dynamic_networks",
   signature(object = "Seurat"),
-  function(object,
-           network = NULL,
-           celltypes = NULL,
-           weight_cutoff = NULL,
-           celltypes_order = NULL,
-           ntop = 10,
-           filter_by_ntop = TRUE,
-           ...) {
-    check_r(c("ggnetwork", "thisplot"), install = FALSE, strict = TRUE, verbose = FALSE)
+  function(
+    object,
+    network = NULL,
+    celltypes = NULL,
+    weight_cutoff = NULL,
+    celltypes_order = NULL,
+    ntop = 10,
+    filter_by_ntop = TRUE,
+    ...
+  ) {
+    check_r(
+      c("ggnetwork", "thisplot"),
+      install = FALSE,
+      strict = TRUE,
+      verbose = FALSE
+    )
     network <- csn_resolve_network(
       object,
       network = network,
@@ -463,9 +527,16 @@ setMethod(
         message_type = "error"
       )
     }
-    if (is.null(celltypes)) celltypes <- names(nets)
+    if (is.null(celltypes)) {
+      celltypes <- names(nets)
+    }
     celltypes <- intersect(celltypes, names(nets))
-    if (length(celltypes) == 0) log_message("No matching cell types/states in network", message_type = "error")
+    if (length(celltypes) == 0) {
+      log_message(
+        "No matching cell types/states in network",
+        message_type = "error"
+      )
+    }
     dyn_list <- lapply(celltypes, function(sid) {
       net <- nets[[sid]]
       df <- export_csn(net, weight_cutoff = weight_cutoff)
@@ -477,10 +548,20 @@ setMethod(
       df
     })
     dyn_list <- dyn_list[!sapply(dyn_list, is.null)]
-    if (length(dyn_list) == 0) log_message("No network edges to plot", message_type = "error")
+    if (length(dyn_list) == 0) {
+      log_message("No network edges to plot", message_type = "error")
+    }
     dyn_table <- dplyr::bind_rows(dyn_list)
-    if (is.null(celltypes_order)) celltypes_order <- celltypes
-    plot_dynamic_networks(dyn_table, celltypes_order = celltypes_order, ntop = ntop, filter_by_ntop = filter_by_ntop, ...)
+    if (is.null(celltypes_order)) {
+      celltypes_order <- celltypes
+    }
+    plot_dynamic_networks(
+      dyn_table,
+      celltypes_order = celltypes_order,
+      ntop = ntop,
+      filter_by_ntop = filter_by_ntop,
+      ...
+    )
   }
 )
 
@@ -581,40 +662,49 @@ setMethod(
 setMethod(
   "plot_dynamic_networks",
   signature(object = "data.frame"),
-  function(object,
-           celltypes_order = NULL,
-           ntop = 10,
-           filter_by_ntop = TRUE,
-           title = NULL,
-           theme_use = "theme_this",
-           theme_type = NULL,
-           plot_type = "ggplot",
-           layout = "anchor",
-           align_nodes = TRUE,
-           cols = NULL,
-           palette = "Chinese",
-           palcolor = NULL,
-           regulator_color = NULL,
-           target_color = NULL,
-           aspect.ratio = 1,
-           aspect_ratio = NULL,
-           label.size = 3.5,
-           label.fg = "black",
-           label.bg = "white",
-           label.bg.r = 0.12,
-           nrow = 2,
-           ncol = NULL,
-           byrow = TRUE,
-           combine = TRUE,
-           figure_save = FALSE,
-           figure_name = NULL,
-           figure_width = 6,
-           figure_height = 6,
-           seed = 1) {
-    check_r(c("ggnetwork", "thisplot"), install = FALSE, strict = TRUE, verbose = FALSE)
+  function(
+    object,
+    celltypes_order = NULL,
+    ntop = 10,
+    filter_by_ntop = TRUE,
+    title = NULL,
+    theme_use = "theme_this",
+    theme_type = NULL,
+    plot_type = "ggplot",
+    layout = "anchor",
+    align_nodes = TRUE,
+    cols = NULL,
+    palette = "Chinese",
+    palcolor = NULL,
+    regulator_color = NULL,
+    target_color = NULL,
+    aspect.ratio = 1,
+    aspect_ratio = NULL,
+    label.size = 3.5,
+    label.fg = "black",
+    label.bg = "white",
+    label.bg.r = 0.12,
+    nrow = 2,
+    ncol = NULL,
+    byrow = TRUE,
+    combine = TRUE,
+    figure_save = FALSE,
+    figure_name = NULL,
+    figure_width = 6,
+    figure_height = 6,
+    seed = 1
+  ) {
+    check_r(
+      c("ggnetwork", "thisplot"),
+      install = FALSE,
+      strict = TRUE,
+      verbose = FALSE
+    )
     network_table <- as.data.frame(object)
     names(network_table)[1:4] <- c("regulator", "target", "weight", "celltype")
-    if (is.null(celltypes_order)) celltypes_order <- unique(network_table$celltype)
+    if (is.null(celltypes_order)) {
+      celltypes_order <- unique(network_table$celltype)
+    }
     network_table$regulator <- as.character(network_table$regulator)
     network_table$target <- as.character(network_table$target)
     celltypes_list <- unique(intersect(celltypes_order, network_table$celltype))
@@ -667,7 +757,9 @@ setMethod(
       dplyr::rename(to = id) |>
       dplyr::select(from, to, weight, celltype)
     edges$Interaction <- ifelse(
-      edges$weight > 0, "Activation", "Repression"
+      edges$weight > 0,
+      "Activation",
+      "Repression"
     )
     edges$weight <- abs(edges$weight)
 
@@ -704,7 +796,12 @@ setMethod(
     }
 
     if (identical(layout, "anchor") || isTRUE(align_nodes)) {
-      check_r(c("igraph", "scales"), install = FALSE, strict = TRUE, verbose = FALSE)
+      check_r(
+        c("igraph", "scales"),
+        install = FALSE,
+        strict = TRUE,
+        verbose = FALSE
+      )
       union_g <- igraph::graph_from_data_frame(
         dedges[, c("from", "to", "weight"), drop = FALSE],
         directed = FALSE,
@@ -735,7 +832,9 @@ setMethod(
     nodes_data <- map_dfr_list(
       celltypes_list,
       .f = function(x) {
-        nodes_data_celltype <- network_table[which(network_table$celltype == x), ] |>
+        nodes_data_celltype <- network_table[
+          which(network_table$celltype == x),
+        ] |>
           dplyr::group_by(
             regulator
           ) |>
@@ -751,7 +850,9 @@ setMethod(
         )
         if (nrow(nodes_data_celltype) > ntop) {
           cf <- nodes_data_celltype$targets_num[ntop]
-          nodes_data_celltype$label_genes[which(nodes_data_celltype$targets_num < cf)] <- ""
+          nodes_data_celltype$label_genes[which(
+            nodes_data_celltype$targets_num < cf
+          )] <- ""
         } else if (nrow(nodes_data_celltype) == 0) {
           return()
         }
@@ -784,7 +885,8 @@ setMethod(
 
     node_colors <- thisplot::palette_colors(
       c("Regulator", "Target"),
-      palette = palette, palcolor = palcolor
+      palette = palette,
+      palcolor = palcolor
     )
     reg_col <- if (!is.null(regulator_color)) {
       regulator_color
@@ -804,23 +906,29 @@ setMethod(
     p <- ggplot(ggnetwork_data, aes(x, y, xend = xend, yend = yend))
     if (plot_type == "ggplotly") {
       check_r("plotly", install = FALSE, strict = TRUE, verbose = FALSE)
-      p <- p + ggnetwork::geom_edges(
-        aes(color = Interaction),
-        linewidth = 0.65,
-        arrow = arrow(length = unit(3, "pt"), type = "closed")
-      )
+      p <- p +
+        ggnetwork::geom_edges(
+          aes(color = Interaction),
+          linewidth = 0.65,
+          arrow = arrow(length = unit(3, "pt"), type = "closed")
+        )
     } else {
-      p <- p + ggnetwork::geom_edges(
-        aes(color = Interaction, alpha = weight),
-        linewidth = 0.65,
-        arrow = arrow(length = unit(3.5, "pt"), type = "closed")
-      )
+      p <- p +
+        ggnetwork::geom_edges(
+          aes(color = Interaction, alpha = weight),
+          linewidth = 0.65,
+          arrow = arrow(length = unit(3.5, "pt"), type = "closed")
+        )
     }
 
     node_df_fun <- function(is_reg) {
       function(df) {
         sub_df <- df[df$is_regulator == as.character(is_reg), , drop = FALSE]
-        sub_df[!duplicated(sub_df[, c("celltype", "x", "y", "label")]), , drop = FALSE]
+        sub_df[
+          !duplicated(sub_df[, c("celltype", "x", "y", "label")]),
+          ,
+          drop = FALSE
+        ]
       }
     }
     label_df_fun <- function(df) {
@@ -828,7 +936,11 @@ setMethod(
       if (nrow(sub_df) == 0) {
         return(sub_df)
       }
-      sub_df[!duplicated(sub_df[, c("celltype", "x", "y", "label_genes")]), , drop = FALSE]
+      sub_df[
+        !duplicated(sub_df[, c("celltype", "x", "y", "label_genes")]),
+        ,
+        drop = FALSE
+      ]
     }
 
     p <- p +
@@ -852,7 +964,10 @@ setMethod(
       )
 
     if (isTRUE(thisutils::check_pkg_status("ggrepel"))) {
-      geom_text_repel_fn <- thisutils::get_namespace_fun("ggrepel", "geom_text_repel")
+      geom_text_repel_fn <- thisutils::get_namespace_fun(
+        "ggrepel",
+        "geom_text_repel"
+      )
       p <- p +
         geom_text_repel_fn(
           data = label_df_fun,
@@ -891,7 +1006,8 @@ setMethod(
     } else if (!is.null(theme_type) && identical(theme_use, "theme_blank")) {
       p <- p + ggnetwork::theme_blank()
     } else if (identical(theme_use, "theme_this")) {
-      p <- p + thisplot::theme_this(aspect.ratio = aspect.ratio) +
+      p <- p +
+        thisplot::theme_this(aspect.ratio = aspect.ratio) +
         theme(
           axis.line = element_blank(),
           axis.text = element_blank(),
@@ -900,10 +1016,12 @@ setMethod(
           legend.position = "bottom"
         )
     } else if (identical(theme_use, "theme_blank")) {
-      p <- p + thisplot::theme_blank(add_coord = FALSE) +
+      p <- p +
+        thisplot::theme_blank(add_coord = FALSE) +
         theme(aspect.ratio = aspect.ratio, legend.position = "bottom")
     } else {
-      p <- p + theme_void() +
+      p <- p +
+        theme_void() +
         theme(aspect.ratio = aspect.ratio, legend.position = "bottom")
     }
     p <- p + theme(panel.border = element_blank())
@@ -1037,7 +1155,10 @@ plot_circular_network <- function(
   ed$weight <- as.numeric(ed$weight)
   ed <- ed[is.finite(ed$weight) & ed$weight != 0, , drop = FALSE]
   if (nrow(ed) == 0L) {
-    log_message("{.arg edges} has no finite non-zero interactions to plot", message_type = "error")
+    log_message(
+      "{.arg edges} has no finite non-zero interactions to plot",
+      message_type = "error"
+    )
   }
   if (!"direction" %in% names(ed)) {
     ed$direction <- sign(ed$weight)
@@ -1048,14 +1169,21 @@ plot_circular_network <- function(
     nodes_df <- data.frame(
       name = all_names,
       state = "All",
-      is_tf = if (!is.null(tf_nodes)) all_names %in% tf_nodes else all_names %in% unique(as.character(ed$regulator)),
+      is_tf = if (!is.null(tf_nodes)) {
+        all_names %in% tf_nodes
+      } else {
+        all_names %in% unique(as.character(ed$regulator))
+      },
       size = 1,
       stringsAsFactors = FALSE
     )
   } else {
     nodes_df <- as.data.frame(nodes, stringsAsFactors = FALSE)
     if (!"name" %in% names(nodes_df)) {
-      log_message("{.arg nodes} must contain a {.arg name} column", message_type = "error")
+      log_message(
+        "{.arg nodes} must contain a {.arg name} column",
+        message_type = "error"
+      )
     }
     if (!"state" %in% names(nodes_df)) {
       nodes_df$state <- "All"
@@ -1064,7 +1192,11 @@ plot_circular_network <- function(
       nodes_df$is_tf <- nodes_df$name %in% tf_nodes
     } else if (!"is_tf" %in% names(nodes_df)) {
       if ("kind" %in% names(nodes_df)) {
-        nodes_df$is_tf <- grepl("TF", as.character(nodes_df$kind), ignore.case = TRUE)
+        nodes_df$is_tf <- grepl(
+          "TF",
+          as.character(nodes_df$kind),
+          ignore.case = TRUE
+        )
       } else {
         nodes_df$is_tf <- nodes_df$name %in% unique(as.character(ed$regulator))
       }
@@ -1076,15 +1208,28 @@ plot_circular_network <- function(
   }
 
   if (is.null(state_order)) {
-    state_order <- if (is.factor(nodes_df$state)) levels(nodes_df$state) else unique(as.character(nodes_df$state))
+    state_order <- if (is.factor(nodes_df$state)) {
+      levels(nodes_df$state)
+    } else {
+      unique(as.character(nodes_df$state))
+    }
   }
   state_order <- state_order[state_order %in% as.character(nodes_df$state)]
-  nodes_df <- nodes_df[as.character(nodes_df$state) %in% state_order, , drop = FALSE]
+  nodes_df <- nodes_df[
+    as.character(nodes_df$state) %in% state_order,
+    ,
+    drop = FALSE
+  ]
   if (nrow(nodes_df) == 0L) {
     log_message("No nodes match {.arg state_order}", message_type = "error")
   }
   nodes_df$state <- factor(as.character(nodes_df$state), levels = state_order)
-  ord <- order(nodes_df$state, -as.integer(nodes_df$is_tf), -as.numeric(nodes_df$size), as.character(nodes_df$name))
+  ord <- order(
+    nodes_df$state,
+    -as.integer(nodes_df$is_tf),
+    -as.numeric(nodes_df$size),
+    as.character(nodes_df$name)
+  )
   nodes_df <- nodes_df[ord, , drop = FALSE]
 
   n_states <- length(state_order)
@@ -1098,7 +1243,11 @@ plot_circular_network <- function(
     idx <- which(as.character(nodes_df$state) == st)
     n_k <- length(idx)
     span <- avail_ang * (n_k / nrow(nodes_df))
-    angs <- if (n_k == 1L) cur - span / 2 else seq(cur - span * 0.04, cur - span * 0.96, length.out = n_k)
+    angs <- if (n_k == 1L) {
+      cur - span / 2
+    } else {
+      seq(cur - span * 0.04, cur - span * 0.96, length.out = n_k)
+    }
     node_angles[idx] <- angs
     arc_seq <- seq(cur, cur - span, length.out = 60L)
     sector_arcs[[k]] <- data.frame(
@@ -1116,7 +1265,11 @@ plot_circular_network <- function(
   nodes_df$y <- sin(node_angles)
   nodes_df$deg <- (node_angles * 180 / pi) %% 360
   nodes_df$on_left <- nodes_df$deg > 90 & nodes_df$deg < 270
-  nodes_df$text_ang <- ifelse(nodes_df$on_left, nodes_df$deg + 180, nodes_df$deg)
+  nodes_df$text_ang <- ifelse(
+    nodes_df$on_left,
+    nodes_df$deg + 180,
+    nodes_df$deg
+  )
   nodes_df$hjust_v <- ifelse(nodes_df$on_left, 1, 0)
   nodes_df$lx <- 1.15 * cos(node_angles)
   nodes_df$ly <- 1.15 * sin(node_angles)
@@ -1127,35 +1280,60 @@ plot_circular_network <- function(
   keep_ed <- !is.na(reg_idx) & !is.na(tgt_idx)
   ed_plot <- ed[keep_ed, , drop = FALSE]
   if (nrow(ed_plot) == 0L) {
-    log_message("No edges match node names in {.arg nodes}", message_type = "error")
+    log_message(
+      "No edges match node names in {.arg nodes}",
+      message_type = "error"
+    )
   }
   ed_plot$x0 <- nodes_df$x[reg_idx[keep_ed]]
   ed_plot$y0 <- nodes_df$y[reg_idx[keep_ed]]
   ed_plot$x1 <- nodes_df$x[tgt_idx[keep_ed]]
   ed_plot$y1 <- nodes_df$y[tgt_idx[keep_ed]]
   ed_plot$edge_id <- seq_len(nrow(ed_plot))
-  ed_plot$sign_lbl <- factor(ifelse(ed_plot$direction > 0, "Positive", "Negative"), levels = c("Positive", "Negative"))
+  ed_plot$sign_lbl <- factor(
+    ifelse(ed_plot$direction > 0, "Positive", "Negative"),
+    levels = c("Positive", "Negative")
+  )
   ed_plot$abs_w <- abs(ed_plot$weight)
 
   t_seq <- seq(0, 1, length.out = 28L)
-  chords_df <- do.call(rbind, lapply(seq_len(nrow(ed_plot)), function(i) {
-    cx <- (1 - tension) * (ed_plot$x0[i] + ed_plot$x1[i]) / 2
-    cy <- (1 - tension) * (ed_plot$y0[i] + ed_plot$y1[i]) / 2
-    bx <- (1 - t_seq)^2 * ed_plot$x0[i] + 2 * (1 - t_seq) * t_seq * cx + t_seq^2 * ed_plot$x1[i]
-    by <- (1 - t_seq)^2 * ed_plot$y0[i] + 2 * (1 - t_seq) * t_seq * cy + t_seq^2 * ed_plot$y1[i]
-    data.frame(
-      edge_id = ed_plot$edge_id[i],
-      x = bx,
-      y = by,
-      sign_lbl = ed_plot$sign_lbl[i],
-      abs_w = ed_plot$abs_w[i],
-      stringsAsFactors = FALSE
-    )
-  }))
+  chords_df <- do.call(
+    rbind,
+    lapply(seq_len(nrow(ed_plot)), function(i) {
+      cx <- (1 - tension) * (ed_plot$x0[i] + ed_plot$x1[i]) / 2
+      cy <- (1 - tension) * (ed_plot$y0[i] + ed_plot$y1[i]) / 2
+      bx <- (1 - t_seq)^2 *
+        ed_plot$x0[i] +
+        2 * (1 - t_seq) * t_seq * cx +
+        t_seq^2 * ed_plot$x1[i]
+      by <- (1 - t_seq)^2 *
+        ed_plot$y0[i] +
+        2 * (1 - t_seq) * t_seq * cy +
+        t_seq^2 * ed_plot$y1[i]
+      data.frame(
+        edge_id = ed_plot$edge_id[i],
+        x = bx,
+        y = by,
+        sign_lbl = ed_plot$sign_lbl[i],
+        abs_w = ed_plot$abs_w[i],
+        stringsAsFactors = FALSE
+      )
+    })
+  )
 
   if (is.null(state_colors)) {
-    default_pal <- c("#3569A8", "#55A07B", "#7966A8", "#DE9036", "#C34B34", "#00887E")
-    state_colors <- stats::setNames(rep(default_pal, length.out = n_states), state_order)
+    default_pal <- c(
+      "#3569A8",
+      "#55A07B",
+      "#7966A8",
+      "#DE9036",
+      "#C34B34",
+      "#00887E"
+    )
+    state_colors <- stats::setNames(
+      rep(default_pal, length.out = n_states),
+      state_order
+    )
   }
   if (is.null(tf_label_size)) {
     tf_label_size <- label_size * 1.11
@@ -1167,7 +1345,14 @@ plot_circular_network <- function(
   ggplot2::ggplot() +
     ggplot2::geom_path(
       data = chords_df,
-      ggplot2::aes(x = x, y = y, group = edge_id, colour = sign_lbl, linewidth = abs_w, alpha = abs_w)
+      ggplot2::aes(
+        x = x,
+        y = y,
+        group = edge_id,
+        colour = sign_lbl,
+        linewidth = abs_w,
+        alpha = abs_w
+      )
     ) +
     ggplot2::geom_path(
       data = arcs_df,
@@ -1196,7 +1381,13 @@ plot_circular_network <- function(
     ) +
     ggplot2::geom_text(
       data = nodes_tgt,
-      ggplot2::aes(x = lx, y = ly, label = name, angle = text_ang, hjust = hjust_v),
+      ggplot2::aes(
+        x = lx,
+        y = ly,
+        label = name,
+        angle = text_ang,
+        hjust = hjust_v
+      ),
       size = label_size,
       fontface = "italic",
       colour = "#3C4654",
@@ -1204,7 +1395,13 @@ plot_circular_network <- function(
     ) +
     ggplot2::geom_text(
       data = nodes_tf,
-      ggplot2::aes(x = lx, y = ly, label = name, angle = text_ang, hjust = hjust_v),
+      ggplot2::aes(
+        x = lx,
+        y = ly,
+        label = name,
+        angle = text_ang,
+        hjust = hjust_v
+      ),
       size = tf_label_size,
       fontface = "italic",
       colour = "#142334",
@@ -1216,14 +1413,24 @@ plot_circular_network <- function(
       name = "Sign"
     ) +
     ggplot2::scale_fill_manual(values = state_colors, guide = "none") +
-    ggplot2::scale_linewidth_continuous(range = linewidth_range, guide = "none") +
+    ggplot2::scale_linewidth_continuous(
+      range = linewidth_range,
+      guide = "none"
+    ) +
     ggplot2::scale_alpha_continuous(range = alpha_range, guide = "none") +
-    ggplot2::coord_equal(xlim = c(-1.60, 1.60), ylim = c(-1.54, 1.56), clip = "off") +
+    ggplot2::coord_equal(
+      xlim = c(-1.60, 1.60),
+      ylim = c(-1.54, 1.56),
+      clip = "off"
+    ) +
     ggplot2::theme_void(base_size = base_size, base_family = base_family) +
     ggplot2::theme(
       legend.position = legend_position,
       legend.direction = "horizontal",
-      legend.title = ggplot2::element_text(size = base_size * 0.88, face = "plain"),
+      legend.title = ggplot2::element_text(
+        size = base_size * 0.88,
+        face = "plain"
+      ),
       legend.text = ggplot2::element_text(size = base_size * 0.86),
       legend.key.width = grid::unit(3.2, "mm"),
       legend.margin = ggplot2::margin(-7, 0, -1, 0),

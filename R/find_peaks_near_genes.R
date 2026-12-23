@@ -4,13 +4,19 @@ collapse_gene_bodies <- function(genes) {
   }
   gene_names <- as.character(S4Vectors::mcols(genes)$gene_name)
   if (is.null(gene_names) || length(gene_names) != length(genes)) {
-    log_message("genes must carry a non-empty gene_name metadata column", message_type = "error")
+    log_message(
+      "genes must carry a non-empty gene_name metadata column",
+      message_type = "error"
+    )
   }
   seq_chr <- as.character(GenomicRanges::seqnames(genes))
   str_chr <- as.character(GenomicRanges::strand(genes))
   starts <- as.integer(IRanges::start(genes))
   ends <- as.integer(IRanges::end(genes))
-  valid <- !is.na(gene_names) & nzchar(gene_names) & !is.na(seq_chr) & nzchar(seq_chr)
+  valid <- !is.na(gene_names) &
+    nzchar(gene_names) &
+    !is.na(seq_chr) &
+    nzchar(seq_chr)
   if (!all(valid)) {
     gene_names <- gene_names[valid]
     seq_chr <- seq_chr[valid]
@@ -66,7 +72,10 @@ collapse_gene_bodies <- function(genes) {
   )
   si <- GenomeInfoDb::seqinfo(genes)
   if (length(si) > 0L) {
-    common_lv <- intersect(GenomeInfoDb::seqlevels(collapsed), GenomeInfoDb::seqlevels(si))
+    common_lv <- intersect(
+      GenomeInfoDb::seqlevels(collapsed),
+      GenomeInfoDb::seqlevels(si)
+    )
     if (length(common_lv) == length(GenomeInfoDb::seqlevels(collapsed))) {
       GenomeInfoDb::seqinfo(collapsed) <- si[GenomeInfoDb::seqlevels(collapsed)]
     }
@@ -175,7 +184,9 @@ find_peaks_near_genes <- function(
       select = "all",
       minoverlap = 2
     )
-    body_peak_mapped_idx <- peak_unmapped_idx[S4Vectors::queryHits(body_overlaps)]
+    body_peak_mapped_idx <- peak_unmapped_idx[S4Vectors::queryHits(
+      body_overlaps
+    )]
     peak_mapped_idx <- c(basal_peak_mapped_idx, body_peak_mapped_idx)
     peak_unmapped_idx <- setdiff(seq_along(peak_all), peak_mapped_idx)
     peak_unmapped <- peak_all[peak_unmapped_idx]
@@ -196,7 +207,9 @@ find_peaks_near_genes <- function(
         minoverlap = 2
       )
     )
-    extended_peak_mapped_idx <- peak_unmapped_idx[S4Vectors::queryHits(extended_overlaps)]
+    extended_peak_mapped_idx <- peak_unmapped_idx[S4Vectors::queryHits(
+      extended_overlaps
+    )]
     hit_matrix <- Matrix::sparseMatrix(
       i = c(
         basal_peak_mapped_idx,

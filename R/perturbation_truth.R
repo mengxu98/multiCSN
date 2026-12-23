@@ -22,19 +22,31 @@
 #' @return A list with `sample_metadata` and `pseudobulk` (one matrix
 #'   per modality, columns ordered exactly like `sample_metadata$sample_id`).
 #' @export
-pseudobulk_perturbation <- function(cells, sample_info, targets = NULL,
-                                    control_label = "NT",
-                                    roles = c(
-                                      control = "network_training_control",
-                                      perturbed = "heldout_perturbation"
-                                    ),
-                                    require_complete = TRUE, verbose = TRUE) {
+pseudobulk_perturbation <- function(
+  cells,
+  sample_info,
+  targets = NULL,
+  control_label = "NT",
+  roles = c(
+    control = "network_training_control",
+    perturbed = "heldout_perturbation"
+  ),
+  require_complete = TRUE,
+  verbose = TRUE
+) {
   if (!is.list(cells) || is.matrix(cells) || methods::is(cells, "Matrix")) {
     cells <- list(cells)
     names(cells) <- "counts"
   }
-  if (is.null(names(cells)) || any(!nzchar(names(cells))) || anyDuplicated(names(cells))) {
-    log_message("Modalities must be a named, unique list", message_type = "error")
+  if (
+    is.null(names(cells)) ||
+      any(!nzchar(names(cells))) ||
+      anyDuplicated(names(cells))
+  ) {
+    log_message(
+      "Modalities must be a named, unique list",
+      message_type = "error"
+    )
   }
   required <- c("cell_id", "replicate", "timepoint", "target")
   if (!is.data.frame(sample_info) || !all(required %in% names(sample_info))) {
@@ -45,7 +57,10 @@ pseudobulk_perturbation <- function(cells, sample_info, targets = NULL,
   }
   sample_info$cell_id <- as.character(sample_info$cell_id)
   if (anyDuplicated(sample_info$cell_id)) {
-    log_message("sample_info contains duplicated cell identifiers", message_type = "error")
+    log_message(
+      "sample_info contains duplicated cell identifiers",
+      message_type = "error"
+    )
   }
   if (is.null(targets)) {
     targets <- setdiff(unique(as.character(sample_info$target)), control_label)
@@ -72,10 +87,17 @@ pseudobulk_perturbation <- function(cells, sample_info, targets = NULL,
   sample_rows <- vector("list", length(replicates))
   for (index in seq_along(replicates)) {
     replicate <- replicates[[index]]
-    block <- sample_info[as.character(sample_info$replicate) == replicate, , drop = FALSE]
+    block <- sample_info[
+      as.character(sample_info$replicate) == replicate,
+      ,
+      drop = FALSE
+    ]
     timepoints <- unique(as.character(block$timepoint))
     if (length(timepoints) != 1L) {
-      log_message("Replicate '{replicate}' maps to several timepoints", message_type = "error")
+      log_message(
+        "Replicate '{replicate}' maps to several timepoints",
+        message_type = "error"
+      )
     }
     group_index <- match(as.character(block$target), group_levels)
     if (require_complete && anyNA(group_index)) {
@@ -91,7 +113,9 @@ pseudobulk_perturbation <- function(cells, sample_info, targets = NULL,
       )
     }
     design <- Matrix::sparseMatrix(
-      i = seq_len(nrow(block)), j = group_index, x = 1,
+      i = seq_len(nrow(block)),
+      j = group_index,
+      x = 1,
       dims = c(nrow(block), length(group_levels)),
       dimnames = list(block$cell_id, group_levels)
     )
@@ -109,7 +133,11 @@ pseudobulk_perturbation <- function(cells, sample_info, targets = NULL,
       replicate = replicate,
       timepoint = timepoints,
       target = group_levels,
-      role = ifelse(group_levels == control_label, roles[["control"]], roles[["perturbed"]]),
+      role = ifelse(
+        group_levels == control_label,
+        roles[["control"]],
+        roles[["perturbed"]]
+      ),
       cells = as.integer(table(factor(block$target, levels = group_levels))),
       stringsAsFactors = FALSE
     )
@@ -120,7 +148,9 @@ pseudobulk_perturbation <- function(cells, sample_info, targets = NULL,
   sample_metadata <- do.call(rbind, sample_rows)
   rownames(sample_metadata) <- sample_metadata$sample_id
   for (modality in names(pseudobulk)) {
-    if (!identical(colnames(pseudobulk[[modality]]), sample_metadata$sample_id)) {
+    if (
+      !identical(colnames(pseudobulk[[modality]]), sample_metadata$sample_id)
+    ) {
       log_message(
         "Pseudobulk columns and sample metadata disagree for {modality}",
         message_type = "error"
@@ -154,23 +184,34 @@ pseudobulk_perturbation <- function(cells, sample_info, targets = NULL,
 #' @return A list with `effects` (per modality, one table or path per
 #'   contrast) and `summary` (one row per modality x timepoint x target).
 #' @export
-fit_perturbation_effects <- function(pseudobulk, sample_metadata, targets = NULL,
-                                     timepoints = NULL,
-                                     control_label = "NT",
-                                     effect_definition = "heldout_perturbed_minus_NT_control",
-                                     min_replicates = 3L, output_dir = NULL,
-                                     output_subdirs = NULL,
-                                     verbose = TRUE) {
+fit_perturbation_effects <- function(
+  pseudobulk,
+  sample_metadata,
+  targets = NULL,
+  timepoints = NULL,
+  control_label = "NT",
+  effect_definition = "heldout_perturbed_minus_NT_control",
+  min_replicates = 3L,
+  output_dir = NULL,
+  output_subdirs = NULL,
+  verbose = TRUE
+) {
   check_r("edgeR", install = FALSE, strict = TRUE, verbose = FALSE)
   required <- c("sample_id", "replicate", "timepoint", "target")
-  if (!is.data.frame(sample_metadata) || !all(required %in% names(sample_metadata))) {
+  if (
+    !is.data.frame(sample_metadata) ||
+      !all(required %in% names(sample_metadata))
+  ) {
     log_message(
       "sample_metadata must have columns: {paste(required, collapse = \", \")}",
       message_type = "error"
     )
   }
   if (is.null(names(pseudobulk)) || any(!nzchar(names(pseudobulk)))) {
-    log_message("pseudobulk must be a named list of matrices", message_type = "error")
+    log_message(
+      "pseudobulk must be a named list of matrices",
+      message_type = "error"
+    )
   }
   if (!is.null(output_subdirs)) {
     if (is.null(names(output_subdirs)) || any(!nzchar(names(output_subdirs)))) {
@@ -182,13 +223,17 @@ fit_perturbation_effects <- function(pseudobulk, sample_metadata, targets = NULL
   }
   sample_metadata$sample_id <- as.character(sample_metadata$sample_id)
   if (is.null(targets)) {
-    targets <- setdiff(unique(as.character(sample_metadata$target)), control_label)
+    targets <- setdiff(
+      unique(as.character(sample_metadata$target)),
+      control_label
+    )
   }
   if (is.null(timepoints)) {
     timepoints <- unique(as.character(sample_metadata$timepoint))
   }
   tasks <- expand.grid(
-    timepoint = as.character(timepoints), target = as.character(targets),
+    timepoint = as.character(timepoints),
+    target = as.character(targets),
     stringsAsFactors = FALSE
   )
   contrasts <- split(tasks, seq_len(nrow(tasks)))
@@ -204,8 +249,11 @@ fit_perturbation_effects <- function(pseudobulk, sample_metadata, targets = NULL
       info <- sample_metadata[keep, , drop = FALSE]
       info <- info[order(info$replicate, info$target), , drop = FALSE]
       paired <- table(info$replicate)
-      if (nrow(info) != 2L * length(unique(info$replicate)) ||
-        length(unique(info$replicate)) < min_replicates || any(paired != 2L)) {
+      if (
+        nrow(info) != 2L * length(unique(info$replicate)) ||
+          length(unique(info$replicate)) < min_replicates ||
+          any(paired != 2L)
+      ) {
         log_message(
           "Incomplete paired pseudobulk design for {task$target} at {task$timepoint}",
           message_type = "error"
@@ -232,11 +280,18 @@ fit_perturbation_effects <- function(pseudobulk, sample_metadata, targets = NULL
       test <- edgeR::glmQLFTest(fit, coef = ncol(design))
       result <- edgeR::topTags(test, n = Inf, sort.by = "none")$table
       result$feature <- rownames(result)
-      result <- result[, c("feature", setdiff(colnames(result), "feature")), drop = FALSE]
+      result <- result[,
+        c("feature", setdiff(colnames(result), "feature")),
+        drop = FALSE
+      ]
       result$target <- task$target
       result$timepoint <- task$timepoint
       result$effect_definition <- effect_definition
-      slug <- paste(gsub(" ", "_", task$timepoint, fixed = TRUE), task$target, sep = "__")
+      slug <- paste(
+        gsub(" ", "_", task$timepoint, fixed = TRUE),
+        task$target,
+        sep = "__"
+      )
       output_path <- NULL
       if (!is.null(output_dir)) {
         subdir <- if (is.null(output_subdirs)) {
@@ -248,9 +303,19 @@ fit_perturbation_effects <- function(pseudobulk, sample_metadata, targets = NULL
         modality_dir <- file.path(output_dir, subdir)
         dir.create(modality_dir, recursive = TRUE, showWarnings = FALSE)
         output_path <- file.path(modality_dir, paste0(slug, ".tsv.gz"))
-        data.table::fwrite(result, output_path, sep = "\t", quote = FALSE, na = "NA")
+        data.table::fwrite(
+          result,
+          output_path,
+          sep = "\t",
+          quote = FALSE,
+          na = "NA"
+        )
       }
-      effects[[modality]][[slug]] <- if (is.null(output_path)) result else output_path
+      effects[[modality]][[slug]] <- if (is.null(output_path)) {
+        result
+      } else {
+        output_path
+      }
       summary_rows[[length(summary_rows) + 1L]] <- data.frame(
         modality = modality,
         timepoint = task$timepoint,
@@ -261,14 +326,25 @@ fit_perturbation_effects <- function(pseudobulk, sample_metadata, targets = NULL
         release_features = nrow(counts),
         tested_features = nrow(result),
         significant_fdr_0_05 = sum(result$FDR <= 0.05, na.rm = TRUE),
-        significant_up_fdr_0_05 = sum(result$FDR <= 0.05 & result$logFC > 0, na.rm = TRUE),
-        significant_down_fdr_0_05 = sum(result$FDR <= 0.05 & result$logFC < 0, na.rm = TRUE),
+        significant_up_fdr_0_05 = sum(
+          result$FDR <= 0.05 & result$logFC > 0,
+          na.rm = TRUE
+        ),
+        significant_down_fdr_0_05 = sum(
+          result$FDR <= 0.05 & result$logFC < 0,
+          na.rm = TRUE
+        ),
         output_file = if (is.null(output_path)) NA_character_ else output_path,
         stringsAsFactors = FALSE
       )
       if (isTRUE(verbose)) {
         thisutils::log_message(
-          "Fitted ", modality, " contrast for ", task$target, " at ", task$timepoint,
+          "Fitted ",
+          modality,
+          " contrast for ",
+          task$target,
+          " at ",
+          task$timepoint,
           verbose = TRUE
         )
       }

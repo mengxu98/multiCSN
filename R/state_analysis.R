@@ -81,7 +81,8 @@ compare_state_similarity <- function(
   state_tbl <- summarize_networks(object, network = network)
   state_tbl <- state_tbl[state_tbl$keep & state_tbl$inferable, , drop = FALSE]
   state_tbl <- state_tbl[
-    state_tbl$state_id %in% resolve_network_states(object, network = network), ,
+    state_tbl$state_id %in% resolve_network_states(object, network = network),
+    ,
     drop = FALSE
   ]
   if (!is.null(state_ids)) {
@@ -262,7 +263,10 @@ export_state_networks <- function(
 make_metric_long_table <- function(tbl, metrics) {
   pieces <- lapply(metrics, function(metric) {
     if (!metric %in% colnames(tbl)) {
-      log_message("Metric '{metric}' not found in summary table", message_type = "error")
+      log_message(
+        "Metric '{metric}' not found in summary table",
+        message_type = "error"
+      )
     }
     data.frame(
       state_id = tbl$state_id,
@@ -362,7 +366,10 @@ fetch_tf_expression_data <- function(
   assay = NULL
 ) {
   if (!methods::is(object, "Seurat")) {
-    log_message("fetch_tf_expression_data: object must be a Seurat object", message_type = "error")
+    log_message(
+      "fetch_tf_expression_data: object must be a Seurat object",
+      message_type = "error"
+    )
   }
   pseudotime_column <- resolve_pseudotime_column(object, pseudotime_column)
   assay <- assay %ss% Seurat::DefaultAssay(object)
@@ -373,7 +380,9 @@ fetch_tf_expression_data <- function(
     layer = "data"
   )
 
-  if (!tf %in% rownames(expr_mat)) log_message("Unknown TF: {tf}", message_type = "error")
+  if (!tf %in% rownames(expr_mat)) {
+    log_message("Unknown TF: {tf}", message_type = "error")
+  }
 
   cells <- colnames(object)
   meta <- object@meta.data[cells, , drop = FALSE]
@@ -479,7 +488,10 @@ prioritize_regulators_integrated <- function(
   min_targets = 10
 ) {
   if (!methods::is(object, "Seurat")) {
-    log_message("prioritize_features: object must be a Seurat object", message_type = "error")
+    log_message(
+      "prioritize_features: object must be a Seurat object",
+      message_type = "error"
+    )
   }
   method <- match.arg(method)
   pseudotime_column <- resolve_pseudotime_column(object, pseudotime_column)
@@ -680,7 +692,8 @@ prioritize_regulators_integrated <- function(
     "network,rewiring,specificity,expression,motif"
   }
   tf_tbl <- tf_tbl[
-    order(tf_tbl$key_tf_score, decreasing = TRUE), ,
+    order(tf_tbl$key_tf_score, decreasing = TRUE),
+    ,
     drop = FALSE
   ]
   rownames(tf_tbl) <- NULL
@@ -803,7 +816,10 @@ prioritize_targets_integrated <- function(
   top_targets_per_tf = NULL
 ) {
   if (!methods::is(object, "Seurat")) {
-    log_message("prioritize_features: object must be a Seurat object", message_type = "error")
+    log_message(
+      "prioritize_features: object must be a Seurat object",
+      message_type = "error"
+    )
   }
   pseudotime_column <- resolve_pseudotime_column(object, pseudotime_column)
   assay <- assay %ss%
@@ -884,7 +900,8 @@ prioritize_targets_integrated <- function(
     tf <- tf_scores$gene[[i]]
     sid <- tf_scores$anchor_state[[i]]
     sub <- edge_tbl[
-      edge_tbl$regulator == tf & edge_tbl$state_id == sid, ,
+      edge_tbl$regulator == tf & edge_tbl$state_id == sid,
+      ,
       drop = FALSE
     ]
     if (isTRUE(dynamic_only) && length(dynamic_genes) > 0) {
@@ -943,7 +960,8 @@ prioritize_targets_integrated <- function(
     tf <- tf_scores$gene[[i]]
     sid <- tf_scores$anchor_state[[i]]
     sub <- edge_tbl[
-      edge_tbl$regulator == tf & edge_tbl$state_id == sid, ,
+      edge_tbl$regulator == tf & edge_tbl$state_id == sid,
+      ,
       drop = FALSE
     ]
     if (isTRUE(dynamic_only) && length(dynamic_genes) > 0) {
@@ -968,7 +986,8 @@ prioritize_targets_integrated <- function(
     sub$target_expression[is.na(sub$target_expression)] <- 0
 
     tgt_rank_sub <- target_rank_tbl[
-      target_rank_tbl$state_id == sid, ,
+      target_rank_tbl$state_id == sid,
+      ,
       drop = FALSE
     ]
     sub$target_weighted_indegree <- tgt_rank_sub$weighted_indegree[match(
@@ -1095,9 +1114,17 @@ select_key_targets <- function(
 #' @return A patchwork/ggplot object.
 #' @export
 plot_key_tf_multiome <- function(tf_scores, top_n = 12) {
-  check_r(c("ComplexHeatmap", "circlize", "patchwork", "thisplot"), install = FALSE, strict = TRUE, verbose = FALSE)
+  check_r(
+    c("ComplexHeatmap", "circlize", "patchwork", "thisplot"),
+    install = FALSE,
+    strict = TRUE,
+    verbose = FALSE
+  )
   if (is.null(tf_scores) || nrow(tf_scores) == 0) {
-    log_message("plot_key_tf_multiome: tf_scores is empty", message_type = "error")
+    log_message(
+      "plot_key_tf_multiome: tf_scores is empty",
+      message_type = "error"
+    )
   }
   plot_df <- tf_scores[seq_len(min(top_n, nrow(tf_scores))), , drop = FALSE]
   plot_df$gene <- factor(plot_df$gene, levels = rev(plot_df$gene))
@@ -1173,7 +1200,10 @@ plot_key_tf_multiome <- function(tf_scores, top_n = 12) {
 plot_key_target_multiome <- function(target_scores, top_n = 10) {
   check_r(c("thisplot"), install = FALSE, strict = TRUE, verbose = FALSE)
   if (is.null(target_scores) || nrow(target_scores) == 0) {
-    log_message("plot_key_target_multiome: target_scores is empty", message_type = "error")
+    log_message(
+      "plot_key_target_multiome: target_scores is empty",
+      message_type = "error"
+    )
   }
   split_df <- split(target_scores, target_scores$tf)
   plot_df <- lapply(split_df, function(df) {
@@ -1235,7 +1265,10 @@ build_state_density_plot <- function(
   palette_name = "Chinese"
 ) {
   if (!methods::is(object, "Seurat")) {
-    log_message("build_state_density_plot: object must be a Seurat object", message_type = "error")
+    log_message(
+      "build_state_density_plot: object must be a Seurat object",
+      message_type = "error"
+    )
   }
 
   pseudotime_column <- resolve_pseudotime_column(object, pseudotime_column)
@@ -1254,7 +1287,8 @@ build_state_density_plot <- function(
   plot_data <- prepared$meta[, c(".group", pseudotime_column), drop = FALSE]
   colnames(plot_data) <- c("cluster", "pseudotime")
   plot_data <- plot_data[
-    !is.na(plot_data$cluster) & plot_data$cluster != "", ,
+    !is.na(plot_data$cluster) & plot_data$cluster != "",
+    ,
     drop = FALSE
   ]
   if (nrow(plot_data) == 0) {
@@ -1289,11 +1323,13 @@ build_state_density_plot <- function(
   ))
 
   stable_windows <- state_windows[
-    state_windows$state_type == "stable", ,
+    state_windows$state_type == "stable",
+    ,
     drop = FALSE
   ]
   transition_windows <- state_windows[
-    state_windows$state_type == "transition", ,
+    state_windows$state_type == "transition",
+    ,
     drop = FALSE
   ]
 
@@ -1334,7 +1370,8 @@ build_state_density_plot <- function(
       as.character(state_windows$state_id),
       state_order_key,
       numeric(1)
-    )), ,
+    )),
+    ,
     drop = FALSE
   ]
   n_states <- nrow(line_data)
@@ -1788,7 +1825,8 @@ build_state_subnetwork_data <- function(
     sub <- df[df$regulator == tf, , drop = FALSE]
     sub <- sub[order(abs(sub$weight), decreasing = TRUE), , drop = FALSE]
     sub <- sub[
-      seq_len(min(max(top_targets_per_tf * 2, top_targets_per_tf), nrow(sub))), ,
+      seq_len(min(max(top_targets_per_tf * 2, top_targets_per_tf), nrow(sub))),
+      ,
       drop = FALSE
     ]
     sub
@@ -1816,7 +1854,8 @@ build_state_subnetwork_data <- function(
     stringsAsFactors = FALSE
   )
   target_summary <- target_summary[
-    order(-target_summary$shared_n, -target_summary$score), ,
+    order(-target_summary$shared_n, -target_summary$score),
+    ,
     drop = FALSE
   ]
   target_keep <- target_summary$target[seq_len(min(
@@ -1991,7 +2030,8 @@ build_state_subnetwork_layout <- function(edge_df, node_df) {
   core_targets <- target_info[target_info$shared_n >= 3, , drop = FALSE]
   if (nrow(core_targets) > 0) {
     core_targets <- core_targets[
-      order(core_targets$mean_angle, core_targets$name), ,
+      order(core_targets$mean_angle, core_targets$name),
+      ,
       drop = FALSE
     ]
     core_rings <- max(1L, min(4L, ceiling(nrow(core_targets) / 8)))
@@ -2038,7 +2078,8 @@ build_state_subnetwork_layout <- function(edge_df, node_df) {
         sum(cos(tf_angles[regs]))
       )
       grp <- grp[
-        order(abs(circular_delta(grp$mean_angle, center_angle)), grp$name), ,
+        order(abs(circular_delta(grp$mean_angle, center_angle)), grp$name),
+        ,
         drop = FALSE
       ]
       placed <- place_arc_group(
@@ -2190,7 +2231,12 @@ build_state_subnetwork_plot <- function(
   edge_width_plot <- 0.16 + 0.58 * sqrt(edge_scaled)
   edge_alpha_plot <- 0.16 + 0.30 * edge_scaled
 
-  check_r(c("ggraph", "igraph", "tidygraph"), install = FALSE, strict = TRUE, verbose = FALSE)
+  check_r(
+    c("ggraph", "igraph", "tidygraph"),
+    install = FALSE,
+    strict = TRUE,
+    verbose = FALSE
+  )
   graph <- igraph::graph_from_data_frame(
     d = transform(
       subdat$edges[, c("regulator", "target", "weight"), drop = FALSE],
@@ -2273,7 +2319,8 @@ build_state_tf_barplot <- function(
     state_ids = state_id
   )
   tf_counts_tbl <- tf_counts_tbl[
-    tf_counts_tbl$state_id == state_id, ,
+    tf_counts_tbl$state_id == state_id,
+    ,
     drop = FALSE
   ]
   if (nrow(tf_counts_tbl) == 0) {
@@ -2291,7 +2338,8 @@ build_state_tf_barplot <- function(
   }
 
   tf_counts_tbl <- tf_counts_tbl[
-    seq_len(min(top_tfs, nrow(tf_counts_tbl))), ,
+    seq_len(min(top_tfs, nrow(tf_counts_tbl))),
+    ,
     drop = FALSE
   ]
   tf_counts_tbl$regulator <- factor(
@@ -2362,7 +2410,10 @@ compare_celltype_rewiring <- function(
   weight_column = "weight"
 ) {
   if (!methods::is(object, "Seurat")) {
-    log_message("compare_celltype_rewiring: object must be a Seurat object", message_type = "error")
+    log_message(
+      "compare_celltype_rewiring: object must be a Seurat object",
+      message_type = "error"
+    )
   }
 
   celltypes <- resolve_network_states(
@@ -2372,7 +2423,10 @@ compare_celltype_rewiring <- function(
     inferable_only = FALSE
   )
   if (length(celltypes) < 2) {
-    log_message("compare_celltype_rewiring: need at least two cell types", message_type = "error")
+    log_message(
+      "compare_celltype_rewiring: need at least two cell types",
+      message_type = "error"
+    )
   }
 
   nets <- export_state_networks(
@@ -2475,7 +2529,8 @@ compare_celltype_rewiring <- function(
 
       key <- paste(celltype_from, celltype_to, sep = "__")
       tf_tables[[key]] <- tf_df[
-        order(tf_df$rewiring_score, decreasing = TRUE), ,
+        order(tf_df$rewiring_score, decreasing = TRUE),
+        ,
         drop = FALSE
       ]
       pair_summary[[idx]] <- data.frame(
@@ -2529,7 +2584,12 @@ plot_celltype_specificity_heatmap <- function(
   metric = c("rewiring_score", "regulon_jaccard"),
   weight_column = "weight"
 ) {
-  check_r(c("ComplexHeatmap", "circlize", "patchwork", "thisplot"), install = FALSE, strict = TRUE, verbose = FALSE)
+  check_r(
+    c("ComplexHeatmap", "circlize", "patchwork", "thisplot"),
+    install = FALSE,
+    strict = TRUE,
+    verbose = FALSE
+  )
   metric <- match.arg(metric)
   rewiring <- compare_celltype_rewiring(
     object,
@@ -2691,7 +2751,8 @@ summarize_transition_analysis <- function(
         return(NULL)
       }
       merged <- merged[
-        order(abs(merged$delta_abs_weight), decreasing = TRUE), ,
+        order(abs(merged$delta_abs_weight), decreasing = TRUE),
+        ,
         drop = FALSE
       ]
       if (!is.null(top_targets) && nrow(merged) > top_targets) {
@@ -2718,7 +2779,10 @@ summarize_states_base <- function(
   pseudotime_column = NULL
 ) {
   if (!methods::is(object, "Seurat")) {
-    log_message("summarize_states: object must be a Seurat object", message_type = "error")
+    log_message(
+      "summarize_states: object must be a Seurat object",
+      message_type = "error"
+    )
   }
   pseudotime_column <- resolve_pseudotime_column(object, pseudotime_column)
   density_result <- get_density_points_result(
@@ -2762,7 +2826,10 @@ summarize_networks <- function(
   weight_cutoff = NULL
 ) {
   if (!methods::is(object, "Seurat")) {
-    log_message("summarize_networks: object must be a Seurat object", message_type = "error")
+    log_message(
+      "summarize_networks: object must be a Seurat object",
+      message_type = "error"
+    )
   }
 
   states <- summarize_states_base(
@@ -2824,7 +2891,10 @@ rank_features <- function(
   weight_column = "weight"
 ) {
   if (!methods::is(object, "Seurat")) {
-    log_message("rank_features: object must be a Seurat object", message_type = "error")
+    log_message(
+      "rank_features: object must be a Seurat object",
+      message_type = "error"
+    )
   }
 
   type <- match.arg(type)
@@ -2933,7 +3003,8 @@ rank_features <- function(
         stringsAsFactors = FALSE
       )
       agg <- agg[
-        order(agg$weighted_indegree, agg$n_regulators, decreasing = TRUE), ,
+        order(agg$weighted_indegree, agg$n_regulators, decreasing = TRUE),
+        ,
         drop = FALSE
       ]
       if (!is.null(top_n) && nrow(agg) > top_n) {
@@ -3108,7 +3179,8 @@ rank_features <- function(
         0.10 * df$weight_specificity_z
       df <- df[df$anchor_celltype == df$celltype_id, , drop = FALSE]
       df <- df[
-        order(df$tf_specificity_score, decreasing = TRUE), ,
+        order(df$tf_specificity_score, decreasing = TRUE),
+        ,
         drop = FALSE
       ]
       if (!is.null(top_n) && nrow(df) > top_n) {
@@ -3251,7 +3323,8 @@ rank_features <- function(
         0.15 * df$indegree_specificity_z
       df <- df[df$anchor_celltype == df$celltype_id, , drop = FALSE]
       df <- df[
-        order(df$target_specificity_score, decreasing = TRUE), ,
+        order(df$target_specificity_score, decreasing = TRUE),
+        ,
         drop = FALSE
       ]
       if (!is.null(top_n) && nrow(df) > top_n) {
@@ -3297,13 +3370,17 @@ compare_state_rewiring <- function(
   weight_column = "weight"
 ) {
   if (!methods::is(object, "Seurat")) {
-    log_message("compare_state_rewiring: object must be a Seurat object", message_type = "error")
+    log_message(
+      "compare_state_rewiring: object must be a Seurat object",
+      message_type = "error"
+    )
   }
 
   states <- summarize_networks(object, network = network)
   states <- states[states$keep & states$inferable, , drop = FALSE]
   states <- states[
-    states$state_id %in% resolve_network_states(object, network = network), ,
+    states$state_id %in% resolve_network_states(object, network = network),
+    ,
     drop = FALSE
   ]
   if (nrow(states) < 2) {
@@ -3471,7 +3548,10 @@ plot_network_summary <- function(
     weight_cutoff = weight_cutoff
   )
   if (nrow(tbl) == 0) {
-    log_message("plot_network_summary: no states available", message_type = "error")
+    log_message(
+      "plot_network_summary: no states available",
+      message_type = "error"
+    )
   }
 
   plot_df <- make_metric_long_table(tbl, metrics)
@@ -3547,7 +3627,12 @@ plot_features <- function(
   cluster_columns = FALSE,
   return_grob = FALSE
 ) {
-  check_r(c("ComplexHeatmap", "circlize", "patchwork", "rlang", "thisplot"), install = FALSE, strict = TRUE, verbose = FALSE)
+  check_r(
+    c("ComplexHeatmap", "circlize", "patchwork", "rlang", "thisplot"),
+    install = FALSE,
+    strict = TRUE,
+    verbose = FALSE
+  )
   type <- match.arg(type)
   method <- match.arg(method)
   view <- match.arg(view)
@@ -3555,7 +3640,10 @@ plot_features <- function(
 
   if (is.null(data)) {
     if (is.null(object)) {
-      log_message("plot_features: provide either object or data", message_type = "error")
+      log_message(
+        "plot_features: provide either object or data",
+        message_type = "error"
+      )
     }
     network <- network %ss% DefaultNetwork(object)
     tbl <- rank_features(
@@ -3571,12 +3659,19 @@ plot_features <- function(
     tbl <- data
   }
   if (nrow(tbl) == 0) {
-    log_message("plot_features: no ranked {type} available", message_type = "error")
+    log_message(
+      "plot_features: no ranked {type} available",
+      message_type = "error"
+    )
   }
 
   network_kind <- unique(as.character(tbl$network_kind))
   network_kind <- network_kind[!is.na(network_kind) & nzchar(network_kind)]
-  network_kind <- if (length(network_kind) > 0) (network_kind[[1]] %ss% "dynamic") else "dynamic"
+  network_kind <- if (length(network_kind) > 0) {
+    (network_kind[[1]] %ss% "dynamic")
+  } else {
+    "dynamic"
+  }
 
   if (identical(view, "dynamics")) {
     if (!identical(type, "regulators")) {
@@ -3644,23 +3739,31 @@ plot_features <- function(
     }
 
     if (!cluster_rows) {
-      peaks <- vapply(top_genes, function(g) {
-        sub <- plot_df[plot_df$gene == g, , drop = FALSE]
-        st_idx <- match(as.character(sub$state_id), state_levels)
-        vals <- sub$score_plot
-        if (length(vals) == 0 || all(is.na(vals))) {
-          return(1)
-        }
-        st_idx[which.max(vals)]
-      }, numeric(1))
-      max_vals <- vapply(top_genes, function(g) {
-        sub <- plot_df[plot_df$gene == g, , drop = FALSE]
-        vals <- sub$score_plot
-        if (length(vals) == 0 || all(is.na(vals))) {
-          return(0)
-        }
-        max(vals, na.rm = TRUE)
-      }, numeric(1))
+      peaks <- vapply(
+        top_genes,
+        function(g) {
+          sub <- plot_df[plot_df$gene == g, , drop = FALSE]
+          st_idx <- match(as.character(sub$state_id), state_levels)
+          vals <- sub$score_plot
+          if (length(vals) == 0 || all(is.na(vals))) {
+            return(1)
+          }
+          st_idx[which.max(vals)]
+        },
+        numeric(1)
+      )
+      max_vals <- vapply(
+        top_genes,
+        function(g) {
+          sub <- plot_df[plot_df$gene == g, , drop = FALSE]
+          vals <- sub$score_plot
+          if (length(vals) == 0 || all(is.na(vals))) {
+            return(0)
+          }
+          max(vals, na.rm = TRUE)
+        },
+        numeric(1)
+      )
       top_genes <- top_genes[order(peaks, -max_vals)]
     }
 
@@ -3683,19 +3786,30 @@ plot_features <- function(
       lim <- max(abs(mat_plot), na.rm = TRUE)
       lim <- if (is.finite(lim) && lim > 0) min(max(lim, 1.5), 3) else 2
       lim <- round(lim, 1)
-      col_fun <- circlize::colorRamp2(c(-lim, 0, lim), c("#2166AC", "white", "#B2182B"))
+      col_fun <- circlize::colorRamp2(
+        c(-lim, 0, lim),
+        c("#2166AC", "white", "#B2182B")
+      )
       legend_at <- c(-lim, 0, lim)
     } else {
       vmin <- min(mat_plot, na.rm = TRUE)
       vmax <- max(mat_plot, na.rm = TRUE)
       if (is.finite(vmin) && vmin < 0) {
         lim <- max(abs(vmin), abs(vmax))
-        col_fun <- circlize::colorRamp2(c(-lim, 0, lim), c("#2166AC", "white", "#B2182B"))
+        col_fun <- circlize::colorRamp2(
+          c(-lim, 0, lim),
+          c("#2166AC", "white", "#B2182B")
+        )
         legend_at <- round(c(-lim, 0, lim), 2)
       } else {
         col_fun <- circlize::colorRamp2(
           seq(vmin, vmax, length.out = 5),
-          grDevices::colorRampPalette(c("#F7F7F7", "#FDDBC7", "#D6604D", "#B2182B"))(5)
+          grDevices::colorRampPalette(c(
+            "#F7F7F7",
+            "#FDDBC7",
+            "#D6604D",
+            "#B2182B"
+          ))(5)
         )
         legend_at <- round(seq(vmin, vmax, length.out = 3), 2)
       }
@@ -3729,7 +3843,11 @@ plot_features <- function(
       column_names_gp = grid::gpar(fontsize = 10, fontfamily = "sans"),
       heatmap_legend_param = list(
         title = if (scale_value == "zscore") "z-score" else value_column,
-        title_gp = grid::gpar(fontsize = 9, fontface = "bold", fontfamily = "sans"),
+        title_gp = grid::gpar(
+          fontsize = 9,
+          fontface = "bold",
+          fontfamily = "sans"
+        ),
         labels_gp = grid::gpar(fontsize = 8, fontfamily = "sans"),
         at = legend_at,
         direction = "vertical",
@@ -3811,7 +3929,10 @@ plot_features <- function(
   })
   tbl <- do.call(rbind, out)
   rownames(tbl) <- NULL
-  tbl[[facet_col]] <- factor(as.character(tbl[[facet_col]]), levels = ordered_states)
+  tbl[[facet_col]] <- factor(
+    as.character(tbl[[facet_col]]),
+    levels = ordered_states
+  )
 
   p <- ggplot2::ggplot(
     tbl,
@@ -3873,7 +3994,12 @@ plot_rewiring <- function(
   palette = "Chinese",
   palcolor = NULL
 ) {
-  check_r(c("ComplexHeatmap", "circlize", "thisplot"), install = FALSE, strict = TRUE, verbose = FALSE)
+  check_r(
+    c("ComplexHeatmap", "circlize", "thisplot"),
+    install = FALSE,
+    strict = TRUE,
+    verbose = FALSE
+  )
   type <- match.arg(type)
   plot_type <- match.arg(plot_type)
   metric <- "rewiring_score"
@@ -3910,7 +4036,9 @@ plot_rewiring <- function(
       all_features <- sort(unique(unlist(feature_sets, use.names = FALSE)))
       set_df <- as.data.frame(
         stats::setNames(
-          lapply(state_ids, function(sid) all_features %in% feature_sets[[sid]]),
+          lapply(state_ids, function(sid) {
+            all_features %in% feature_sets[[sid]]
+          }),
           state_ids
         ),
         stringsAsFactors = FALSE
@@ -3922,7 +4050,8 @@ plot_rewiring <- function(
         plot_type = plot_type,
         palette = palette,
         palcolor = palcolor,
-        title = switch(type,
+        title = switch(
+          type,
           networks = "Overlap of network edge sets",
           regulators = "Overlap of regulator sets",
           targets = "Overlap of target-gene sets",
@@ -4118,7 +4247,10 @@ plot_rewiring <- function(
     df
   })
   if (nrow(tf_tbl) == 0) {
-    log_message("plot_rewiring: no rewiring table available", message_type = "error")
+    log_message(
+      "plot_rewiring: no rewiring table available",
+      message_type = "error"
+    )
   }
 
   tf_mean <- stats::aggregate(
@@ -4155,7 +4287,8 @@ plot_rewiring <- function(
   )
   regulator_order$x[!is.finite(regulator_order$x)] <- -Inf
   regulator_order <- regulator_order[
-    order(regulator_order$x, decreasing = TRUE), ,
+    order(regulator_order$x, decreasing = TRUE),
+    ,
     drop = FALSE
   ]
 
@@ -4165,7 +4298,8 @@ plot_rewiring <- function(
     levels = rev(regulator_order$regulator)
   )
 
-  fill_title <- switch(metric,
+  fill_title <- switch(
+    metric,
     rewiring_score = "Rewiring score",
     weighted_regulon_jaccard = "Weighted Jaccard",
     binary_rewiring_score = "Binary rewiring",
@@ -4205,7 +4339,8 @@ plot_rewiring <- function(
   )
   row_summary$x[!is.finite(row_summary$x)] <- 0
   row_summary <- row_summary[
-    match(rev(regulator_order$regulator), row_summary$regulator), ,
+    match(rev(regulator_order$regulator), row_summary$regulator),
+    ,
     drop = FALSE
   ]
   row_bar <- matrix(row_summary$x, ncol = 1)
@@ -4231,7 +4366,8 @@ plot_rewiring <- function(
     pair_bar_col <- "edge_rewiring_score"
   }
   pair_summary <- pair_summary[
-    match(pair_levels, pair_summary$pair_label), ,
+    match(pair_levels, pair_summary$pair_label),
+    ,
     drop = FALSE
   ]
   pair_bar <- pair_summary[[pair_bar_col]]
@@ -4353,9 +4489,17 @@ plot_tf_case_study <- function(
   top_targets = 15,
   ranked_features = NULL
 ) {
-  check_r(c("ComplexHeatmap", "circlize", "patchwork", "rlang", "thisplot"), install = FALSE, strict = TRUE, verbose = FALSE)
+  check_r(
+    c("ComplexHeatmap", "circlize", "patchwork", "rlang", "thisplot"),
+    install = FALSE,
+    strict = TRUE,
+    verbose = FALSE
+  )
   if (!methods::is(object, "Seurat")) {
-    log_message("plot_tf_case_study: object must be a Seurat object", message_type = "error")
+    log_message(
+      "plot_tf_case_study: object must be a Seurat object",
+      message_type = "error"
+    )
   }
 
   method <- match.arg(method)
@@ -4404,7 +4548,9 @@ plot_tf_case_study <- function(
     ggplot2::geom_line(color = "#AF2E2B", linewidth = 0.7) +
     ggplot2::geom_point(color = "#AF2E2B", size = 2.5) +
     thisplot::theme_this() +
-    ggplot2::theme(axis.text.x = ggplot2::element_text(angle = 45, hjust = 1, vjust = 1)) +
+    ggplot2::theme(
+      axis.text.x = ggplot2::element_text(angle = 45, hjust = 1, vjust = 1)
+    ) +
     ggplot2::labs(
       title = paste0(tf, ": regulator activity"),
       x = "State",
@@ -4418,7 +4564,10 @@ plot_tf_case_study <- function(
     assay = assay
   )
   if (nrow(expr_df) == 0) {
-    log_message("plot_tf_case_study: no expression data available", message_type = "error")
+    log_message(
+      "plot_tf_case_study: no expression data available",
+      message_type = "error"
+    )
   }
   if (all(is.na(expr_df$state_id))) {
     expr_df$state_id <- "unassigned"
@@ -4477,7 +4626,9 @@ plot_tf_case_study <- function(
   ) +
     ggplot2::geom_col(fill = "#1677B3", width = 0.7, na.rm = TRUE) +
     thisplot::theme_this() +
-    ggplot2::theme(axis.text.x = ggplot2::element_text(angle = 45, hjust = 1, vjust = 1)) +
+    ggplot2::theme(
+      axis.text.x = ggplot2::element_text(angle = 45, hjust = 1, vjust = 1)
+    ) +
     ggplot2::labs(
       title = paste0(tf, ": adjacent-state rewiring"),
       x = "State pair",
@@ -4498,7 +4649,8 @@ plot_tf_case_study <- function(
       FUN = function(x) sum(x, na.rm = TRUE)
     )
     target_rank <- target_rank[
-      order(target_rank$x, decreasing = TRUE), ,
+      order(target_rank$x, decreasing = TRUE),
+      ,
       drop = FALSE
     ]
     top_target_ids <- target_rank$target[seq_len(min(
@@ -4506,7 +4658,8 @@ plot_tf_case_study <- function(
       nrow(target_rank)
     ))]
     target_plot_df <- target_tbl[
-      target_tbl$target %in% top_target_ids, ,
+      target_tbl$target %in% top_target_ids,
+      ,
       drop = FALSE
     ]
     target_plot_df$target <- factor(
@@ -4577,7 +4730,12 @@ plot_state_overview_figure <- function(
   top_tfs_bar = 8,
   palette = NULL
 ) {
-  check_r(c("ggraph", "patchwork", "thisplot", "tidygraph"), install = FALSE, strict = TRUE, verbose = FALSE)
+  check_r(
+    c("ggraph", "patchwork", "thisplot", "tidygraph"),
+    install = FALSE,
+    strict = TRUE,
+    verbose = FALSE
+  )
   if (!methods::is(object, "Seurat")) {
     log_message(
       "plot_state_overview_figure: object must be a Seurat object",
@@ -4593,14 +4751,18 @@ plot_state_overview_figure <- function(
   )
   states <- states[states$keep & states$inferable, , drop = FALSE]
   states <- states[
-    states$state_id %in% resolve_network_states(object, network = network), ,
+    states$state_id %in% resolve_network_states(object, network = network),
+    ,
     drop = FALSE
   ]
   if (!is.null(state_ids)) {
     states <- states[states$state_id %in% state_ids, , drop = FALSE]
   }
   if (nrow(states) == 0) {
-    log_message("plot_state_overview_figure: no inferable states available", message_type = "error")
+    log_message(
+      "plot_state_overview_figure: no inferable states available",
+      message_type = "error"
+    )
   }
   states <- states[order(states$order_key), , drop = FALSE]
 
@@ -4713,10 +4875,18 @@ build_state_edge_overlap_plot <- function(
     network = network,
     state_ids = state_ids
   )
-  mat <- heatmap_table_matrix(overlap_df, "state_to", "state_from", "edge_jaccard")
-  heatmap_panel(mat,
-    name = "Jaccard", col = c("white", "#2166AC"),
-    limits = c(0, 1), title = "Pairwise edge overlap",
+  mat <- heatmap_table_matrix(
+    overlap_df,
+    "state_to",
+    "state_from",
+    "edge_jaccard"
+  )
+  heatmap_panel(
+    mat,
+    name = "Jaccard",
+    col = c("white", "#2166AC"),
+    limits = c(0, 1),
+    title = "Pairwise edge overlap",
     cell_labels = matrix(sprintf("%.2f", mat), nrow(mat))
   )
 }
@@ -4965,7 +5135,12 @@ plot_rewiring_overview_figure <- function(
   metric = c("rewiring_score", "regulon_jaccard"),
   weight_column = "weight"
 ) {
-  check_r(c("ComplexHeatmap", "circlize", "patchwork", "thisplot"), install = FALSE, strict = TRUE, verbose = FALSE)
+  check_r(
+    c("ComplexHeatmap", "circlize", "patchwork", "thisplot"),
+    install = FALSE,
+    strict = TRUE,
+    verbose = FALSE
+  )
   if (!methods::is(object, "Seurat")) {
     log_message(
       "plot_rewiring_overview_figure: object must be a Seurat object",
@@ -4978,7 +5153,8 @@ plot_rewiring_overview_figure <- function(
     state_tbl <- summarize_networks(object, network = network)
     state_tbl <- state_tbl[state_tbl$keep & state_tbl$inferable, , drop = FALSE]
     state_tbl <- state_tbl[
-      state_tbl$state_id %in% resolve_network_states(object, network = network), ,
+      state_tbl$state_id %in% resolve_network_states(object, network = network),
+      ,
       drop = FALSE
     ]
     state_tbl <- state_tbl[state_tbl$state_id %in% state_ids, , drop = FALSE]
@@ -5046,7 +5222,12 @@ plot_key_tf_summary_figure <- function(
   n_case_tfs = 6,
   feature_scores = NULL
 ) {
-  check_r(c("ComplexHeatmap", "circlize", "patchwork", "rlang", "thisplot"), install = FALSE, strict = TRUE, verbose = FALSE)
+  check_r(
+    c("ComplexHeatmap", "circlize", "patchwork", "rlang", "thisplot"),
+    install = FALSE,
+    strict = TRUE,
+    verbose = FALSE
+  )
   if (!methods::is(object, "Seurat")) {
     log_message(
       "plot_key_tf_summary_figure: object must be a Seurat object",
@@ -5098,7 +5279,8 @@ plot_key_tf_summary_figure <- function(
   )
   state_tbl <- state_tbl[state_tbl$keep & state_tbl$inferable, , drop = FALSE]
   state_tbl <- state_tbl[
-    state_tbl$state_id %in% resolve_network_states(object, network = network), ,
+    state_tbl$state_id %in% resolve_network_states(object, network = network),
+    ,
     drop = FALSE
   ]
   state_tbl <- state_tbl[order(state_tbl$order_key), , drop = FALSE]
@@ -5212,7 +5394,12 @@ plot_key_tf_summary_figure <- function(
     rew_sel$pair_label <- factor(rew_sel$pair_label, levels = pair_levels)
     rew_sel$regulator <- factor(rew_sel$regulator, levels = rev(tfs))
     p_rewiring_sel <- heatmap_panel(
-      heatmap_table_matrix(rew_sel, "regulator", "pair_label", "rewiring_score"),
+      heatmap_table_matrix(
+        rew_sel,
+        "regulator",
+        "pair_label",
+        "rewiring_score"
+      ),
       name = "Rewiring",
       title = "Selected TF rewiring",
       row_title = "TF",
@@ -5282,7 +5469,12 @@ plot_state_rewiring <- function(
   palette = "Chinese",
   palcolor = NULL
 ) {
-  check_r(c("ComplexHeatmap", "circlize", "thisplot"), install = FALSE, strict = TRUE, verbose = FALSE)
+  check_r(
+    c("ComplexHeatmap", "circlize", "thisplot"),
+    install = FALSE,
+    strict = TRUE,
+    verbose = FALSE
+  )
   type <- match.arg(type)
   plot_type <- match.arg(plot_type)
   plot_rewiring(

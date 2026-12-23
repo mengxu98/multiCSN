@@ -10,18 +10,27 @@ edge_uniqueness_list <- function(grnDFs, tfs, weight_column) {
       message_type = "error"
     )
   }
-  genes <- unlist(lapply(grnDFs, function(x) union(x$target, x$regulator)), use.names = FALSE)
+  genes <- unlist(
+    lapply(grnDFs, function(x) union(x$target, x$regulator)),
+    use.names = FALSE
+  )
   genes <- unique(genes)
   tfs <- intersect(genes, tfs)
   if (length(tfs) == 0) {
-    log_message("No regulators in tfs appear in the networks", message_type = "error")
+    log_message(
+      "No regulators in tfs appear in the networks",
+      message_type = "error"
+    )
   }
 
   adj_list <- sapply(names(grnDFs), function(x) NULL)
 
   check_r("igraph", install = FALSE, strict = TRUE, verbose = FALSE)
   for (df in names(adj_list)) {
-    graph <- igraph::graph_from_data_frame(grnDFs[[df]][, c("regulator", "target", weight_column)], directed = TRUE)
+    graph <- igraph::graph_from_data_frame(
+      grnDFs[[df]][, c("regulator", "target", weight_column)],
+      directed = TRUE
+    )
     addvtcs <- setdiff(genes, igraph::V(graph)$name)
     graph <- igraph::add_vertices(graph, length(addvtcs), name = addvtcs)
     adj <- igraph::as_adjacency_matrix(graph, attr = weight_column)
@@ -43,12 +52,18 @@ edge_uniqueness_list <- function(grnDFs, tfs, weight_column) {
     full_df <- merge(full_df, add, by = c("target", "regulator"))
   }
 
-
-  full_df$min <- apply(full_df[, !names(full_df) %in% c("target", "regulator")], 1, FUN = min)
-  full_df$max <- apply(full_df[, !names(full_df) %in% c("target", "regulator")], 1, FUN = max)
+  full_df$min <- apply(
+    full_df[, !names(full_df) %in% c("target", "regulator")],
+    1,
+    FUN = min
+  )
+  full_df$max <- apply(
+    full_df[, !names(full_df) %in% c("target", "regulator")],
+    1,
+    FUN = max
+  )
 
   full_df$diff <- full_df$max - full_df$min
-
 
   full_df <- full_df[order(full_df$diff, decreasing = TRUE), ]
 
@@ -94,12 +109,14 @@ setMethod(
 setMethod(
   "edge_uniqueness",
   signature(object = "Seurat"),
-  function(object,
-           network = NULL,
-           celltypes = NULL,
-           tfs = NULL,
-           weight_column = "weight",
-           weight_cutoff = NULL) {
+  function(
+    object,
+    network = NULL,
+    celltypes = NULL,
+    tfs = NULL,
+    weight_column = "weight",
+    weight_cutoff = NULL
+  ) {
     network <- csn_resolve_network(
       object,
       network = network,
@@ -115,7 +132,9 @@ setMethod(
         message_type = "error"
       )
     }
-    if (is.null(celltypes)) celltypes <- names(nets)
+    if (is.null(celltypes)) {
+      celltypes <- names(nets)
+    }
     celltypes <- intersect(celltypes, names(nets))
     if (length(celltypes) < 2) {
       log_message(
@@ -135,13 +154,21 @@ setMethod(
     ok <- !sapply(grnDFs, is.null)
     grnDFs <- grnDFs[ok]
     names(grnDFs) <- celltypes[ok]
-    if (length(grnDFs) < 2) log_message("Fewer than two non-empty networks after export", message_type = "error")
+    if (length(grnDFs) < 2) {
+      log_message(
+        "Fewer than two non-empty networks after export",
+        message_type = "error"
+      )
+    }
 
     if (is.null(tfs)) {
       tfs <- csn_get_tfs(object)
     }
     if (is.null(tfs) || length(tfs) == 0) {
-      log_message("Supply tfs= or initialize TFs with {.fn find_motifs}", message_type = "error")
+      log_message(
+        "Supply tfs= or initialize TFs with {.fn find_motifs}",
+        message_type = "error"
+      )
     }
 
     res <- edge_uniqueness_list(grnDFs, tfs, weight_column)
@@ -195,7 +222,6 @@ dynamic_difference_network <- function(
   states <- normalize_state_data(states)
   edgeDF <- edgeDF[edgeDF$diff != 0, ]
 
-
   states <- lapply(states, function(x) {
     x$mean_expression <- NULL
     x
@@ -217,19 +243,26 @@ dynamic_difference_network <- function(
 
   edgeDF <- dynamic_edges
 
-
-  conditions <- names(edgeDF[[1]])[!(names(edgeDF[[1]]) %in% c("target", "regulator", "min", "max", "diff"))]
+  conditions <- names(edgeDF[[1]])[
+    !(names(edgeDF[[1]]) %in% c("target", "regulator", "min", "max", "diff"))
+  ]
   if (!(condition %in% conditions)) {
     log_message("condition not in network", message_type = "error")
   }
-  diffnet <- lapply(edgeDF, function(x) x[, c("target", "regulator", condition, "diff")])
+  diffnet <- lapply(edgeDF, function(x) {
+    x[, c("target", "regulator", condition, "diff")]
+  })
   diffnet <- lapply(diffnet, function(x) x[x$diff > diff_thresh, ])
 
   if (type == "on") {
     diffnet <- Map(function(x, y) x[x$regulator %in% y, ], diffnet, states)
-    diffnet <- lapply(diffnet, function(x) x[x[, condition] >= condition_thresh, ])
+    diffnet <- lapply(diffnet, function(x) {
+      x[x[, condition] >= condition_thresh, ]
+    })
   } else if (type == "off") {
-    diffnet <- lapply(diffnet, function(x) x[x[, condition] < condition_thresh, ])
+    diffnet <- lapply(diffnet, function(x) {
+      x[x[, condition] < condition_thresh, ]
+    })
   } else {
     log_message("type should be 'on' or 'off'", message_type = "error")
   }
@@ -265,7 +298,10 @@ diffnet_community_detection <- function(
     if (use_weights) {
       column <- if (is.null(weight_column)) "weight" else weight_column
       if (!column %in% igraph::edge_attr_names(graph)) {
-        log_message("Missing edge weight column {.val {column}}", message_type = "error")
+        log_message(
+          "Missing edge weight column {.val {column}}",
+          message_type = "error"
+        )
       }
       weights <- igraph::edge_attr(graph, column)
     }
@@ -297,17 +333,33 @@ add_type <- function(
   }
   if (type == "on") {
     added <- lapply(diffnet, fun, grnDF_on[, c("target", "regulator", "corr")])
-    added <- lapply(added, transform, interaction = ifelse(corr < 0, "repression", "activation"))
+    added <- lapply(
+      added,
+      transform,
+      interaction = ifelse(corr < 0, "repression", "activation")
+    )
   } else if (type == "off") {
     added <- diffnet
     for (i in 1:length(grnDF_offlist)) {
-      added <- lapply(added, fun, grnDF_offlist[[i]][, c("target", "regulator", "corr")])
+      added <- lapply(
+        added,
+        fun,
+        grnDF_offlist[[i]][, c("target", "regulator", "corr")]
+      )
     }
     added <- lapply(added, function(x) {
       cols <- colnames(x)[grepl("corr", colnames(x))]
       x$interaction <- NA
-      x[(rowSums((x[, cols] >= 0) | (is.na(x[, cols])), na.rm = TRUE)) == length(cols), "interaction"] <- "activation"
-      x[(rowSums((x[, cols] < 0) | (is.na(x[, cols])), na.rm = TRUE)) == length(cols), "interaction"] <- "repression"
+      x[
+        (rowSums((x[, cols] >= 0) | (is.na(x[, cols])), na.rm = TRUE)) ==
+          length(cols),
+        "interaction"
+      ] <- "activation"
+      x[
+        (rowSums((x[, cols] < 0) | (is.na(x[, cols])), na.rm = TRUE)) ==
+          length(cols),
+        "interaction"
+      ] <- "repression"
       x
     })
   } else {
@@ -348,12 +400,21 @@ compute_frobenius_distance <- function(
     cols <- union(colnames(x), colnames(y))
     delta <- matrix(0, length(rows), length(cols), dimnames = list(rows, cols))
     delta[rownames(x), colnames(x)] <- x
-    delta[rownames(y), colnames(y)] <- delta[rownames(y), colnames(y), drop = FALSE] - y
+    delta[rownames(y), colnames(y)] <- delta[
+      rownames(y),
+      colnames(y),
+      drop = FALSE
+    ] -
+      y
     norm(delta, "F")
   }
   compare_network_pairs(
-    lapply(netlist1, as_matrix), lapply(netlist2, as_matrix),
-    compare_within_netlist1, compare_within_netlist2, distance, "score"
+    lapply(netlist1, as_matrix),
+    lapply(netlist2, as_matrix),
+    compare_within_netlist1,
+    compare_within_netlist2,
+    distance,
+    "score"
   )
 }
 
@@ -377,9 +438,17 @@ compute_JI_topregs <- function(
   compare_within_netlist1 = TRUE,
   compare_within_netlist2 = TRUE
 ) {
-  if (!is.numeric(n_regs) || length(n_regs) != 1L || !is.finite(n_regs) ||
-      n_regs < 1 || n_regs != floor(n_regs)) {
-    log_message("Supply a positive integer for {.arg n_regs}", message_type = "error")
+  if (
+    !is.numeric(n_regs) ||
+      length(n_regs) != 1L ||
+      !is.finite(n_regs) ||
+      n_regs < 1 ||
+      n_regs != floor(n_regs)
+  ) {
+    log_message(
+      "Supply a positive integer for {.arg n_regs}",
+      message_type = "error"
+    )
   }
   top_genes <- function(network) {
     utils::head(calculate_gene_rank(network)$gene, n_regs)
@@ -388,22 +457,43 @@ compute_JI_topregs <- function(
     length(intersect(x, y)) / length(union(x, y))
   }
   compare_network_pairs(
-    lapply(netlist1, top_genes), lapply(netlist2, top_genes),
-    compare_within_netlist1, compare_within_netlist2, jaccard, "jaccard"
+    lapply(netlist1, top_genes),
+    lapply(netlist2, top_genes),
+    compare_within_netlist1,
+    compare_within_netlist2,
+    jaccard,
+    "jaccard"
   )
 }
 
-compare_network_pairs <- function(first, second, within_first, within_second, metric, column) {
+compare_network_pairs <- function(
+  first,
+  second,
+  within_first,
+  within_second,
+  metric,
+  column
+) {
   pairs <- function(x, y, group) {
     if (group == "cross_comparison") {
-      indices <- expand.grid(X1 = seq_along(x), X2 = seq_along(y), KEEP.OUT.ATTRS = FALSE)
+      indices <- expand.grid(
+        X1 = seq_along(x),
+        X2 = seq_along(y),
+        KEEP.OUT.ATTRS = FALSE
+      )
     } else {
-      if (length(x) < 2L) return(NULL)
+      if (length(x) < 2L) {
+        return(NULL)
+      }
       indices <- data.frame(t(utils::combn(seq_along(x), 2L)))
     }
-    indices[[column]] <- vapply(seq_len(nrow(indices)), function(i) {
-      metric(x[[indices$X1[i]]], y[[indices$X2[i]]])
-    }, numeric(1))
+    indices[[column]] <- vapply(
+      seq_len(nrow(indices)),
+      function(i) {
+        metric(x[[indices$X1[i]]], y[[indices$X2[i]]])
+      },
+      numeric(1)
+    )
     indices$group <- rep(group, nrow(indices))
     indices
   }
@@ -432,7 +522,12 @@ plot_dyn_diffnet <- function(
   only_TFs = TRUE,
   order = NULL
 ) {
-  check_r(c("ggnetwork", "gridExtra", "igraph"), install = FALSE, strict = TRUE, verbose = FALSE)
+  check_r(
+    c("ggnetwork", "gridExtra", "igraph"),
+    install = FALSE,
+    strict = TRUE,
+    verbose = FALSE
+  )
   g <- list()
 
   if (!is.null(order)) {
@@ -518,16 +613,26 @@ plot_diffnet_detail <- function(
   order = NULL,
   compute_betweenness = TRUE
 ) {
-  check_r(c("RColorBrewer", "ggnetwork", "gridExtra", "igraph"), install = FALSE, strict = TRUE, verbose = FALSE)
+  check_r(
+    c("RColorBrewer", "ggnetwork", "gridExtra", "igraph"),
+    install = FALSE,
+    strict = TRUE,
+    verbose = FALSE
+  )
   g <- list()
 
   if (!is.null(order)) {
     grn <- grn[order]
   }
 
-  if (any(sapply(grn, function(x) {
-    ("interaction" %in% names(x))
-  }) == FALSE)) {
+  if (
+    any(
+      sapply(grn, function(x) {
+        ("interaction" %in% names(x))
+      }) ==
+        FALSE
+    )
+  ) {
     grn <- add_interaction_type(grn)
   }
 
@@ -551,11 +656,15 @@ plot_diffnet_detail <- function(
       colnames(b) <- "betweenness"
       b$gene <- rownames(b)
       b <- b[, c("gene", "betweenness")]
-      c <- as.data.frame(as.table(igraph::membership(igraph::cluster_louvain(net))))
+      c <- as.data.frame(as.table(igraph::membership(igraph::cluster_louvain(
+        net
+      ))))
       colnames(c) <- c("gene", "communities")
       vtx_features <- merge(b, c, by = "gene", all = TRUE)
     } else {
-      c <- as.data.frame(as.table(igraph::membership(igraph::cluster_louvain(net))))
+      c <- as.data.frame(as.table(igraph::membership(igraph::cluster_louvain(
+        net
+      ))))
       colnames(c) <- c("gene", "communities")
       vtx_features <- c
     }
@@ -566,36 +675,94 @@ plot_diffnet_detail <- function(
     tfnet <- ggnetwork::ggnetwork(net, layout = layout_ordered, cell.jitter = 0)
     tfnet$is_regulator <- as.character(tfnet$name %in% tfs)
     if (compute_betweenness) {
-      tfnet$betweenness <- vtx_features$betweenness[match(tfnet$name, vtx_features$gene)]
+      tfnet$betweenness <- vtx_features$betweenness[match(
+        tfnet$name,
+        vtx_features$gene
+      )]
     }
-    tfnet$communities <- as.factor(vtx_features$communities[match(tfnet$name, vtx_features$gene)])
+    tfnet$communities <- as.factor(vtx_features$communities[match(
+      tfnet$name,
+      vtx_features$gene
+    )])
 
     cols <- c("activation" = "blue", "repression" = "red")
     num_cols2 <- length(unique(tfnet$communities))
     if (num_cols2 <= 8) {
       cols2 <- RColorBrewer::brewer.pal(num_cols2, "Set1")
     } else {
-      cols2 <- grDevices::colorRampPalette(RColorBrewer::brewer.pal(8, "Set1"))(num_cols2)
+      cols2 <- grDevices::colorRampPalette(RColorBrewer::brewer.pal(8, "Set1"))(
+        num_cols2
+      )
     }
     names(cols2) <- unique(tfnet$communities)
     cols <- c(cols, cols2)
 
     if (compute_betweenness) {
       g[[i]] <- ggplot() +
-        ggnetwork::geom_edges(data = tfnet, aes(x = x, y = y, xend = xend, yend = yend, color = interaction), size = 0.75, curvature = 0.1, alpha = .6) +
+        ggnetwork::geom_edges(
+          data = tfnet,
+          aes(x = x, y = y, xend = xend, yend = yend, color = interaction),
+          size = 0.75,
+          curvature = 0.1,
+          alpha = .6
+        ) +
         scale_color_manual(values = cols) +
-        ggnetwork::geom_nodes(data = tfnet, aes(x = x, y = y, xend = xend, yend = yend), color = "darkgray", size = 6, alpha = .5) +
-        ggnetwork::geom_nodes(data = tfnet[tfnet$is_regulator == "TRUE", ], aes(x = x, y = y, xend = xend, yend = yend, color = communities, alpha = betweenness + .5), size = 6) +
-        ggnetwork::geom_nodelabel_repel(data = tfnet, aes(x = x, y = y, label = name), size = 2.5, color = "#4994C4") +
+        ggnetwork::geom_nodes(
+          data = tfnet,
+          aes(x = x, y = y, xend = xend, yend = yend),
+          color = "darkgray",
+          size = 6,
+          alpha = .5
+        ) +
+        ggnetwork::geom_nodes(
+          data = tfnet[tfnet$is_regulator == "TRUE", ],
+          aes(
+            x = x,
+            y = y,
+            xend = xend,
+            yend = yend,
+            color = communities,
+            alpha = betweenness + .5
+          ),
+          size = 6
+        ) +
+        ggnetwork::geom_nodelabel_repel(
+          data = tfnet,
+          aes(x = x, y = y, label = name),
+          size = 2.5,
+          color = "#4994C4"
+        ) +
         ggnetwork::theme_blank() +
         ggtitle(names(grn)[i])
     } else {
       g[[i]] <- ggplot() +
-        ggnetwork::geom_edges(data = tfnet, aes(x = x, y = y, xend = xend, yend = yend, color = interaction), size = 0.75, curvature = 0.1, alpha = .6) +
+        ggnetwork::geom_edges(
+          data = tfnet,
+          aes(x = x, y = y, xend = xend, yend = yend, color = interaction),
+          size = 0.75,
+          curvature = 0.1,
+          alpha = .6
+        ) +
         scale_color_manual(values = cols) +
-        ggnetwork::geom_nodes(data = tfnet, aes(x = x, y = y, xend = xend, yend = yend), color = "darkgray", size = 6, alpha = .5) +
-        ggnetwork::geom_nodes(data = tfnet[tfnet$is_regulator == "TRUE", ], aes(x = x, y = y, xend = xend, yend = yend, color = communities), alpha = .5, size = 6) +
-        ggnetwork::geom_nodelabel_repel(data = tfnet, aes(x = x, y = y, label = name), size = 2.5, color = "#4994C4") +
+        ggnetwork::geom_nodes(
+          data = tfnet,
+          aes(x = x, y = y, xend = xend, yend = yend),
+          color = "darkgray",
+          size = 6,
+          alpha = .5
+        ) +
+        ggnetwork::geom_nodes(
+          data = tfnet[tfnet$is_regulator == "TRUE", ],
+          aes(x = x, y = y, xend = xend, yend = yend, color = communities),
+          alpha = .5,
+          size = 6
+        ) +
+        ggnetwork::geom_nodelabel_repel(
+          data = tfnet,
+          aes(x = x, y = y, label = name),
+          size = 2.5,
+          color = "#4994C4"
+        ) +
         ggnetwork::theme_blank() +
         ggtitle(names(grn)[i])
     }

@@ -15,7 +15,6 @@ score_targets <- function(aList, threshold = 50) {
     x
   })
 
-
   aList <- lapply(aList, function(x) {
     if (!is.null(x$Target_genes)) {
       rownames(x) <- x$Target_genes
@@ -23,7 +22,6 @@ score_targets <- function(aList, threshold = 50) {
     }
     x
   })
-
 
   aList <- lapply(aList, function(x) {
     x$mean_score <- x[, grepl("Average", colnames(x))]
@@ -34,15 +32,15 @@ score_targets <- function(aList, threshold = 50) {
     x <- x[, !grepl("Average", colnames(x))]
   })
 
-
   aList <- lapply(aList, function(x) {
     x$max_score <- apply(x, 1, max)
     x
   })
 
-
   aList <- lapply(aList, function(x) {
-    columns <- colnames(x)[!(colnames(x) %in% c("Target_genes", "STRING", "mean_score", "max_score"))]
+    columns <- colnames(x)[
+      !(colnames(x) %in% c("Target_genes", "STRING", "mean_score", "max_score"))
+    ]
     n_pos <- apply(x[, columns], 1, function(y) {
       sum(y > threshold)
     })
@@ -138,9 +136,11 @@ mean_subnetwork_expression <- function(
 ) {
   subnets <- c()
   for (e in names(community_list)) {
-    subnets <- c(subnets, paste(e, unique(as.character(community_list[[e]]$communities)), sep = "_"))
+    subnets <- c(
+      subnets,
+      paste(e, unique(as.character(community_list[[e]]$communities)), sep = "_")
+    )
   }
-
 
   res <- data.frame(matrix(ncol = ncol(matrix), nrow = length(subnets)))
   colnames(res) <- colnames(matrix)
@@ -149,7 +149,9 @@ mean_subnetwork_expression <- function(
     e <- strsplit(n, "_")[[1]][1]
     c <- strsplit(n, "_")[[1]][2]
 
-    genes <- community_list[[e]]$gene[as.character(community_list[[e]]$communities) == as.character(c)]
+    genes <- community_list[[e]]$gene[
+      as.character(community_list[[e]]$communities) == as.character(c)
+    ]
     exp_sub <- matrix[as.character(genes), ]
 
     if (length(genes) == 1) {
@@ -232,7 +234,9 @@ rough_hierarchy <- function(
   )
   distances$num_connected <- rowSums(distances != Inf)
 
-  roots <- rownames(distances)[distances$num_connected == max(distances$num_connected)]
+  roots <- rownames(distances)[
+    distances$num_connected == max(distances$num_connected)
+  ]
 
   return(
     list(
@@ -295,7 +299,6 @@ static_shortest_path <- function(
     log_message("No path", message_type = "error")
   }
 
-
   path <- suppressWarnings(
     igraph::shortest_paths(
       ig,
@@ -312,7 +315,6 @@ static_shortest_path <- function(
   if (compare_to_average) {
     avg_path_length <- igraph::mean_distance(ig, directed = TRUE)
   }
-
 
   if (compare_to_average) {
     list(
@@ -351,7 +353,9 @@ dynamic_shortest_path <- function(
   compare_to_average = FALSE
 ) {
   network_table <- do.call("rbind", network_table)
-  network_table <- network_table[!duplicated(network_table[, c("regulator", "target")]), ]
+  network_table <- network_table[
+    !duplicated(network_table[, c("regulator", "target")]),
+  ]
 
   return(
     static_shortest_path(
@@ -393,10 +397,7 @@ setGeneric(
 setMethod(
   "dynamic_shortest_path_multiple",
   signature(object = "list"),
-  function(object,
-           regulators,
-           targets,
-           weight_column = "weight") {
+  function(object, regulators, targets, weight_column = "weight") {
     network_table <- object
     res <- data.frame(
       regulator = character(),
@@ -461,10 +462,7 @@ setMethod(
 setMethod(
   "dynamic_shortest_path_multiple",
   signature(object = "Network"),
-  function(object,
-           regulators,
-           targets,
-           weight_column = "weight") {
+  function(object, regulators, targets, weight_column = "weight") {
     network_table <- export_csn(object)
     if (is.null(network_table) || nrow(network_table) == 0) {
       log_message("No network edges found", message_type = "error")
@@ -473,8 +471,18 @@ setMethod(
     if (!"corr" %in% colnames(network_table)) {
       network_table$corr <- network_table[[weight_column]]
     }
-    net_list <- list(static = network_table[, c("regulator", "target", weight_column, "corr"), drop = FALSE])
-    res <- dynamic_shortest_path_multiple(net_list, regulators = regulators, targets = targets, weight_column = weight_column)
+    net_list <- list(
+      static = network_table[,
+        c("regulator", "target", weight_column, "corr"),
+        drop = FALSE
+      ]
+    )
+    res <- dynamic_shortest_path_multiple(
+      net_list,
+      regulators = regulators,
+      targets = targets,
+      weight_column = weight_column
+    )
     object@params$shortest_paths <- list(
       method = "dynamic_shortest_path_multiple",
       regulators = regulators,
@@ -496,14 +504,16 @@ setMethod(
 setMethod(
   "dynamic_shortest_path_multiple",
   signature(object = "Seurat"),
-  function(object,
-           network = NULL,
-           celltypes = NULL,
-           regulators,
-           targets,
-           weight_column = "weight",
-           weight_cutoff = NULL,
-           corr_column = "mean_corr") {
+  function(
+    object,
+    network = NULL,
+    celltypes = NULL,
+    regulators,
+    targets,
+    weight_column = "weight",
+    weight_cutoff = NULL,
+    corr_column = "mean_corr"
+  ) {
     network <- csn_resolve_network(
       object,
       network = network,
@@ -514,11 +524,18 @@ setMethod(
     )
     nets <- GetNetwork(object, network = network)
     if (is.null(nets) || !is.list(nets) || length(nets) == 0) {
-      log_message("No networks found for the specified network", message_type = "error")
+      log_message(
+        "No networks found for the specified network",
+        message_type = "error"
+      )
     }
-    if (is.null(celltypes)) celltypes <- names(nets)
+    if (is.null(celltypes)) {
+      celltypes <- names(nets)
+    }
     celltypes <- intersect(celltypes, names(nets))
-    if (length(celltypes) == 0) log_message("No matching states/cell types", message_type = "error")
+    if (length(celltypes) == 0) {
+      log_message("No matching states/cell types", message_type = "error")
+    }
 
     net_list <- lapply(celltypes, function(sid) {
       net <- nets[[sid]]
@@ -528,15 +545,26 @@ setMethod(
       }
       df <- as.data.frame(df)
       if (!"corr" %in% colnames(df)) {
-        df$corr <- if (corr_column %in% colnames(df)) df[[corr_column]] else df[[weight_column]]
+        df$corr <- if (corr_column %in% colnames(df)) {
+          df[[corr_column]]
+        } else {
+          df[[weight_column]]
+        }
       }
       df[, c("regulator", "target", weight_column, "corr"), drop = FALSE]
     })
     names(net_list) <- celltypes
     net_list <- net_list[!sapply(net_list, is.null)]
-    if (length(net_list) == 0) log_message("No edges to compute shortest paths", message_type = "error")
+    if (length(net_list) == 0) {
+      log_message("No edges to compute shortest paths", message_type = "error")
+    }
 
-    res <- dynamic_shortest_path_multiple(net_list, regulators = regulators, targets = targets, weight_column = weight_column)
+    res <- dynamic_shortest_path_multiple(
+      net_list,
+      regulators = regulators,
+      targets = targets,
+      weight_column = weight_column
+    )
     state <- read_csn_state(object, init = TRUE)
     shortest_paths <- state$shortest_paths %ss% list()
     shortest_paths[[network]] <- list(
@@ -642,12 +670,10 @@ heatmap_by_treatment_group <- function(
     x[rowSums(is.na(x)) == 0, ]
   })
 
-
   peak_time <- apply(expList[[order_by]], 1, function(x) {
     ifelse(any(x > thresh_on), mean(which(x > thresh_on)[1:10]), length(x) + 1)
   })
   peak_time[is.na(peak_time)] <- ncol(expList[[order_by]]) + 1
-
 
   genes_ordered <- names(sort(peak_time))
 
@@ -672,7 +698,6 @@ heatmap_by_treatment_group <- function(
   }
   value[value < limits[1]] <- limits[1]
   value[value > limits[2]] <- limits[2]
-
 
   gaps <- sapply(expList, ncol)
   gaps <- cumsum(gaps)
@@ -730,19 +755,28 @@ plot_heatmap_by_treatment <- function(
   })
   if (smooth) {
     expList <- lapply(expList, function(x) {
-      st <- data.frame(cell_name = rownames(meta_data[colnames(x), ]), pseudotime = meta_data[colnames(x), pseudotime_column])
+      st <- data.frame(
+        cell_name = rownames(meta_data[colnames(x), ]),
+        pseudotime = meta_data[colnames(x), pseudotime_column]
+      )
       rownames(st) <- st$cell_name
       expression_ksmooth(x, st, bandwith = 0.03)
     })
   }
 
-
-  rows <- data.frame(subnet = rownames(expList[[1]]), network = unlist(lapply(strsplit(rownames(expList[[1]]), "_"), "[[", 1)))
+  rows <- data.frame(
+    subnet = rownames(expList[[1]]),
+    network = unlist(lapply(strsplit(rownames(expList[[1]]), "_"), "[[", 1))
+  )
   genes_ordered <- c()
   for (n in unique(rows$network)) {
-    peak_time <- apply(expList[[1]][startsWith(rownames(expList[[1]]), n), ], 1, function(x) {
-      mean(order(x, decreasing = TRUE)[1:30])
-    })
+    peak_time <- apply(
+      expList[[1]][startsWith(rownames(expList[[1]]), n), ],
+      1,
+      function(x) {
+        mean(order(x, decreasing = TRUE)[1:30])
+      }
+    )
     genes_ordered <- c(genes_ordered, names(sort(peak_time)))
   }
 
@@ -752,7 +786,10 @@ plot_heatmap_by_treatment <- function(
   meta_data$cell_name <- rownames(meta_data)
   col_ann <- meta_data[, c("treatment", pseudotime_column)]
 
-  row_ann <- data.frame(subnet = rownames(matrix), network = unlist(lapply(strsplit(rownames(matrix), "_"), "[[", 1)))
+  row_ann <- data.frame(
+    subnet = rownames(matrix),
+    network = unlist(lapply(strsplit(rownames(matrix), "_"), "[[", 1))
+  )
   rownames(row_ann) <- row_ann$subnet
   row_ann$subnet <- NULL
   row_ann$network <- factor(row_ann$network, levels = unique(row_ann$network))
@@ -767,7 +804,6 @@ plot_heatmap_by_treatment <- function(
   }
   value[value < limits[1]] <- limits[1]
   value[value > limits[2]] <- limits[2]
-
 
   gaps <- sapply(expList, ncol)
   gaps <- cumsum(gaps)

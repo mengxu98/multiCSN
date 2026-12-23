@@ -26,9 +26,11 @@ parse_regulators_targets <- function(x, celltypes, arg_name = "targets") {
         )
       )
     }
-    if (is.null(names(x)) ||
-      length(x) != length(celltypes) ||
-      !identical(sort(names(x)), sort(as.character(celltypes)))) {
+    if (
+      is.null(names(x)) ||
+        length(x) != length(celltypes) ||
+        !identical(sort(names(x)), sort(as.character(celltypes)))
+    ) {
       log_message(
         "When {arg_name} is a list with multiple elements, length and names must match celltypes",
         message_type = "error"
@@ -50,22 +52,26 @@ parse_regulators_targets <- function(x, celltypes, arg_name = "targets") {
 setMethod(
   f = "initiate_object",
   signature = "matrix",
-  definition = function(object,
-                        regulators = character(0),
-                        targets = character(0),
-                        ...) {
+  definition = function(
+    object,
+    regulators = character(0),
+    targets = character(0),
+    ...
+  ) {
     if (length(regulators) == 0) {
       regulators <- colnames(object)
     } else {
       regulators <- intersect(
-        regulators, colnames(object)
+        regulators,
+        colnames(object)
       )
     }
     if (length(targets) == 0) {
       targets <- colnames(object)
     } else {
       targets <- intersect(
-        targets, colnames(object)
+        targets,
+        colnames(object)
       )
     }
 
@@ -115,38 +121,43 @@ setMethod(
 setMethod(
   f = "initiate_object",
   signature = "Seurat",
-  definition = function(object,
-                        celltype = NULL,
-                        regulators = NULL,
-                        targets = NULL,
-                        group.by = NULL,
-                        filter_mode = c(
-                          "celltype_specific",
-                          "variable",
-                          "celltype",
-                          "unfiltered"
-                        ),
-                        filter_by = c("celltype", "aggregate"),
-                        rna_assay = "RNA",
-                        rna_min_pct = 0.1,
-                        rna_logfc_threshold = 0.25,
-                        rna_test_method = "wilcox",
-                        n_variable_genes = 2000,
-                        peak_assay = NULL,
-                        peak_min_pct = 0.05,
-                        peak_logfc_threshold = 0.1,
-                        peak_test_method = "LR",
-                        n_variable_peaks = "q5",
-                        regions = NULL,
-                        regions_extend = 0,
-                        exclude_exons = TRUE,
-                        only_pos = TRUE,
-                        verbose = TRUE,
-                        p_value = 0.05,
-                        ...) {
+  definition = function(
+    object,
+    celltype = NULL,
+    regulators = NULL,
+    targets = NULL,
+    group.by = NULL,
+    filter_mode = c(
+      "celltype_specific",
+      "variable",
+      "celltype",
+      "unfiltered"
+    ),
+    filter_by = c("celltype", "aggregate"),
+    rna_assay = "RNA",
+    rna_min_pct = 0.1,
+    rna_logfc_threshold = 0.25,
+    rna_test_method = "wilcox",
+    n_variable_genes = 2000,
+    peak_assay = NULL,
+    peak_min_pct = 0.05,
+    peak_logfc_threshold = 0.1,
+    peak_test_method = "LR",
+    n_variable_peaks = "q5",
+    regions = NULL,
+    regions_extend = 0,
+    exclude_exons = TRUE,
+    only_pos = TRUE,
+    verbose = TRUE,
+    p_value = 0.05,
+    ...
+  ) {
     if (!is.null(group.by) && group.by != "aggregate") {
       if (!group.by %in% colnames(object@meta.data)) {
-        log_message("Column '{group.by}' not found in object metadata", message_type = "error")
+        log_message(
+          "Column '{group.by}' not found in object metadata",
+          message_type = "error"
+        )
       }
       Seurat::Idents(object) <- group.by
     } else {
@@ -155,7 +166,10 @@ setMethod(
 
     if (!is.null(celltype)) {
       if (!all(celltype %in% Seurat::Idents(object))) {
-        log_message("Some specified clusters not found in data", message_type = "error")
+        log_message(
+          "Some specified clusters not found in data",
+          message_type = "error"
+        )
       }
       object <- subset(object, idents = celltype)
       if (length(celltype) == 1) {
@@ -322,7 +336,10 @@ setMethod(
     }
 
     summary_df <- create_summary(attributes, celltypes, peak_assay)
-    thisutils::log_message("Summary of cell-type specific features:", verbose = verbose)
+    thisutils::log_message(
+      "Summary of cell-type specific features:",
+      verbose = verbose
+    )
     thisutils::log_message(summary_df, verbose = verbose)
 
     object <- write_csn_state(
@@ -393,7 +410,11 @@ process_features <- function(
       params
     ),
     "unfiltered" = create_feature_matrix(
-      rownames(Seurat::GetAssayData(object, assay = params$assay, layer = "data")),
+      rownames(Seurat::GetAssayData(
+        object,
+        assay = params$assay,
+        layer = "data"
+      )),
       celltypes,
       is_peak = is_peak
     )
@@ -411,19 +432,25 @@ process_celltype_features <- function(
   if (length(celltypes) <= 1) {
     return(
       process_variable_features(
-        object, celltypes, "aggregate", is_peak, params
+        object,
+        celltypes,
+        "aggregate",
+        is_peak,
+        params
       )
     )
   }
 
   feature_type <- if (is_peak) "peaks" else "genes"
   thisutils::log_message(
-    "Finding celltype-specific ", feature_type,
+    "Finding celltype-specific ",
+    feature_type,
     verbose = verbose
   )
 
   map_dfr_list(
-    celltypes, function(x) {
+    celltypes,
+    function(x) {
       markers <- suppressWarnings(
         Seurat::FindMarkers(
           object = object,
@@ -471,7 +498,8 @@ process_variable_features <- function(
   }
 
   res <- map_dfr_list(
-    celltypes, function(x) {
+    celltypes,
+    function(x) {
       cell_names <- colnames(object)[Seurat::Idents(object) == x]
       cell_subset <- object[, cell_names]
       cell_subset <- find_variable_features(
@@ -608,14 +636,17 @@ process_attributes <- function(
   p_value = 0.05
 ) {
   res <- map_list(
-    celltypes, function(x) {
+    celltypes,
+    function(x) {
       thisutils::log_message(
         "Processing results for {.val {x[1]}}",
         verbose = verbose
       )
 
       sig_genes <- filter_significant_features(
-        genes_markers, x, p_value
+        genes_markers,
+        x,
+        p_value
       )
       cells <- colnames(object)[Seurat::Idents(object) == x]
 
@@ -716,7 +747,10 @@ process_regions <- function(
 
   gene_annot <- Signac::Annotation(object[[peak_assay]])
   if (is.null(gene_annot)) {
-    log_message("Please provide a gene annotation for the ChromatinAssay", message_type = "error")
+    log_message(
+      "Please provide a gene annotation for the ChromatinAssay",
+      message_type = "error"
+    )
   }
 
   peak_ranges <- string_to_ranges(
@@ -747,7 +781,9 @@ process_regions <- function(
         fix = "center"
       )
       thisutils::log_message(
-        "Extended regions by ", regions_extend, " bp on each side",
+        "Extended regions by ",
+        regions_extend,
+        " bp on each side",
         verbose = verbose
       )
     } else {
@@ -757,25 +793,38 @@ process_regions <- function(
     cand_ranges <- regions_extended
 
     if (!is.null(peaks_markers) && !is.null(celltypes)) {
-      significant_peaks <- unique(peaks_markers$peak[!is.na(peaks_markers$peak)])
+      significant_peaks <- unique(peaks_markers$peak[
+        !is.na(peaks_markers$peak)
+      ])
       if (length(significant_peaks) > 0) {
         peak_indices <- which(names(peak_ranges) %in% significant_peaks)
         if (length(peak_indices) > 0) {
           peak_ranges_filtered <- peak_ranges[peak_indices]
           thisutils::log_message(
-            "Filtered to ", length(peak_ranges_filtered), " cell-type-specific peaks",
+            "Filtered to ",
+            length(peak_ranges_filtered),
+            " cell-type-specific peaks",
             verbose = verbose
           )
 
-          cand_olaps <- IRanges::findOverlaps(regions_extended, peak_ranges_filtered)
+          cand_olaps <- IRanges::findOverlaps(
+            regions_extended,
+            peak_ranges_filtered
+          )
           if (length(cand_olaps) > 0) {
             cand_ranges <- IRanges::pintersect(
               peak_ranges_filtered[S4Vectors::subjectHits(cand_olaps)],
               regions_extended[S4Vectors::queryHits(cand_olaps)]
             )
             thisutils::log_message(
-              "Found ", length(cand_ranges), " candidate regions overlapping with specified regions and significant peaks",
-              if (regions_extend > 0) paste0(" (extended by ", regions_extend, " bp)") else "",
+              "Found ",
+              length(cand_ranges),
+              " candidate regions overlapping with specified regions and significant peaks",
+              if (regions_extend > 0) {
+                paste0(" (extended by ", regions_extend, " bp)")
+              } else {
+                ""
+              },
               verbose = verbose
             )
           } else {
@@ -800,20 +849,30 @@ process_regions <- function(
       }
     } else {
       thisutils::log_message(
-        "Using provided regions directly (", length(cand_ranges), " regions)",
-        if (regions_extend > 0) paste0(" (extended by ", regions_extend, " bp)") else "",
+        "Using provided regions directly (",
+        length(cand_ranges),
+        " regions)",
+        if (regions_extend > 0) {
+          paste0(" (extended by ", regions_extend, " bp)")
+        } else {
+          ""
+        },
         verbose = verbose
       )
     }
   } else {
     if (!is.null(peaks_markers) && !is.null(celltypes)) {
-      significant_peaks <- unique(peaks_markers$peak[!is.na(peaks_markers$peak)])
+      significant_peaks <- unique(peaks_markers$peak[
+        !is.na(peaks_markers$peak)
+      ])
       if (length(significant_peaks) > 0) {
         peak_indices <- which(names(peak_ranges) %in% significant_peaks)
         if (length(peak_indices) > 0) {
           peak_ranges <- peak_ranges[peak_indices]
           thisutils::log_message(
-            "Filtered to ", length(peak_ranges), " cell-type-specific peaks",
+            "Filtered to ",
+            length(peak_ranges),
+            " cell-type-specific peaks",
             verbose = verbose
           )
         }
@@ -838,7 +897,8 @@ process_regions <- function(
       cand_ranges,
       exon_ranges,
       ignore.strand = TRUE
-    ) |> unlist()
+    ) |>
+      unlist()
   }
 
   peak_overlaps <- IRanges::findOverlaps(

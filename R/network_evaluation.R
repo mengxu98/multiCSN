@@ -211,7 +211,12 @@ calculate_auc_from_pred_data <- function(
   )
 
   if (return_plot) {
-    check_r(c("patchwork", "precrec"), install = FALSE, strict = TRUE, verbose = FALSE)
+    check_r(
+      c("patchwork", "precrec"),
+      install = FALSE,
+      strict = TRUE,
+      verbose = FALSE
+    )
     auc_curves <- precrec::evalmod(scores = gold$weight, labels = gold$label)
     final_plot <- patchwork::wrap_plots(
       list(
@@ -234,8 +239,10 @@ binary_counts_from_pred_data <- function(pred_data) {
     dnn = c("Predicted", "Actual")
   )
   c(
-    TN = as.numeric(counts["0", "0"]), FP = as.numeric(counts["1", "0"]),
-    FN = as.numeric(counts["0", "1"]), TP = as.numeric(counts["1", "1"])
+    TN = as.numeric(counts["0", "0"]),
+    FP = as.numeric(counts["1", "0"]),
+    FN = as.numeric(counts["0", "1"]),
+    TP = as.numeric(counts["1", "1"])
   )
 }
 
@@ -316,7 +323,13 @@ calculate_all_metrics_from_pred_data <- function(
 metric_edge_ids <- function(regulator, target) {
   regulator <- enc2utf8(as.character(regulator))
   target <- enc2utf8(as.character(target))
-  paste0(nchar(regulator, type = "bytes"), ":", regulator, target, recycle0 = TRUE)
+  paste0(
+    nchar(regulator, type = "bytes"),
+    ":",
+    regulator,
+    target,
+    recycle0 = TRUE
+  )
 }
 
 normalize_ground_truth_edges <- function(ground_truth) {
@@ -358,7 +371,8 @@ normalize_signed_ground_truth_edges <- function(ground_truth) {
   truth <- truth[, 1:3, drop = FALSE]
   names(truth)[1:3] <- c("regulator", "target", "type")
   truth <- truth[
-    !is.na(truth$regulator) & !is.na(truth$target) & !is.na(truth$type), ,
+    !is.na(truth$regulator) & !is.na(truth$target) & !is.na(truth$type),
+    ,
     drop = FALSE
   ]
   truth <- truth[nzchar(truth$regulator) & nzchar(truth$target), , drop = FALSE]
@@ -430,7 +444,11 @@ format_metric_values <- function(values, digits = 3) {
   )
 }
 
-compute_network_scores <- function(network_table, ground_truth, tf_edges = FALSE) {
+compute_network_scores <- function(
+  network_table,
+  ground_truth,
+  tf_edges = FALSE
+) {
   pred <- normalize_signed_predicted_edges(network_table)
   pred$weight <- abs(pred$weight)
   truth <- normalize_ground_truth_edges(ground_truth)
@@ -495,8 +513,15 @@ compute_network_scores <- function(network_table, ground_truth, tf_edges = FALSE
   )
   true_label <- factor(gold$label, levels = c(0, 1))
 
-  pred_binary_edges <- gold[threshold_result$predicted_positive, c("regulator", "target"), drop = FALSE]
-  pred_edge_ids <- metric_edge_ids(pred_binary_edges$regulator, pred_binary_edges$target)
+  pred_binary_edges <- gold[
+    threshold_result$predicted_positive,
+    c("regulator", "target"),
+    drop = FALSE
+  ]
+  pred_edge_ids <- metric_edge_ids(
+    pred_binary_edges$regulator,
+    pred_binary_edges$target
+  )
   true_edge_ids <- metric_edge_ids(truth$regulator, truth$target)
 
   list(
@@ -611,7 +636,11 @@ select_best_binary_threshold <- function(scores, labels) {
   best
 }
 
-prepare_binary_predictions <- function(network_table, ground_truth, tf_edges = FALSE) {
+prepare_binary_predictions <- function(
+  network_table,
+  ground_truth,
+  tf_edges = FALSE
+) {
   compute_network_scores(network_table, ground_truth, tf_edges = tf_edges)
 }
 
@@ -753,9 +782,19 @@ calculate_epr <- function(
     value <- NA_real_
   } else {
     pred <- normalize_signed_predicted_edges(network_table)
-    regulators <- if (isTRUE(tf_edges)) unique(truth$regulator) else universe_genes
-    pred <- pred[pred$regulator %in% regulators & pred$target %in% universe_genes &
-      pred$abs_weight > 0, , drop = FALSE]
+    regulators <- if (isTRUE(tf_edges)) {
+      unique(truth$regulator)
+    } else {
+      universe_genes
+    }
+    pred <- pred[
+      pred$regulator %in%
+        regulators &
+        pred$target %in% universe_genes &
+        pred$abs_weight > 0,
+      ,
+      drop = FALSE
+    ]
     if (nrow(pred)) {
       cutoff <- pred$abs_weight[[min(nrow(pred), n_true)]]
       pred <- pred[pred$abs_weight >= cutoff, , drop = FALSE]
@@ -976,8 +1015,14 @@ calculate_signed_epr <- function(network_table, ground_truth) {
   all_genes <- unique(c(truth$regulator, truth$target))
   n_possible <- length(all_genes) * max(length(all_genes) - 1, 0)
   pred <- normalize_signed_predicted_edges(network_table)
-  pred <- pred[pred$regulator %in% all_genes & pred$target %in% all_genes &
-    pred$abs_weight > 0, , drop = FALSE]
+  pred <- pred[
+    pred$regulator %in%
+      all_genes &
+      pred$target %in% all_genes &
+      pred$abs_weight > 0,
+    ,
+    drop = FALSE
+  ]
 
   signed_epr_one <- function(true_ids, opposite_ids) {
     k <- length(unique(true_ids))
@@ -1063,12 +1108,14 @@ calculate_motif_ratios <- function(
         !is.na(pred_raw$target) &
         nzchar(pred_raw$regulator) &
         nzchar(pred_raw$target) &
-        pred_raw$regulator != pred_raw$target, ,
+        pred_raw$regulator != pred_raw$target,
+      ,
       drop = FALSE
     ]
     pred_raw$abs_weight <- abs(pred_raw$weight)
     pred_raw <- pred_raw[
-      order(pred_raw$abs_weight, decreasing = TRUE), ,
+      order(pred_raw$abs_weight, decreasing = TRUE),
+      ,
       drop = FALSE
     ]
     utils::head(pred_raw, top_k)
@@ -1427,7 +1474,12 @@ plot_edges_comparison <- function(
     total = "#6C757D"
   )
 ) {
-  check_r(c("ComplexHeatmap", "circlize", "patchwork"), install = FALSE, strict = TRUE, verbose = FALSE)
+  check_r(
+    c("ComplexHeatmap", "circlize", "patchwork"),
+    install = FALSE,
+    strict = TRUE,
+    verbose = FALSE
+  )
   all_genes <- sort(
     unique(
       c(
@@ -1471,12 +1523,19 @@ plot_edges_comparison <- function(
   )
 
   if (length(overlap_edges) > 0) {
-    overlap_data <- pred_edges[match(overlap_edges, pred_edge_ids), , drop = FALSE]
+    overlap_data <- pred_edges[
+      match(overlap_edges, pred_edge_ids),
+      ,
+      drop = FALSE
+    ]
     overlap_data$type <- "Overlapping"
     edge_plot_data <- rbind(edge_plot_data, overlap_data)
   }
 
-  edge_matrix <- matrix(NA_character_, length(all_genes), length(all_genes),
+  edge_matrix <- matrix(
+    NA_character_,
+    length(all_genes),
+    length(all_genes),
     dimnames = list(rev(all_genes), all_genes)
   )
   edge_index <- cbind(
@@ -1484,12 +1543,20 @@ plot_edges_comparison <- function(
     match(as.character(edge_plot_data$target), colnames(edge_matrix))
   )
   valid <- !is.na(edge_index[, 1L]) & !is.na(edge_index[, 2L])
-  edge_matrix[edge_index[valid, , drop = FALSE]] <- unname(categories[as.character(edge_plot_data$type[valid])])
-  network_plot <- heatmap_panel(edge_matrix,
-    name = "Edge type", title = "Network Edge Comparison",
-    row_title = "Regulator", column_title = "Target",
+  edge_matrix[edge_index[
+    valid,
+    ,
+    drop = FALSE
+  ]] <- unname(categories[as.character(edge_plot_data$type[valid])])
+  network_plot <- heatmap_panel(
+    edge_matrix,
+    name = "Edge type",
+    title = "Network Edge Comparison",
+    row_title = "Regulator",
+    column_title = "Target",
     col = c(
-      Predicted = color_pattern$predicted, `Ground Truth` = color_pattern$ground_truth,
+      Predicted = color_pattern$predicted,
+      `Ground Truth` = color_pattern$ground_truth,
       Overlap = color_pattern$overlap
     )
   )

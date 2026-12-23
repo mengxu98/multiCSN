@@ -26,25 +26,43 @@
 #'   early, late, c("regulator", "target"),
 #'   from = "early", to = "late"
 #' )
-classify_edge_transitions <- function(previous, next_state, keys = c("regulator", "target"),
-                                      direction_column = "direction",
-                                      labels = c(
-                                        gained = "gained", lost = "lost",
-                                        stable = "shared_sign_stable",
-                                        flip = "shared_sign_flip"
-                                      ),
-                                      from = NULL, to = NULL) {
+classify_edge_transitions <- function(
+  previous,
+  next_state,
+  keys = c("regulator", "target"),
+  direction_column = "direction",
+  labels = c(
+    gained = "gained",
+    lost = "lost",
+    stable = "shared_sign_stable",
+    flip = "shared_sign_flip"
+  ),
+  from = NULL,
+  to = NULL
+) {
   if (!all(c("gained", "lost", "stable", "flip") %in% names(labels))) {
-    log_message("Transition labels must name gained, lost, stable and flip", message_type = "error")
+    log_message(
+      "Transition labels must name gained, lost, stable and flip",
+      message_type = "error"
+    )
   }
   prepare <- function(table, label) {
     if (!is.data.frame(table)) {
-      log_message("{label} must be a data frame or data.table", message_type = "error")
+      log_message(
+        "{label} must be a data frame or data.table",
+        message_type = "error"
+      )
     }
     table <- data.table::as.data.table(data.table::copy(table))
     table <- table[, c(keys, direction_column), with = FALSE]
-    if (anyNA(table[, keys, with = FALSE]) || anyDuplicated(table[, keys, with = FALSE])) {
-      log_message("{label} has missing or duplicated edge keys", message_type = "error")
+    if (
+      anyNA(table[, keys, with = FALSE]) ||
+        anyDuplicated(table[, keys, with = FALSE])
+    ) {
+      log_message(
+        "{label} has missing or duplicated edge keys",
+        message_type = "error"
+      )
     }
     table
   }
@@ -57,12 +75,15 @@ classify_edge_transitions <- function(previous, next_state, keys = c("regulator"
     merged,
     j = "topology_class",
     value = data.table::fifelse(
-      is.na(merged$previous_direction), labels[["gained"]],
+      is.na(merged$previous_direction),
+      labels[["gained"]],
       data.table::fifelse(
-        is.na(merged$next_direction), labels[["lost"]],
+        is.na(merged$next_direction),
+        labels[["lost"]],
         data.table::fifelse(
           merged$previous_direction == merged$next_direction,
-          labels[["stable"]], labels[["flip"]]
+          labels[["stable"]],
+          labels[["flip"]]
         )
       )
     )
@@ -74,9 +95,21 @@ classify_edge_transitions <- function(previous, next_state, keys = c("regulator"
         message_type = "error"
       )
     }
-    data.table::set(merged, j = "previous_state", value = rep(as.character(from), nrow(merged)))
-    data.table::set(merged, j = "next_state", value = rep(as.character(to), nrow(merged)))
-    data.table::set(merged, j = "transition", value = rep(paste0(from, " -> ", to), nrow(merged)))
+    data.table::set(
+      merged,
+      j = "previous_state",
+      value = rep(as.character(from), nrow(merged))
+    )
+    data.table::set(
+      merged,
+      j = "next_state",
+      value = rep(as.character(to), nrow(merged))
+    )
+    data.table::set(
+      merged,
+      j = "transition",
+      value = rep(paste0(from, " -> ", to), nrow(merged))
+    )
   }
   merged[]
 }

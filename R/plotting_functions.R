@@ -90,7 +90,12 @@ plot_coefficients <- function(
   nrow = NULL,
   ...
 ) {
-  check_r(c("patchwork", "thisplot"), install = FALSE, strict = TRUE, verbose = FALSE)
+  check_r(
+    c("patchwork", "thisplot"),
+    install = FALSE,
+    strict = TRUE,
+    verbose = FALSE
+  )
   if (is.null(targets)) {
     targets <- unique(data$target)
   }

@@ -51,8 +51,11 @@ get_pseudotime.default <- function(
     }
   }
 
-  check_r(c("slingshot", if (is.null(embeddings)) "uwot"),
-    install = FALSE, strict = TRUE, verbose = FALSE
+  check_r(
+    c("slingshot", if (is.null(embeddings)) "uwot"),
+    install = FALSE,
+    strict = TRUE,
+    verbose = FALSE
   )
   if (is.null(embeddings)) {
     withr::local_seed(seed)
@@ -68,14 +71,25 @@ get_pseudotime.default <- function(
     start.clus = start_cluster,
     end.clus = end_cluster
   )
-  pseudotime_res <- get_namespace_fun("slingshot", "slingPseudotime")(pseudotime_res)
+  pseudotime_res <- get_namespace_fun("slingshot", "slingPseudotime")(
+    pseudotime_res
+  )
   pseudotime_res <- apply(
-    pseudotime_res, 2, function(x) {
+    pseudotime_res,
+    2,
+    function(x) {
       thisutils::normalization(x)
     }
-  ) |> as.data.frame()
-  colnames(pseudotime_res) <- paste0("pseudotime_slingshot", 1:ncol(pseudotime_res))
-  pseudotime_res <- cbind.data.frame(cluster = meta_data$cluster, pseudotime_res)
+  ) |>
+    as.data.frame()
+  colnames(pseudotime_res) <- paste0(
+    "pseudotime_slingshot",
+    1:ncol(pseudotime_res)
+  )
+  pseudotime_res <- cbind.data.frame(
+    cluster = meta_data$cluster,
+    pseudotime_res
+  )
 
   return(pseudotime_res)
 }

@@ -132,7 +132,10 @@ plot_states <- function(
 ) {
   check_r(c("thisplot"), install = FALSE, strict = TRUE, verbose = FALSE)
   if (!methods::is(object, "Seurat")) {
-    log_message("plot_states: object must be a Seurat object", message_type = "error")
+    log_message(
+      "plot_states: object must be a Seurat object",
+      message_type = "error"
+    )
   }
 
   pseudotime_column <- resolve_pseudotime_column(object, pseudotime_column)
@@ -155,11 +158,15 @@ plot_states <- function(
   plot_data <- prepared$meta[, c(".group", pseudotime_column), drop = FALSE]
   colnames(plot_data) <- c("cluster", "pseudotime")
   plot_data <- plot_data[
-    !is.na(plot_data$cluster) & plot_data$cluster != "", ,
+    !is.na(plot_data$cluster) & plot_data$cluster != "",
+    ,
     drop = FALSE
   ]
   if (nrow(plot_data) == 0) {
-    log_message("plot_states: no cells with valid group labels", message_type = "error")
+    log_message(
+      "plot_states: no cells with valid group labels",
+      message_type = "error"
+    )
   }
 
   group_order <- density_result$group_order
@@ -187,11 +194,13 @@ plot_states <- function(
   ))
 
   stable_windows <- state_windows[
-    state_windows$state_type == "stable", ,
+    state_windows$state_type == "stable",
+    ,
     drop = FALSE
   ]
   transition_windows <- state_windows[
-    state_windows$state_type == "transition", ,
+    state_windows$state_type == "transition",
+    ,
     drop = FALSE
   ]
 
@@ -233,7 +242,8 @@ plot_states <- function(
       as.character(line_data$state_id),
       state_order_key,
       numeric(1)
-    )), ,
+    )),
+    ,
     drop = FALSE
   ]
   n_states <- nrow(line_data)
@@ -411,15 +421,20 @@ prepare_density_input <- function(
       !nzchar(group_column) ||
       !group_column %in% colnames(meta)
   ) {
-    log_message("density_points: unable to determine group_column", message_type = "error")
+    log_message(
+      "density_points: unable to determine group_column",
+      message_type = "error"
+    )
   }
 
   meta <- meta[
-    !is.na(meta[[pseudotime_column]]) & is.finite(meta[[pseudotime_column]]), ,
+    !is.na(meta[[pseudotime_column]]) & is.finite(meta[[pseudotime_column]]),
+    ,
     drop = FALSE
   ]
   meta <- meta[
-    !is.na(meta[[group_column]]) & as.character(meta[[group_column]]) != "", ,
+    !is.na(meta[[group_column]]) & as.character(meta[[group_column]]) != "",
+    ,
     drop = FALSE
   ]
   if (nrow(meta) == 0) {
@@ -454,7 +469,10 @@ infer_state_partition <- function(
   global_min <- min(pt, na.rm = TRUE)
   global_max <- max(pt, na.rm = TRUE)
   if (length(groups) < 2) {
-    log_message("density_points: at least two ordered groups are required", message_type = "error")
+    log_message(
+      "density_points: at least two ordered groups are required",
+      message_type = "error"
+    )
   }
 
   group_stats <- map_dfr_list(groups, function(g) {
@@ -672,8 +690,14 @@ compute_pair_metrics <- function(
     grid,
     pmin(left_density$y, right_density$y)
   ))
-  entropy_p <- pmin(pmax(post_left, .Machine$double.eps), 1 - .Machine$double.eps)
-  entropy_vals <- -(entropy_p * log(entropy_p) + (1 - entropy_p) * log(1 - entropy_p)) / log(2)
+  entropy_p <- pmin(
+    pmax(post_left, .Machine$double.eps),
+    1 - .Machine$double.eps
+  )
+  entropy_vals <- -(entropy_p *
+    log(entropy_p) +
+    (1 - entropy_p) * log(1 - entropy_p)) /
+    log(2)
   pair_support <- left_density$y + right_density$y
   between_modes <- grid >= min(mode_left, mode_right) &
     grid <= max(mode_left, mode_right)

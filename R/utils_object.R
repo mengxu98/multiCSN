@@ -9,7 +9,10 @@ csn_get_assay <- function(object, assay = NULL) {
   if (methods::is(object, "Seurat")) {
     return(Seurat::GetAssay(object, assay = assay))
   }
-  log_message("csn_get_assay: object must be a Seurat or CSNObject object", message_type = "error")
+  log_message(
+    "csn_get_assay: object must be a Seurat or CSNObject object",
+    message_type = "error"
+  )
 }
 
 csn_layer_data <- function(object, ...) {

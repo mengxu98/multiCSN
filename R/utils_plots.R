@@ -16,12 +16,19 @@
 setMethod(
   f = "plot_gof",
   signature = "Seurat",
-  definition = function(object,
-                        network = NULL,
-                        celltypes = NULL,
-                        point_size = 0.5,
-                        ...) {
-    check_r(c("ggpointdensity", "pals", "patchwork", "scales", "thisplot"), install = FALSE, strict = TRUE, verbose = FALSE)
+  definition = function(
+    object,
+    network = NULL,
+    celltypes = NULL,
+    point_size = 0.5,
+    ...
+  ) {
+    check_r(
+      c("ggpointdensity", "pals", "patchwork", "scales", "thisplot"),
+      install = FALSE,
+      strict = TRUE,
+      verbose = FALSE
+    )
     network <- csn_resolve_network(
       object,
       network = network,
@@ -43,13 +50,17 @@ setMethod(
       )[[celltype]]@params
 
       if (length(module_params) == 0) {
-        log_message("No modules found, please run {.fn find_modules} first", message_type = "error")
+        log_message(
+          "No modules found, please run {.fn find_modules} first",
+          message_type = "error"
+        )
       }
 
       metrics <- metrics(object, network = network)[[celltype]] |>
         dplyr::filter(r_squared <= 1, r_squared >= 0) |>
         dplyr::mutate(
-          nice = r_squared > module_params$rsq_thresh & nvariables > module_params$nvar_thresh
+          nice = r_squared > module_params$rsq_thresh &
+            nvariables > module_params$nvar_thresh
         )
 
       p1 <- ggplot(
@@ -117,7 +128,11 @@ setMethod(
     BBBBC
     BBBBC
     "
-      p_out <- p2 + p1 + p3 + patchwork::plot_layout(design = layout) & thisplot::no_margin()
+      p_out <- p2 +
+        p1 +
+        p3 +
+        patchwork::plot_layout(design = layout) &
+        thisplot::no_margin()
     })
     names(plot_list) <- celltypes
 
@@ -148,11 +163,13 @@ setMethod(
 setMethod(
   f = "plot_module_metrics",
   signature = "Seurat",
-  definition = function(object,
-                        network = NULL,
-                        celltypes = NULL,
-                        ...) {
-    check_r(c("scales", "thisplot"), install = FALSE, strict = TRUE, verbose = FALSE)
+  definition = function(object, network = NULL, celltypes = NULL, ...) {
+    check_r(
+      c("scales", "thisplot"),
+      install = FALSE,
+      strict = TRUE,
+      verbose = FALSE
+    )
     network <- csn_resolve_network(
       object,
       network = network,
@@ -172,7 +189,8 @@ setMethod(
     }
 
     plot_list <- map_list(
-      celltypes, function(celltype) {
+      celltypes,
+      function(celltype) {
         modules <- NetworkModules(object, network = network)[[celltype]]@meta
 
         if (nrow(modules) == 0) {
@@ -201,7 +219,6 @@ setMethod(
           labs(y = "# peaks") +
           ggtitle("# regions\nper target gene")
 
-
         plot_df <- modules |>
           dplyr::distinct(target, n_tfs)
 
@@ -224,7 +241,6 @@ setMethod(
           ) +
           labs(y = "# TFs") +
           ggtitle("# TFs\nper target gene")
-
 
         plot_df <- modules |>
           dplyr::distinct(tf, n_genes)
@@ -336,18 +352,25 @@ get_umap <- function(
 setMethod(
   f = "get_network_graph",
   signature = "Seurat",
-  definition = function(object,
-                        network = NULL,
-                        celltypes = NULL,
-                        graph_name = "module_graph",
-                        rna_assay = "RNA",
-                        rna_layer = "data",
-                        umap_method = c("weighted", "coef", "corr", "none"),
-                        features = NULL,
-                        seed = 1,
-                        verbose = TRUE,
-                        ...) {
-    check_r(c("tidygraph", "tidyr"), install = FALSE, strict = TRUE, verbose = FALSE)
+  definition = function(
+    object,
+    network = NULL,
+    celltypes = NULL,
+    graph_name = "module_graph",
+    rna_assay = "RNA",
+    rna_layer = "data",
+    umap_method = c("weighted", "coef", "corr", "none"),
+    features = NULL,
+    seed = 1,
+    verbose = TRUE,
+    ...
+  ) {
+    check_r(
+      c("tidygraph", "tidyr"),
+      install = FALSE,
+      strict = TRUE,
+      verbose = FALSE
+    )
     network <- csn_resolve_network(
       object,
       network = network,
@@ -365,7 +388,8 @@ setMethod(
       celltypes <- intersect(celltypes, names(modules_list))
     }
     gene_graph_list <- map_list(
-      celltypes, function(celltype) {
+      celltypes,
+      function(celltype) {
         modules <- modules_list[[celltype]]
         if (length(modules@params) == 0) {
           log_message(
@@ -440,7 +464,11 @@ setMethod(
             verbose = verbose
           )
           reg_factor_mat <- abs(reg_mat) + 1
-          coex_mat <- gene_cor[rownames(reg_factor_mat), colnames(reg_factor_mat)] * sqrt(reg_factor_mat)
+          coex_mat <- gene_cor[
+            rownames(reg_factor_mat),
+            colnames(reg_factor_mat)
+          ] *
+            sqrt(reg_factor_mat)
         } else if (umap_method == "corr") {
           net_features <- get_attribute(
             object,
@@ -448,7 +476,11 @@ setMethod(
             active_network = network,
             celltypes = celltype
           )
-          rna_expr <- t(csn_layer_data(object, assay = rna_assay, layer = rna_layer))
+          rna_expr <- t(csn_layer_data(
+            object,
+            assay = rna_assay,
+            layer = rna_layer
+          ))
 
           if (!is.null(features)) {
             features <- intersect(
@@ -472,7 +504,6 @@ setMethod(
               names_to = "target",
               values_to = "corr"
             )
-
 
           modules_use <- modules@meta %>%
             dplyr::filter(target %in% features, tf %in% features)
@@ -602,25 +633,32 @@ setMethod(
 setMethod(
   f = "plot_network_graph",
   signature = "Seurat",
-  definition = function(object,
-                        network = NULL,
-                        celltypes = NULL,
-                        graph = "module_graph",
-                        layout = "umap",
-                        edge_width = 0.2,
-                        edge_color = c("-1" = "darkgrey", "1" = "orange"),
-                        node_color = pals::magma(100),
-                        node_size = c(1, 5),
-                        text_size = 10,
-                        color_nodes = TRUE,
-                        label_nodes = TRUE,
-                        color_edges = TRUE,
-                        combine = TRUE,
-                        nrow = NULL,
-                        ncol = NULL,
-                        byrow = TRUE,
-                        ...) {
-    check_r(c("ggraph", "pals", "patchwork", "thisplot", "tidygraph"), install = FALSE, strict = TRUE, verbose = FALSE)
+  definition = function(
+    object,
+    network = NULL,
+    celltypes = NULL,
+    graph = "module_graph",
+    layout = "umap",
+    edge_width = 0.2,
+    edge_color = c("-1" = "darkgrey", "1" = "orange"),
+    node_color = pals::magma(100),
+    node_size = c(1, 5),
+    text_size = 10,
+    color_nodes = TRUE,
+    label_nodes = TRUE,
+    color_edges = TRUE,
+    combine = TRUE,
+    nrow = NULL,
+    ncol = NULL,
+    byrow = TRUE,
+    ...
+  ) {
+    check_r(
+      c("ggraph", "pals", "patchwork", "thisplot", "tidygraph"),
+      install = FALSE,
+      strict = TRUE,
+      verbose = FALSE
+    )
     network <- csn_resolve_network(
       object,
       network = network,
@@ -659,16 +697,18 @@ setMethod(
         }
 
         if (color_edges) {
-          p <- p + ggraph::geom_edge_diagonal(
-            aes(color = factor(dir)),
-            width = edge_width
-          ) +
+          p <- p +
+            ggraph::geom_edge_diagonal(
+              aes(color = factor(dir)),
+              width = edge_width
+            ) +
             ggraph::scale_edge_color_manual(values = edge_color)
         } else {
-          p <- p + ggraph::geom_edge_diagonal(
-            width = edge_width,
-            color = edge_color[1]
-          )
+          p <- p +
+            ggraph::geom_edge_diagonal(
+              width = edge_width,
+              color = edge_color[1]
+            )
         }
 
         if (color_nodes) {
@@ -680,25 +720,29 @@ setMethod(
             ) +
             scale_fill_gradientn(colors = node_color)
         } else {
-          p <- p + ggraph::geom_node_point(
-            color = "darkgrey",
-            shape = 21,
-            fill = "lightgrey",
-            size = node_size[1],
-            stroke = 0.5
-          )
+          p <- p +
+            ggraph::geom_node_point(
+              color = "darkgrey",
+              shape = 21,
+              fill = "lightgrey",
+              size = node_size[1],
+              stroke = 0.5
+            )
         }
 
         if (label_nodes) {
-          p <- p + ggraph::geom_node_text(
-            aes(label = name),
-            repel = TRUE,
-            size = text_size / ggplot2::.pt,
-            max.overlaps = 99999
-          )
+          p <- p +
+            ggraph::geom_node_text(
+              aes(label = name),
+              repel = TRUE,
+              size = text_size / ggplot2::.pt,
+              max.overlaps = 99999
+            )
         }
-        p <- p + scale_size_continuous(range = node_size) +
-          theme_void() + thisplot::no_legend()
+        p <- p +
+          scale_size_continuous(range = node_size) +
+          theme_void() +
+          thisplot::no_legend()
       }
     )
     names(plot_list) <- celltypes
@@ -745,18 +789,25 @@ setMethod(
 setMethod(
   f = "get_tf_network",
   signature = "Seurat",
-  definition = function(object,
-                        celltypes = NULL,
-                        tfs = NULL,
-                        features = NULL,
-                        network = NULL,
-                        graph = "module_graph",
-                        order = 3,
-                        keep_all_edges = FALSE,
-                        verbose = TRUE,
-                        cores = 1,
-                        ...) {
-    check_r(c("igraph", "tidygraph"), install = FALSE, strict = TRUE, verbose = FALSE)
+  definition = function(
+    object,
+    celltypes = NULL,
+    tfs = NULL,
+    features = NULL,
+    network = NULL,
+    graph = "module_graph",
+    order = 3,
+    keep_all_edges = FALSE,
+    verbose = TRUE,
+    cores = 1,
+    ...
+  ) {
+    check_r(
+      c("igraph", "tidygraph"),
+      install = FALSE,
+      strict = TRUE,
+      verbose = FALSE
+    )
     network <- csn_resolve_network(
       object,
       network = network,
@@ -803,7 +854,10 @@ setMethod(
 
             features <- intersect(features, gene_graph_nodes$name)
 
-            thisutils::log_message("Getting shortest paths from TF", verbose = verbose)
+            thisutils::log_message(
+              "Getting shortest paths from TF",
+              verbose = verbose
+            )
             spaths <- igraph::all_shortest_paths(
               gene_graph,
               tf,
@@ -820,59 +874,65 @@ setMethod(
               return(NULL)
             }
 
-            spath_list <- thisutils::parallelize_fun(spaths, function(p) {
-              edg <- names(p)
-              edg_graph <- gene_graph |>
-                dplyr::filter(name %in% edg) |>
-                tidygraph::convert(
-                  tidygraph::to_shortest_path,
-                  from = which(tidygraph::.N()$name == edg[1]),
-                  to = which(tidygraph::.N()$name == edg[length(edg)])
-                ) |> tidygraph::activate("edges") |>
-                dplyr::mutate(
-                  from_node = tidygraph::.N()$name[from],
-                  to_node = tidygraph::.N()$name[to]
-                ) |>
-                tibble::as_tibble()
+            spath_list <- thisutils::parallelize_fun(
+              spaths,
+              function(p) {
+                edg <- names(p)
+                edg_graph <- gene_graph |>
+                  dplyr::filter(name %in% edg) |>
+                  tidygraph::convert(
+                    tidygraph::to_shortest_path,
+                    from = which(tidygraph::.N()$name == edg[1]),
+                    to = which(tidygraph::.N()$name == edg[length(edg)])
+                  ) |>
+                  tidygraph::activate("edges") |>
+                  dplyr::mutate(
+                    from_node = tidygraph::.N()$name[from],
+                    to_node = tidygraph::.N()$name[to]
+                  ) |>
+                  tibble::as_tibble()
 
-              edg_dir <- edg_graph |>
-                dplyr::pull(coefficient) |>
-                sign() |>
-                prod()
-              edg_est <- edg_graph |>
-                dplyr::pull(coefficient) |>
-                mean()
-              path_df <- tibble::tibble(
-                start_node = edg[1],
-                end_node = edg[length(edg)],
-                dir = edg_dir,
-                path = paste(edg, collapse = ";"),
-                path_regions = paste(edg_graph$regions, collapse = ";"),
-                order = length(edg) - 1,
-                mean_estimate = edg_est
-              )
-
-              if ("padj" %in% colnames(edg_graph)) {
-                path_df$mean_log_padj <- edg_graph |>
-                  dplyr::pull(padj) %>%
-                  {
-                    -log10(.)
-                  } |>
+                edg_dir <- edg_graph |>
+                  dplyr::pull(coefficient) |>
+                  sign() |>
+                  prod()
+                edg_est <- edg_graph |>
+                  dplyr::pull(coefficient) |>
                   mean()
-              }
+                path_df <- tibble::tibble(
+                  start_node = edg[1],
+                  end_node = edg[length(edg)],
+                  dir = edg_dir,
+                  path = paste(edg, collapse = ";"),
+                  path_regions = paste(edg_graph$regions, collapse = ";"),
+                  order = length(edg) - 1,
+                  mean_estimate = edg_est
+                )
 
-              return(
-                list(
-                  path = path_df,
-                  graph = dplyr::mutate(
-                    edg_graph,
-                    path = paste(edg, collapse = ";"),
-                    end_node = edg[length(edg)],
-                    comb_dir = edg_dir
+                if ("padj" %in% colnames(edg_graph)) {
+                  path_df$mean_log_padj <- edg_graph |>
+                    dplyr::pull(padj) %>%
+                    {
+                      -log10(.)
+                    } |>
+                    mean()
+                }
+
+                return(
+                  list(
+                    path = path_df,
+                    graph = dplyr::mutate(
+                      edg_graph,
+                      path = paste(edg, collapse = ";"),
+                      end_node = edg[length(edg)],
+                      comb_dir = edg_dir
+                    )
                   )
                 )
-              )
-            }, cores = cores, verbose = verbose)
+              },
+              cores = cores,
+              verbose = verbose
+            )
 
             thisutils::log_message("Pruning graph", verbose = verbose)
             spath_dir <- map_dfr_list(spath_list, function(x) x$path) |>
@@ -910,7 +970,8 @@ setMethod(
               dplyr::select(from_node, to_node, end_node, comb_dir) |>
               dplyr::distinct()
 
-            csn_graph_pruned <- gene_graph |> tidygraph::activate("edges") |>
+            csn_graph_pruned <- gene_graph |>
+              tidygraph::activate("edges") |>
               dplyr::mutate(
                 from_node = tidygraph::.N()$name[from],
                 to_node = tidygraph::.N()$name[to]
@@ -985,20 +1046,27 @@ setMethod(
 setMethod(
   f = "plot_tf_network",
   signature = "Seurat",
-  definition = function(object,
-                        tfs = NULL,
-                        network = NULL,
-                        celltypes = NULL,
-                        graph = "module_graph",
-                        circular = TRUE,
-                        edge_width = 0.2,
-                        edge_color = c("-1" = "darkgrey", "1" = "orange"),
-                        node_size = 3,
-                        text_size = 10,
-                        label_nodes = c("tfs", "all", "none"),
-                        color_edges = TRUE,
-                        ...) {
-    check_r(c("ggraph", "thisplot", "tidygraph"), install = FALSE, strict = TRUE, verbose = FALSE)
+  definition = function(
+    object,
+    tfs = NULL,
+    network = NULL,
+    celltypes = NULL,
+    graph = "module_graph",
+    circular = TRUE,
+    edge_width = 0.2,
+    edge_color = c("-1" = "darkgrey", "1" = "orange"),
+    node_size = 3,
+    text_size = 10,
+    label_nodes = c("tfs", "all", "none"),
+    color_edges = TRUE,
+    ...
+  ) {
+    check_r(
+      c("ggraph", "thisplot", "tidygraph"),
+      install = FALSE,
+      strict = TRUE,
+      verbose = FALSE
+    )
     network <- csn_resolve_network(
       object,
       network = network,
@@ -1015,11 +1083,14 @@ setMethod(
         active_network = network
       )
     } else {
-      celltypes <- intersect(celltypes, get_attribute(
-        object,
-        attribute = "celltypes",
-        active_network = network
-      ))
+      celltypes <- intersect(
+        celltypes,
+        get_attribute(
+          object,
+          attribute = "celltypes",
+          active_network = network
+        )
+      )
     }
 
     gene_graph_list <- tryCatch(
@@ -1032,7 +1103,9 @@ setMethod(
       error = function(e) e
     )
     if (inherits(gene_graph_list, "error")) {
-      if (!grepl("tf_graphs", conditionMessage(gene_graph_list), fixed = TRUE)) {
+      if (
+        !grepl("tf_graphs", conditionMessage(gene_graph_list), fixed = TRUE)
+      ) {
         stop(gene_graph_list)
       }
       thisutils::log_message(
@@ -1068,12 +1141,15 @@ setMethod(
             celltypes = celltype
           )
         } else {
-          tfs <- intersect(tfs, get_attribute(
-            object,
-            attribute = "regulators",
-            active_network = network,
-            celltypes = celltype
-          ))
+          tfs <- intersect(
+            tfs,
+            get_attribute(
+              object,
+              attribute = "regulators",
+              active_network = network,
+              celltypes = celltype
+            )
+          )
         }
         gene_graph_celltype <- gene_graph_list[[celltype]]
         tfs <- intersect(tfs, names(gene_graph_celltype))
@@ -1106,7 +1182,8 @@ setMethod(
           } else {
             p <- p +
               ggraph::geom_edge_diagonal(
-                width = edge_width, color = edge_color[1]
+                width = edge_width,
+                color = edge_color[1]
               )
           }
 
@@ -1142,8 +1219,10 @@ setMethod(
                 label.padding = unit(0.1, "line")
               )
           }
-          p <- p + scale_size_continuous(range = node_size) +
-            theme_void() + thisplot::no_legend()
+          p <- p +
+            scale_size_continuous(range = node_size) +
+            theme_void() +
+            thisplot::no_legend()
         })
         names(plot_list) <- tfs
         plot_list <- plot_list[!map_lgl_list(plot_list, is.null)]

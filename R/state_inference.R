@@ -1,13 +1,26 @@
 get_trend_genes <- function(
-  seurat_obj, pseudotime_column, dynamic_features, genes_all,
-  cores, assay = NULL, verbose = TRUE
+  seurat_obj,
+  pseudotime_column,
+  dynamic_features,
+  genes_all,
+  cores,
+  assay = NULL,
+  verbose = TRUE
 ) {
   if (is.null(dynamic_features) || !is.list(dynamic_features)) {
     return(genes_all)
   }
   n_candidates <- dynamic_features$n_candidates
-  threshold <- if (is.null(dynamic_features$padjust_threshold)) 0.05 else dynamic_features$padjust_threshold
-  method <- if (is.null(dynamic_features$fit_method)) "pretsa" else dynamic_features$fit_method
+  threshold <- if (is.null(dynamic_features$padjust_threshold)) {
+    0.05
+  } else {
+    dynamic_features$padjust_threshold
+  }
+  method <- if (is.null(dynamic_features$fit_method)) {
+    "pretsa"
+  } else {
+    dynamic_features$fit_method
+  }
   method <- match.arg(method, c("pretsa", "gam"))
   assay <- if (is.null(assay)) SeuratObject::DefaultAssay(seurat_obj) else assay
   tool_name <- paste0("DynamicFeatures_", pseudotime_column)
@@ -24,45 +37,76 @@ get_trend_genes <- function(
     if (compatible) {
       selected <- inferCSN::select_trend_features(
         statistics = tool$DynamicFeatures[genes_all, , drop = FALSE],
-        padjust_threshold = threshold, n_candidates = n_candidates
+        padjust_threshold = threshold,
+        n_candidates = n_candidates
       )
       if (length(selected$features)) {
         return(selected$features)
       }
     }
   }
-  values <- SeuratObject::GetAssayData(seurat_obj, assay = assay, layer = "data")
-  counts <- SeuratObject::GetAssayData(seurat_obj, assay = assay, layer = "counts")
+  values <- SeuratObject::GetAssayData(
+    seurat_obj,
+    assay = assay,
+    layer = "data"
+  )
+  counts <- SeuratObject::GetAssayData(
+    seurat_obj,
+    assay = assay,
+    layer = "counts"
+  )
   raw_counts <- function(x) {
-    v <- if (inherits(x, "sparseMatrix")) methods::as(x, "dgCMatrix")@x else as.vector(x)
+    v <- if (inherits(x, "sparseMatrix")) {
+      methods::as(x, "dgCMatrix")@x
+    } else {
+      as.vector(x)
+    }
     all(is.finite(v)) && all(v >= 0) && all(v %% 1 == 0)
   }
-  family <- stats::setNames(rep(if (raw_counts(values)) "nb" else "gaussian", length(genes_all)), genes_all)
-  sizes <- if (raw_counts(counts)) Matrix::colSums(counts) else stats::setNames(rep(1, ncol(counts)), colnames(counts))
+  family <- stats::setNames(
+    rep(if (raw_counts(values)) "nb" else "gaussian", length(genes_all)),
+    genes_all
+  )
+  sizes <- if (raw_counts(counts)) {
+    Matrix::colSums(counts)
+  } else {
+    stats::setNames(rep(1, ncol(counts)), colnames(counts))
+  }
   time <- seurat_obj[[pseudotime_column, drop = TRUE]]
   time <- time[is.finite(time)]
   time <- time[order(time)]
   x <- as.matrix(values[genes_all, names(time), drop = FALSE])
   raw <- cbind(pseudotime = time, t(x))
-  if (method == "pretsa" && raw_counts(values)) x <- log1p(x)
+  if (method == "pretsa" && raw_counts(values)) {
+    x <- log1p(x)
+  }
   reference <- stats::median(sizes[is.finite(sizes) & sizes > 0])
   selected <- inferCSN::select_trend_features(
-    t(x), time,
-    method = method, padjust_threshold = threshold,
-    n_candidates = n_candidates, family = family,
-    exposure = sizes[names(time)], reference_exposure = reference,
-    cores = cores, verbose = verbose
+    t(x),
+    time,
+    method = method,
+    padjust_threshold = threshold,
+    n_candidates = n_candidates,
+    family = family,
+    exposure = sizes[names(time)],
+    reference_exposure = reference,
+    cores = cores,
+    verbose = verbose
   )
   fitted <- selected$fit
   DF <- fitted$statistics
   names(DF)[names(DF) == "n_above_min"] <- "exp_ncells"
   seurat_obj@tools[[tool_name]] <- list(
-    DynamicFeatures = DF, raw_matrix = raw,
+    DynamicFeatures = DF,
+    raw_matrix = raw,
     fitted_matrix = cbind(pseudotime = time, t(fitted$fitted)),
     upr_matrix = cbind(pseudotime = time, t(fitted$upper)),
     lwr_matrix = cbind(pseudotime = time, t(fitted$lower)),
-    libsize = sizes[names(time)], lineages = pseudotime_column,
-    family = family, method = method, assay = assay
+    libsize = sizes[names(time)],
+    lineages = pseudotime_column,
+    family = family,
+    method = method,
+    assay = assay
   )
   if (!length(selected$features)) {
     log_message(
@@ -82,7 +126,10 @@ require_meta_column <- function(meta, col, what = "column") {
     log_message("{what} must be a non-empty string", message_type = "error")
   }
   if (!col %in% colnames(meta)) {
-    log_message("{what} '{col}' not found in Seurat metadata", message_type = "error")
+    log_message(
+      "{what} '{col}' not found in Seurat metadata",
+      message_type = "error"
+    )
   }
   invisible(TRUE)
 }
@@ -138,7 +185,9 @@ infer_state_skeleton <- function(meta, pseudotime_col, group_col = NULL) {
   meta <- meta[keep, , drop = FALSE]
   pt <- meta[[pseudotime_col]]
 
-  if (!is.null(group_col) && nzchar(group_col) && group_col %in% colnames(meta)) {
+  if (
+    !is.null(group_col) && nzchar(group_col) && group_col %in% colnames(meta)
+  ) {
     grp <- meta[[group_col]]
   } else if (".group" %in% colnames(meta)) {
     grp <- meta[[".group"]]
@@ -251,7 +300,6 @@ state_dynamic <- function(
     verbose = verbose
   )
 
-
   rna_assay <- Params(object)$rna_assay %ss% "RNA"
   expr <- Seurat::GetAssayData(seurat_obj, assay = rna_assay, layer = "data")
   expr <- Matrix::as.matrix(expr)
@@ -287,7 +335,11 @@ state_dynamic <- function(
   }
 
   genes_all <- rownames(expr)
-  targets_base <- if (is.null(targets)) genes_all else intersect(as.character(targets), genes_all)
+  targets_base <- if (is.null(targets)) {
+    genes_all
+  } else {
+    intersect(as.character(targets), genes_all)
+  }
   dyn_res <- get_trend_genes(
     seurat_obj = seurat_obj,
     pseudotime_column = pseudotime_column,
@@ -301,7 +353,11 @@ state_dynamic <- function(
     targets_use <- dyn_res$genes
     object <- dyn_res$seurat
     seurat_obj <- object
-    expr <- Matrix::as.matrix(Seurat::GetAssayData(seurat_obj, assay = rna_assay, layer = "data"))
+    expr <- Matrix::as.matrix(Seurat::GetAssayData(
+      seurat_obj,
+      assay = rna_assay,
+      layer = "data"
+    ))
     expr <- expr[, colnames(expr) %in% rownames(meta), drop = FALSE]
   } else {
     targets_use <- dyn_res
@@ -320,7 +376,11 @@ state_dynamic <- function(
   }
   regulators_use <- intersect(as.character(regulators_use), genes_all)
 
-  windows_keep <- windows_all[windows_all$keep & windows_all$inferable, , drop = FALSE]
+  windows_keep <- windows_all[
+    windows_all$keep & windows_all$inferable,
+    ,
+    drop = FALSE
+  ]
   if (nrow(windows_keep) == 0) {
     log_message(
       "state_dynamic: no inferable states were produced by density_points()",
@@ -366,7 +426,10 @@ state_dynamic <- function(
     net@params$state_id <- sid
     net@params$state_type <- row$state_type[[1]]
     net@params$state_window <- c(row$left[[1]], row$right[[1]])
-    net@params$pseudotime_range <- c(min(pt_s, na.rm = TRUE), max(pt_s, na.rm = TRUE))
+    net@params$pseudotime_range <- c(
+      min(pt_s, na.rm = TRUE),
+      max(pt_s, na.rm = TRUE)
+    )
     net@params$parent_groups <- parent_groups
     net@params$atac_supported <- FALSE
     net@params$support_score <- metric_row$support_score[[1]] %ss% NA_real_

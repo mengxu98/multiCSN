@@ -91,7 +91,10 @@ meta_cells <- function(
 
   if (do_approx && (approx_num < round(cells_num / gamma))) {
     approx_num <- round(cells_num / gamma)
-    log_message("number of obtained metacells is set to {approx_num}", message_type = "warning")
+    log_message(
+      "number of obtained metacells is set to {approx_num}",
+      message_type = "warning"
+    )
   }
 
   if (do_approx && ((cells_num / gamma) > (approx_num / 3))) {
@@ -215,25 +218,31 @@ meta_cells <- function(
 
         cur_rest_cell_ids <- rest_cells[idx_begin:idx_end]
 
-        pca_ommited <- matrix_roration[cur_rest_cell_ids, ] %*% pca_results$rotation[, pc_num]
+        pca_ommited <- matrix_roration[cur_rest_cell_ids, ] %*%
+          pca_results$rotation[, pc_num]
 
         dist_omitted_subsampled <- proxy::dist(
-          pca_ommited, pca_averaged_sc
+          pca_ommited,
+          pca_averaged_sc
         )
 
         membership_omitted_cur <- apply(
-          dist_omitted_subsampled, 1, which.min
+          dist_omitted_subsampled,
+          1,
+          which.min
         )
         names(membership_omitted_cur) <- cur_rest_cell_ids
 
         membership_omitted <- c(
-          membership_omitted, membership_omitted_cur
+          membership_omitted,
+          membership_omitted_cur
         )
       }
     }
 
     membership_all <- c(
-      membership_results, membership_omitted
+      membership_results,
+      membership_omitted
     )
     membership_all <- membership_all[colnames(matrix)]
   } else {
@@ -334,7 +343,10 @@ build_knn <- function(
   if (method == "coordinates") {
     if (use_nn2) {
       if (dist_method != "euclidean") {
-        log_message("use_nn2 requires dist_method = 'euclidean'", message_type = "error")
+        log_message(
+          "use_nn2 requires dist_method = 'euclidean'",
+          message_type = "error"
+        )
       }
       mode <- ifelse(directed, "out", "all")
       return(
@@ -414,7 +426,10 @@ build_knnd <- function(
     log_message("Not enought neighbors in data set!", message_type = "error")
   }
   if (k < 1) {
-    log_message("Invalid number of nearest neighbors, k must be >= 1!", message_type = "error")
+    log_message(
+      "Invalid number of nearest neighbors, k must be >= 1!",
+      message_type = "error"
+    )
   }
 
   row <- function(i, cells_num) {
@@ -425,7 +440,16 @@ build_knnd <- function(
         },
         NA,
         if (i < cells_num) {
-          D[((i - 1) * (cells_num - 1) - ((i - 1) * (i - 2) / 2) + 1):(((i - 1) * (cells_num - 1) - ((i - 1) * (i - 2) / 2) + 1) + cells_num - i - 1)]
+          D[
+            ((i - 1) * (cells_num - 1) - ((i - 1) * (i - 2) / 2) + 1):(((i -
+              1) *
+              (cells_num - 1) -
+              ((i - 1) * (i - 2) / 2) +
+              1) +
+              cells_num -
+              i -
+              1)
+          ]
         }
       )
     )

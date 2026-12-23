@@ -62,7 +62,11 @@ build_spline_design <- function(
       range_limits <- if (is_pct_scale) c(0, 100) else range(time)
     }
     if (is.null(width)) {
-      width <- if (is_pct_scale) 5 else max(diff(range_limits) / 20, .Machine$double.eps)
+      width <- if (is_pct_scale) {
+        5
+      } else {
+        max(diff(range_limits) / 20, .Machine$double.eps)
+      }
     }
     breaks <- seq(range_limits[1L], range_limits[2L], by = width)
     if (length(breaks) < 2L || utils::tail(breaks, 1L) < range_limits[2L]) {
@@ -70,16 +74,29 @@ build_spline_design <- function(
     }
     bins <- length(breaks) - 1L
     locate <- function(values) {
-      pmin.int(pmax.int(findInterval(values, breaks, rightmost.closed = TRUE), 1L), bins)
+      pmin.int(
+        pmax.int(findInterval(values, breaks, rightmost.closed = TRUE), 1L),
+        bins
+      )
     }
     counts <- tabulate(locate(time), nbins = bins)
     centre <- locate(stats::median(time))
     left <- centre
-    while (left > 1L && counts[left - 1L] >= minimum) left <- left - 1L
+    while (left > 1L && counts[left - 1L] >= minimum) {
+      left <- left - 1L
+    }
     right <- centre
-    while (right < bins && counts[right + 1L] >= minimum) right <- right + 1L
+    while (right < bins && counts[right + 1L] >= minimum) {
+      right <- right + 1L
+    }
     limits <- c(breaks[left], breaks[right + 1L])
-    note <- paste0("contiguous ", signif(width, 4), "-unit bins with at least ", minimum, " nuclei around the median")
+    note <- paste0(
+      "contiguous ",
+      signif(width, 4),
+      "-unit bins with at least ",
+      minimum,
+      " nuclei around the median"
+    )
   }
 
   design <- list(
@@ -98,7 +115,11 @@ build_spline_design <- function(
     knots = knots,
     Boundary.knots = c(design$boundary_left, design$boundary_right)
   )
-  grid <- seq(design$reported_from, design$reported_to, length.out = as.integer(points))
+  grid <- seq(
+    design$reported_from,
+    design$reported_to,
+    length.out = as.integer(points)
+  )
   grid_basis <- as.matrix(cbind(1, stats::predict(basis_obj, grid)))
   list(
     design = design,
@@ -130,10 +151,16 @@ stratified_bootstrap_rows <- function(pseudotime, strata = 10L) {
     )
   }
   if (is.na(strata) || strata < 1L) {
-    log_message("{.arg strata} must be a positive integer", message_type = "error")
+    log_message(
+      "{.arg strata} must be a positive integer",
+      message_type = "error"
+    )
   }
   brks <- stats::quantile(time, seq(0, 1, length.out = strata + 1L))
-  group <- pmin.int(pmax.int(findInterval(time, brks, rightmost.closed = TRUE), 1L), strata)
+  group <- pmin.int(
+    pmax.int(findInterval(time, brks, rightmost.closed = TRUE), 1L),
+    strata
+  )
   index <- unlist(
     lapply(split(seq_along(time), group), function(pos) {
       if (length(pos) == 1L) pos else sample(pos, length(pos), replace = TRUE)
@@ -210,8 +237,11 @@ fit_within_state_dynamics <- function(
       message_type = "error"
     )
   }
-  if (!is.null(rownames(predictors)) && !is.null(rownames(response)) &&
-      !identical(rownames(predictors), rownames(response))) {
+  if (
+    !is.null(rownames(predictors)) &&
+      !is.null(rownames(response)) &&
+      !identical(rownames(predictors), rownames(response))
+  ) {
     log_message(
       "{.arg predictors} and {.arg response} must have identical cell row order",
       message_type = "error"
@@ -230,7 +260,10 @@ fit_within_state_dynamics <- function(
   grid_basis <- as.matrix(grid_basis)
   storage.mode(grid_basis) <- "double"
   if (ncol(basis) < 1L || nrow(basis) < 2L) {
-    log_message("{.arg basis} must have at least 2 rows and 1 column", message_type = "error")
+    log_message(
+      "{.arg basis} must have at least 2 rows and 1 column",
+      message_type = "error"
+    )
   }
   if (nrow(grid_basis) < 2L || ncol(grid_basis) != ncol(basis) + 1L) {
     log_message(
@@ -239,7 +272,10 @@ fit_within_state_dynamics <- function(
     )
   }
   if (!is.null(grid) && length(grid) != nrow(grid_basis)) {
-    log_message("{.arg grid} length must equal {.code nrow(grid_basis)}", message_type = "error")
+    log_message(
+      "{.arg grid} length must equal {.code nrow(grid_basis)}",
+      message_type = "error"
+    )
   }
   if (!is.null(rows)) {
     rows <- as.integer(rows)
@@ -272,16 +308,34 @@ fit_within_state_dynamics <- function(
 
   d <- ncol(basis)
   stat_names <- c(
-    "beta0", paste0("b", seq_len(d)),
-    "beta_start", "beta_end", "delta", "amplitude", "beta_min", "beta_max",
-    "change_time_index", "delta_bic_dynamic", "status",
-    "static_beta_spline", "static_fraction", "local_fraction"
+    "beta0",
+    paste0("b", seq_len(d)),
+    "beta_start",
+    "beta_end",
+    "delta",
+    "amplitude",
+    "beta_min",
+    "beta_max",
+    "change_time_index",
+    "delta_bic_dynamic",
+    "status",
+    "static_beta_spline",
+    "static_fraction",
+    "local_fraction"
   )
   if (nrow(edges_dt) == 0L) {
     empty_cols <- list(regulator = character(0), target = character(0))
-    if (has_static) empty_cols$static_beta <- numeric(0)
+    if (has_static) {
+      empty_cols$static_beta <- numeric(0)
+    }
     for (nm in stat_names) {
-      empty_cols[[nm]] <- if (nm == "change_time_index") integer(0) else if (nm == "status") character(0) else numeric(0)
+      empty_cols[[nm]] <- if (nm == "change_time_index") {
+        integer(0)
+      } else if (nm == "status") {
+        character(0)
+      } else {
+        numeric(0)
+      }
     }
     empty_cols$change_time <- numeric(0)
     empty_cols$static_estimable <- logical(0)
@@ -292,7 +346,10 @@ fit_within_state_dynamics <- function(
   data.table::setorderv(edges_dt, c("target", "regulator"))
   runs <- rle(as.character(edges_dt$target))
   offsets <- c(0L, cumsum(runs$lengths))
-  regulator_columns <- match(as.character(edges_dt$regulator), colnames(predictors))
+  regulator_columns <- match(
+    as.character(edges_dt$regulator),
+    colnames(predictors)
+  )
   response_columns <- match(runs$values, colnames(response))
   if (anyNA(regulator_columns) || anyNA(response_columns)) {
     log_message(
@@ -306,7 +363,10 @@ fit_within_state_dynamics <- function(
   if (.Platform$OS.type == "windows") {
     cores <- 1L
   }
-  partitions <- split(seq_along(response_columns), ceiling(seq_along(response_columns) / block_size))
+  partitions <- split(
+    seq_along(response_columns),
+    ceiling(seq_along(response_columns) / block_size)
+  )
 
   compute_block <- function(part) {
     first <- part[1L]
@@ -328,22 +388,35 @@ fit_within_state_dynamics <- function(
       target = edges_dt$target[index]
     )
     if (has_static) {
-      data.table::set(out, j = "static_beta", value = edges_dt$static_beta[index])
+      data.table::set(
+        out,
+        j = "static_beta",
+        value = edges_dt$static_beta[index]
+      )
     }
     cbind(out, data.table::as.data.table(values))
   }
 
   pieces <- if (cores > 1L && length(partitions) > 1L) {
-    parallel::mclapply(partitions, compute_block, mc.cores = min(cores, length(partitions)), mc.preschedule = FALSE)
+    parallel::mclapply(
+      partitions,
+      compute_block,
+      mc.cores = min(cores, length(partitions)),
+      mc.preschedule = FALSE
+    )
   } else {
     lapply(partitions, compute_block)
   }
   broken <- !vapply(pieces, data.table::is.data.table, logical(1L))
   if (any(broken)) {
-    msgs <- unique(vapply(pieces[broken], function(piece) {
-      cond <- attr(piece, "condition")
-      if (is.list(cond)) cond$message else as.character(piece)
-    }, character(1L)))
+    msgs <- unique(vapply(
+      pieces[broken],
+      function(piece) {
+        cond <- attr(piece, "condition")
+        if (is.list(cond)) cond$message else as.character(piece)
+      },
+      character(1L)
+    ))
     log_message(
       "Within-state dynamics block failed: {paste(msgs, collapse = \"; \")}",
       message_type = "error"
@@ -353,11 +426,18 @@ fit_within_state_dynamics <- function(
   result <- data.table::rbindlist(pieces)
   prefix_cols <- if (has_static) 3L else 2L
   status_labels <- c(
-    "insufficient_variation", "insufficient_residual_df",
-    "singular_conditioning_set", "no_residual_variation",
-    "singular_spline", "ok"
+    "insufficient_variation",
+    "insufficient_residual_df",
+    "singular_conditioning_set",
+    "no_residual_variation",
+    "singular_spline",
+    "ok"
   )
-  data.table::setnames(result, seq.int(prefix_cols + 1L, ncol(result)), stat_names)
+  data.table::setnames(
+    result,
+    seq.int(prefix_cols + 1L, ncol(result)),
+    stat_names
+  )
   cti <- as.integer(result[["change_time_index"]])
   data.table::set(result, j = "change_time_index", value = cti)
   st_chr <- status_labels[as.integer(result[["status"]])]
@@ -376,7 +456,11 @@ fit_within_state_dynamics <- function(
   lf <- result[["local_fraction"]]
   st_est <- st_chr == "ok" & !is.na(sf) & sf >= static_min_fraction
   data.table::set(result, j = "static_estimable", value = st_est)
-  data.table::set(result, j = "estimable", value = st_est & !is.na(lf) & lf >= local_min_fraction)
+  data.table::set(
+    result,
+    j = "estimable",
+    value = st_est & !is.na(lf) & lf >= local_min_fraction
+  )
   result[]
 }
 
@@ -437,7 +521,8 @@ plot_within_state_curves <- function(
   df$.pt <- as.numeric(df[[pseudotime_col]])
   df$.beta <- as.numeric(df[[beta_col]])
   has_state <- !is.null(state_col) && state_col %in% names(df)
-  has_ci <- !is.null(lower_col) && !is.null(upper_col) &&
+  has_ci <- !is.null(lower_col) &&
+    !is.null(upper_col) &&
     all(c(lower_col, upper_col) %in% names(df))
   if (has_state) {
     df$.state <- df[[state_col]]
@@ -449,26 +534,39 @@ plot_within_state_curves <- function(
     df$.hi <- as.numeric(df[[upper_col]])
   }
 
-  p <- ggplot2::ggplot(df, ggplot2::aes(x = .pt, y = .beta, colour = .state, fill = .state))
+  p <- ggplot2::ggplot(
+    df,
+    ggplot2::aes(x = .pt, y = .beta, colour = .state, fill = .state)
+  )
   if (isTRUE(zero_line)) {
-    p <- p + ggplot2::geom_hline(yintercept = 0, linetype = "dashed", colour = "#9AA7B1", linewidth = 0.35)
+    p <- p +
+      ggplot2::geom_hline(
+        yintercept = 0,
+        linetype = "dashed",
+        colour = "#9AA7B1",
+        linewidth = 0.35
+      )
   }
   if (has_ci) {
     ci_df <- df[is.finite(df$.lo) & is.finite(df$.hi), , drop = FALSE]
     if (nrow(ci_df) > 0L) {
-      p <- p + ggplot2::geom_ribbon(
-        data = ci_df,
-        ggplot2::aes(ymin = .lo, ymax = .hi),
-        alpha = 0.22,
-        colour = NA
-      )
+      p <- p +
+        ggplot2::geom_ribbon(
+          data = ci_df,
+          ggplot2::aes(ymin = .lo, ymax = .hi),
+          alpha = 0.22,
+          colour = NA
+        )
     }
   }
   p <- p + ggplot2::geom_line(linewidth = 0.72)
 
   if (!is.null(state_colors)) {
     p <- p +
-      ggplot2::scale_colour_manual(values = state_colors, guide = if (has_state && is.null(facet_col)) "legend" else "none") +
+      ggplot2::scale_colour_manual(
+        values = state_colors,
+        guide = if (has_state && is.null(facet_col)) "legend" else "none"
+      ) +
       ggplot2::scale_fill_manual(values = state_colors, guide = "none")
   } else if (!has_state || !is.null(facet_col)) {
     p <- p +
@@ -477,14 +575,19 @@ plot_within_state_curves <- function(
   }
 
   if (!is.null(facet_col) && facet_col %in% names(df)) {
-    labeller_fn <- if (isTRUE(label_parsed)) ggplot2::label_parsed else "label_value"
-    p <- p + ggplot2::facet_wrap(
-      stats::as.formula(paste("~", facet_col)),
-      nrow = nrow,
-      ncol = ncol,
-      scales = scales,
-      labeller = labeller_fn
-    )
+    labeller_fn <- if (isTRUE(label_parsed)) {
+      ggplot2::label_parsed
+    } else {
+      "label_value"
+    }
+    p <- p +
+      ggplot2::facet_wrap(
+        stats::as.formula(paste("~", facet_col)),
+        nrow = nrow,
+        ncol = ncol,
+        scales = scales,
+        labeller = labeller_fn
+      )
   }
 
   p +
@@ -492,10 +595,16 @@ plot_within_state_curves <- function(
     ggplot2::theme_classic(base_size = base_size, base_family = base_family) +
     ggplot2::theme(
       strip.background = ggplot2::element_blank(),
-      strip.text = ggplot2::element_text(size = base_size * 0.92, colour = "#142334"),
+      strip.text = ggplot2::element_text(
+        size = base_size * 0.92,
+        colour = "#142334"
+      ),
       axis.line = ggplot2::element_line(linewidth = 0.4, colour = "#354E6B"),
       axis.ticks = ggplot2::element_line(linewidth = 0.4, colour = "#354E6B"),
-      panel.grid.major = ggplot2::element_line(colour = "#EAEEF1", linewidth = 0.3),
+      panel.grid.major = ggplot2::element_line(
+        colour = "#EAEEF1",
+        linewidth = 0.3
+      ),
       legend.position = "bottom"
     )
 }
