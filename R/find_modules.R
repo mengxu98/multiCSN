@@ -30,12 +30,14 @@ setGeneric(
 setMethod(
   f = "find_modules",
   signature = "Network",
-  definition = function(object,
-                        rsq_thresh = 0.1,
-                        nvar_thresh = 10,
-                        min_genes_per_module = 5,
-                        verbose = TRUE,
-                        ...) {
+  definition = function(
+    object,
+    rsq_thresh = 0.1,
+    nvar_thresh = 10,
+    min_genes_per_module = 5,
+    verbose = TRUE,
+    ...
+  ) {
     fit_method <- NetworkParams(object)$method
 
     if (!identical(fit_method, "greedy_l0")) {
@@ -89,7 +91,8 @@ setMethod(
       dplyr::filter(dplyr::n() > min_genes_per_module) |>
       dplyr::group_split()
     names(module_pos) <- map_chr_list(
-      module_pos, function(x) x$tf[[1]]
+      module_pos,
+      function(x) x$tf[[1]]
     )
     module_pos <- map_list(module_pos, function(x) x$target)
 
@@ -99,7 +102,8 @@ setMethod(
       dplyr::filter(dplyr::n() > min_genes_per_module) |>
       dplyr::group_split()
     names(module_neg) <- map_chr_list(
-      module_neg, function(x) x$tf[[1]]
+      module_neg,
+      function(x) x$tf[[1]]
     )
     module_neg <- map_list(module_neg, function(x) x$target)
 
@@ -109,10 +113,12 @@ setMethod(
       dplyr::filter(dplyr::n() > min_genes_per_module) |>
       dplyr::group_split()
     names(regions_pos) <- map_chr_list(
-      regions_pos, function(x) x$tf[[1]]
+      regions_pos,
+      function(x) x$tf[[1]]
     )
     regions_pos <- map_list(
-      regions_pos, function(x) {
+      regions_pos,
+      function(x) {
         unlist(stringr::str_split(x$regions, ";"))
       }
     )
@@ -123,10 +129,12 @@ setMethod(
       dplyr::filter(dplyr::n() > min_genes_per_module) |>
       dplyr::group_split()
     names(regions_neg) <- map_chr_list(
-      regions_neg, function(x) x$tf[[1]]
+      regions_neg,
+      function(x) x$tf[[1]]
     )
     regions_neg <- map_list(
-      regions_neg, function(x) {
+      regions_neg,
+      function(x) {
         unlist(stringr::str_split(x$regions, ";"))
       }
     )
@@ -174,13 +182,15 @@ setMethod(
 setMethod(
   f = "find_modules",
   signature = "Seurat",
-  definition = function(object,
-                        network = NULL,
-                        rsq_thresh = 0.1,
-                        nvar_thresh = 10,
-                        min_genes_per_module = 5,
-                        verbose = TRUE,
-                        ...) {
+  definition = function(
+    object,
+    network = NULL,
+    rsq_thresh = 0.1,
+    nvar_thresh = 10,
+    min_genes_per_module = 5,
+    verbose = TRUE,
+    ...
+  ) {
     network <- csn_resolve_network(
       object,
       network = network,
@@ -191,21 +201,28 @@ setMethod(
     params <- Params(object)
     regions <- NetworkRegions(object)
 
-
     nets_active <- GetNetwork(object, network = network)
     is_dynamic <- FALSE
     if (is.list(nets_active) && length(nets_active) > 0) {
       first_net <- nets_active[[1]]
-      if (!is.null(first_net) &&
-        methods::is(first_net, "Network") &&
-        identical(tryCatch(first_net@params$network_type, error = function(e) NULL), "dynamic")) {
+      if (
+        !is.null(first_net) &&
+          methods::is(first_net, "Network") &&
+          identical(
+            tryCatch(first_net@params$network_type, error = function(e) NULL),
+            "dynamic"
+          )
+      ) {
         is_dynamic <- TRUE
       }
     }
     if (is_dynamic && length(nets_active) > 0) {
       cell_types <- names(nets_active)
     } else {
-      cell_types <- tryCatch(names(csn_get_attributes(object)), error = function(e) NULL)
+      cell_types <- tryCatch(
+        names(csn_get_attributes(object)),
+        error = function(e) NULL
+      )
       if (is.null(cell_types) || length(cell_types) == 0) {
         cell_types <- csn_celltypes(object)
       }
@@ -225,7 +242,8 @@ setMethod(
 
     n_total <- length(cell_types)
     net_obj <- imap_list(
-      net_obj, function(x, i) {
+      net_obj,
+      function(x, i) {
         ct <- cell_types[i]
         if (is.null(x)) {
           thisutils::log_message(
@@ -249,14 +267,21 @@ setMethod(
     )
 
     modules_list <- imap_list(
-      net_obj, function(x, i) {
+      net_obj,
+      function(x, i) {
         if (is.null(x)) {
           return(NULL)
         }
         modules <- x@modules
         if (is.null(params$peak_assay) || length(regions@ranges) == 0) {
-          peaks_pos <- vector("list", length(modules@features$genes_pos %ss% list()))
-          peaks_neg <- vector("list", length(modules@features$genes_neg %ss% list()))
+          peaks_pos <- vector(
+            "list",
+            length(modules@features$genes_pos %ss% list())
+          )
+          peaks_neg <- vector(
+            "list",
+            length(modules@features$genes_neg %ss% list())
+          )
         } else {
           reg2peaks <- rownames(
             csn_get_assay(object, assay = params$peak_assay)
@@ -281,7 +306,9 @@ setMethod(
     for (celltype in cell_types) {
       mod <- modules_list[[celltype]]
       net <- GetNetwork(object, network = network, celltypes = celltype)[[1]]
-      if (is.null(mod) || is.null(net)) next
+      if (is.null(mod) || is.null(net)) {
+        next
+      }
       net@modules <- mod
       object <- csn_set_network_entry(object, network, celltype, net)
     }

@@ -19,8 +19,13 @@
 #' data("example_matrix", package = "inferCSN")
 #' df <- as.data.frame(example_matrix)
 #' fit_model(g1 ~ ., data = df)
-fit_model <- function(formula, data, method = "greedy_l0",
-                      max_support_size = NULL, ...) {
+fit_model <- function(
+  formula,
+  data,
+  method = "greedy_l0",
+  max_support_size = NULL,
+  ...
+) {
   match.arg(method, "greedy_l0")
   fit_srm2(formula, data, max_support_size = max_support_size, ...)
 }

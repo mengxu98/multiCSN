@@ -9,17 +9,19 @@
 setMethod(
   f = inferCSN,
   signature = signature(object = "Network"),
-  definition = function(object,
-                        regulators = NULL,
-                        targets = NULL,
-                        max_support_size = NULL,
-                        cores = 1,
-                        verbose = TRUE,
-                        seed = 1,
-                        r_squared_threshold = 0,
-                        method = "greedy_l0",
-                        gene_cor_threshold = 0,
-                        ...) {
+  definition = function(
+    object,
+    regulators = NULL,
+    targets = NULL,
+    max_support_size = NULL,
+    cores = 1,
+    verbose = TRUE,
+    seed = 1,
+    r_squared_threshold = 0,
+    method = "greedy_l0",
+    gene_cor_threshold = 0,
+    ...
+  ) {
     method <- match.arg(method, "greedy_l0")
     matrix <- thisutils::as_matrix(object@data)
     if (is.null(regulators)) {
@@ -146,37 +148,41 @@ setMethod(
 setMethod(
   f = inferCSN,
   signature = signature(object = "Seurat"),
-  definition = function(object,
-                        pseudotime = NULL,
-                        regulators = NULL,
-                        targets = NULL,
-                        max_support_size = NULL,
-                        cores = 1,
-                        verbose = TRUE,
-                        r_squared_threshold = 0,
-                        celltypes = NULL,
-                        network_name = paste0(method, "_network"),
-                        peak_to_gene_method = c("Signac", "GREAT"),
-                        upstream = 100000,
-                        downstream = 0,
-                        extend = 1000000,
-                        only_tss = FALSE,
-                        peak_to_gene_domains = NULL,
-                        gene_cor_threshold = 0.1,
-                        peak_cor_threshold = 0.,
-                        aggregate_rna_col = NULL,
-                        aggregate_peaks_col = NULL,
-                        method = "greedy_l0",
-                        interaction_term = ":",
-                        adjust_method = "fdr",
-                        scale = FALSE,
-                        pseudotime_column = NULL,
-                        dynamic_features = NULL,
-                        ...) {
+  definition = function(
+    object,
+    pseudotime = NULL,
+    regulators = NULL,
+    targets = NULL,
+    max_support_size = NULL,
+    cores = 1,
+    verbose = TRUE,
+    r_squared_threshold = 0,
+    celltypes = NULL,
+    network_name = paste0(method, "_network"),
+    peak_to_gene_method = c("Signac", "GREAT"),
+    upstream = 100000,
+    downstream = 0,
+    extend = 1000000,
+    only_tss = FALSE,
+    peak_to_gene_domains = NULL,
+    gene_cor_threshold = 0.1,
+    peak_cor_threshold = 0.,
+    aggregate_rna_col = NULL,
+    aggregate_peaks_col = NULL,
+    method = "greedy_l0",
+    interaction_term = ":",
+    adjust_method = "fdr",
+    scale = FALSE,
+    pseudotime_column = NULL,
+    dynamic_features = NULL,
+    ...
+  ) {
     method <- match.arg(method, "greedy_l0")
-    if (is.null(pseudotime_column) &&
-      is.character(pseudotime) &&
-      length(pseudotime) == 1L) {
+    if (
+      is.null(pseudotime_column) &&
+        is.character(pseudotime) &&
+        length(pseudotime) == 1L
+    ) {
       pseudotime_column <- pseudotime
     }
     if (!is.null(pseudotime_column)) {
@@ -196,7 +202,6 @@ setMethod(
         )
       )
     }
-
 
     peak_to_gene_method <- match.arg(peak_to_gene_method)
 

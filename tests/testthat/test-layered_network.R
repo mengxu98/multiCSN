@@ -13,7 +13,8 @@ test_that("row-compressed blocks reproduce sparse row subsetting", {
   expect_identical(block@x, reference@x)
   expect_identical(block@Dim, reference@Dim)
   expect_identical(
-    row_compressed_nonzero(row_compressed, 3L), integer()
+    row_compressed_nonzero(row_compressed, 3L),
+    integer()
   )
   expect_identical(
     row_compressed_nonzero(row_compressed, 5L),
@@ -60,11 +61,15 @@ test_that("sparse block assembly preserves slots and rejects invalid indices", {
       first <- source@p[selected] + 1L
       sizes <- source@p[selected + 1L] - source@p[selected]
       positions <- rep.int(first, sizes) + sequence(sizes) - 1L
-      expected <- methods::new("dgCMatrix",
+      expected <- methods::new(
+        "dgCMatrix",
         i = as.integer(indices[positions]),
         p = as.integer(c(0L, cumsum(sizes))),
         x = as.numeric(source@x[positions]),
-        Dim = as.integer(c(if (by_row) ncol(source) else nrow(source), length(selected)))
+        Dim = as.integer(c(
+          if (by_row) ncol(source) else nrow(source),
+          length(selected)
+        ))
       )
       actual <- if (by_row) {
         row_compressed_block(source, selected)
@@ -87,29 +92,37 @@ test_that("layered candidate construction matches the reference selection", {
   genes <- c("g1", "g2", "g3")
   cells <- paste0("c", seq_len(30))
   peak_tf_gate <- Matrix::Matrix(
-    matrix(as.numeric(runif(length(peaks) * 3) > 0.6),
+    matrix(
+      as.numeric(runif(length(peaks) * 3) > 0.6),
       nrow = length(peaks),
       dimnames = list(peaks, c("tf1", "tf2", "tf3"))
     ),
     sparse = TRUE
   )
   peaks2gene <- Matrix::Matrix(
-    matrix(rep(c(1, 0, 1, 0), length.out = length(peaks) * length(genes)),
-      nrow = length(genes), dimnames = list(genes, peaks)
+    matrix(
+      rep(c(1, 0, 1, 0), length.out = length(peaks) * length(genes)),
+      nrow = length(genes),
+      dimnames = list(genes, peaks)
     ),
     sparse = TRUE
   )
   gene_by_cell <- Matrix::Matrix(
-    matrix(rpois(length(genes) * length(cells), 1),
+    matrix(
+      rpois(length(genes) * length(cells), 1),
       nrow = length(genes),
       dimnames = list(genes, cells)
     ),
     sparse = TRUE
   )
   candidate <- layered_candidate_functions(
-    gene_by_cell = gene_by_cell, peaks2gene = peaks2gene,
-    peak_tf_gate = peak_tf_gate, features = genes, regulators = colnames(peak_tf_gate),
-    min_detected = 0L, endpoint = "tf_gene"
+    gene_by_cell = gene_by_cell,
+    peaks2gene = peaks2gene,
+    peak_tf_gate = peak_tf_gate,
+    features = genes,
+    regulators = colnames(peak_tf_gate),
+    min_detected = 0L,
+    endpoint = "tf_gene"
   )
   for (index in seq_along(genes)) {
     target <- genes[[index]]
@@ -124,9 +137,13 @@ test_that("layered candidate construction matches the reference selection", {
     expect_identical(candidate(index), as.integer(expected))
   }
   region_candidate <- layered_candidate_functions(
-    gene_by_cell = gene_by_cell, peaks2gene = peaks2gene,
-    peak_tf_gate = peak_tf_gate, features = genes, regulators = colnames(peak_tf_gate),
-    min_detected = 0L, endpoint = "tf_region"
+    gene_by_cell = gene_by_cell,
+    peaks2gene = peaks2gene,
+    peak_tf_gate = peak_tf_gate,
+    features = genes,
+    regulators = colnames(peak_tf_gate),
+    min_detected = 0L,
+    endpoint = "tf_region"
   )
   for (row in seq_len(nrow(peak_tf_gate))) {
     expect_identical(
@@ -143,38 +160,52 @@ test_that("region-gene layer matches the naive per-target reference", {
   cells <- paste0("c", seq_len(40))
   set.seed(7)
   peak_by_cell <- Matrix::Matrix(
-    matrix(rpois(length(peaks) * length(cells), 0.8),
+    matrix(
+      rpois(length(peaks) * length(cells), 0.8),
       nrow = length(peaks),
       dimnames = list(peaks, cells)
     ),
     sparse = TRUE
   )
   gene_by_cell <- Matrix::Matrix(
-    matrix(rpois(length(genes) * length(cells), 1.5),
+    matrix(
+      rpois(length(genes) * length(cells), 1.5),
       nrow = length(genes),
       dimnames = list(genes, cells)
     ),
     sparse = TRUE
   )
   peaks2gene <- Matrix::Matrix(
-    matrix(rep(c(1, 0, 1), length.out = length(peaks) * length(genes)),
-      nrow = length(genes), dimnames = list(genes, peaks)
+    matrix(
+      rep(c(1, 0, 1), length.out = length(peaks) * length(genes)),
+      nrow = length(genes),
+      dimnames = list(genes, peaks)
     ),
     sparse = TRUE
   )
   settings <- list(
-    response_chunk = 1024L, cores = 1L, max_support_size = NULL,
-    min_improvement = 1e-10, verbose = FALSE
+    response_chunk = 1024L,
+    cores = 1L,
+    max_support_size = NULL,
+    min_improvement = 1e-10,
+    verbose = FALSE
   )
   fitted <- fit_layered_region_gene(
-    peak_by_cell, gene_by_cell, genes, peaks2gene, settings
+    peak_by_cell,
+    gene_by_cell,
+    genes,
+    peaks2gene,
+    settings
   )
   naive <- lapply(genes, function(target) {
     candidates <- colnames(peaks2gene)[as.logical(peaks2gene[target, ])]
     candidates <- intersect(candidates, rownames(peak_by_cell))
     empty <- data.frame(
-      region = character(), target = character(), standardized_beta = numeric(),
-      deletion_delta_bic = numeric(), stringsAsFactors = FALSE
+      region = character(),
+      target = character(),
+      standardized_beta = numeric(),
+      deletion_delta_bic = numeric(),
+      stringsAsFactors = FALSE
     )
     if (!length(candidates)) {
       return(empty)
@@ -208,15 +239,20 @@ test_that("region-gene layer matches the naive per-target reference", {
       ncol = 1L
     )
     fit <- inferCSN::fit_greedy_l0_batch(
-      gram = gram, xty = xty, response_ss = n_obs - 1,
-      candidates = list(seq_along(candidates)), n_obs = n_obs,
-      max_support_size = NULL, min_improvement = 1e-10
+      gram = gram,
+      xty = xty,
+      response_ss = n_obs - 1,
+      candidates = list(seq_along(candidates)),
+      n_obs = n_obs,
+      max_support_size = NULL,
+      min_improvement = 1e-10
     )
     if (!length(fit$predictor_index)) {
       return(empty)
     }
     data.frame(
-      region = candidates[fit$predictor_index], target = target,
+      region = candidates[fit$predictor_index],
+      target = target,
       standardized_beta = as.numeric(fit$standardized_beta),
       deletion_delta_bic = as.numeric(fit$deletion_delta_bic),
       stringsAsFactors = FALSE
@@ -228,7 +264,10 @@ test_that("region-gene layer matches the naive per-target reference", {
   expect_identical(
     fitted$accounting$n_selected,
     as.integer(c(
-      nrow(naive[[1]]), nrow(naive[[2]]), nrow(naive[[3]]), nrow(naive[[4]])
+      nrow(naive[[1]]),
+      nrow(naive[[2]]),
+      nrow(naive[[3]]),
+      nrow(naive[[4]])
     ))
   )
   expect_identical(fitted$accounting$target, genes)
@@ -238,32 +277,54 @@ test_that("checkpoints round-trip without changing the layered fit", {
   set.seed(41)
   cells <- paste0("c", seq_len(20))
   responses <- paste0("t", seq_len(6))
-  design <- matrix(rnorm(length(cells) * 3),
+  design <- matrix(
+    rnorm(length(cells) * 3),
     nrow = length(cells),
     dimnames = list(cells, paste0("tf", seq_len(3)))
   )
   design <- sweep(design, 2L, colMeans(design), "-")
-  design <- sweep(design, 2L, sqrt(colSums(design^2) / (nrow(design) - 1L)), "/")
+  design <- sweep(
+    design,
+    2L,
+    sqrt(colSums(design^2) / (nrow(design) - 1L)),
+    "/"
+  )
   response <- Matrix::Matrix(
-    matrix(rpois(length(responses) * length(cells), 2),
+    matrix(
+      rpois(length(responses) * length(cells), 2),
       nrow = length(responses),
       dimnames = list(responses, cells)
     ),
     sparse = TRUE
   )
   settings <- list(
-    response_chunk = 2L, cores = 1L, exclude_response_alias = FALSE,
-    max_support_size = NULL, min_improvement = 1e-10
+    response_chunk = 2L,
+    cores = 1L,
+    exclude_response_alias = FALSE,
+    max_support_size = NULL,
+    min_improvement = 1e-10
   )
   candidates <- function(index) seq_len(ncol(design))
   cache <- file.path(tempdir(), "layered-checkpoints")
   unlink(cache, recursive = TRUE)
   first <- fit_layered_shared_design(
-    design, Matrix::t(response), responses, candidates, "TF-gene", settings, cache
+    design,
+    Matrix::t(response),
+    responses,
+    candidates,
+    "TF-gene",
+    settings,
+    cache
   )
   expect_true(length(list.files(cache, recursive = TRUE)) > 0L)
   second <- fit_layered_shared_design(
-    design, Matrix::t(response), responses, candidates, "TF-gene", settings, cache
+    design,
+    Matrix::t(response),
+    responses,
+    candidates,
+    "TF-gene",
+    settings,
+    cache
   )
   expect_identical(first$edges, second$edges)
   expect_identical(first$accounting, second$accounting)
@@ -273,10 +334,14 @@ test_that("checkpoint identity rejects changed inputs and legacy parts", {
   root <- tempfile("layered-identity-")
   on.exit(unlink(root, recursive = TRUE), add = TRUE)
   inputs <- list(
-    cells = "c1", features = "g1", regulators = "tf1",
-    tf_region_names = "p1", gene_by_cell = matrix(1, 1, 1),
+    cells = "c1",
+    features = "g1",
+    regulators = "tf1",
+    tf_region_names = "p1",
+    gene_by_cell = matrix(1, 1, 1),
     all_peak_by_cell = matrix(1, 1, 1),
-    peaks2gene = matrix(1, 1, 1), peak_tf_gate = matrix(1, 1, 1)
+    peaks2gene = matrix(1, 1, 1),
+    peak_tf_gate = matrix(1, 1, 1)
   )
   settings <- list(min_detected = 0L, cores = 1L, checkpoint_dir = root)
   layered_prepare_checkpoint(root, inputs, settings)
@@ -298,7 +363,10 @@ test_that("checkpoint identity rejects changed inputs and legacy parts", {
   )
   unlink(file.path(root, "layered_checkpoint_identity.rds"))
   dir.create(file.path(root, "tf_gene_parts"))
-  saveRDS(list(edges = data.frame()), file.path(root, "tf_gene_parts", "chunk_000001_000001.rds"))
+  saveRDS(
+    list(edges = data.frame()),
+    file.path(root, "tf_gene_parts", "chunk_000001_000001.rds")
+  )
   expect_error(
     layered_prepare_checkpoint(root, inputs, settings),
     "no identity"
@@ -324,7 +392,8 @@ test_that("PSOCK workers return ordered results", {
 })
 
 test_that("fit_layered_network validates its inputs", {
-  x <- Matrix::Matrix(matrix(1:12, 3, 4, dimnames = list(paste0("g", 1:3), paste0("c", 1:4))),
+  x <- Matrix::Matrix(
+    matrix(1:12, 3, 4, dimnames = list(paste0("g", 1:3), paste0("c", 1:4))),
     sparse = TRUE
   )
   object <- SeuratObject::CreateSeuratObject(x)
@@ -349,7 +418,8 @@ test_that("fit_layered_network validates its inputs", {
 test_that("native sparse gathering preserves explicit values and logical fallback", {
   for (logical_values in c(FALSE, TRUE)) {
     x <- Matrix::sparseMatrix(
-      i = c(1L, 3L, 2L, 4L), j = c(1L, 1L, 3L, 5L),
+      i = c(1L, 3L, 2L, 4L),
+      j = c(1L, 1L, 3L, 5L),
       x = if (logical_values) c(TRUE, FALSE, NA, TRUE) else c(0, -0, NaN, -Inf),
       dims = c(6L, 7L)
     )
@@ -359,13 +429,24 @@ test_that("native sparse gathering preserves explicit values and logical fallbac
         source <- if (by_row) rows else x
         indices <- if (by_row) source@j else source@i
         lengths <- source@p[selected + 1L] - source@p[selected]
-        positions <- rep.int(source@p[selected] + 1L, lengths) + sequence(lengths) - 1L
-        expected <- methods::new("dgCMatrix",
+        positions <- rep.int(source@p[selected] + 1L, lengths) +
+          sequence(lengths) -
+          1L
+        expected <- methods::new(
+          "dgCMatrix",
           i = as.integer(indices[positions]),
-          p = as.integer(c(0L, cumsum(lengths))), x = as.numeric(source@x[positions]),
-          Dim = as.integer(c(if (by_row) ncol(source) else nrow(source), length(selected)))
+          p = as.integer(c(0L, cumsum(lengths))),
+          x = as.numeric(source@x[positions]),
+          Dim = as.integer(c(
+            if (by_row) ncol(source) else nrow(source),
+            length(selected)
+          ))
         )
-        actual <- if (by_row) row_compressed_block(source, selected) else column_compressed_block(source, selected)
+        actual <- if (by_row) {
+          row_compressed_block(source, selected)
+        } else {
+          column_compressed_block(source, selected)
+        }
         expect_identical(actual, expected)
         expect_identical(serialize(actual, NULL), serialize(expected, NULL))
       }
@@ -374,12 +455,18 @@ test_that("native sparse gathering preserves explicit values and logical fallbac
 })
 
 test_that("layered binding preserves all internal table schemas and empty parts", {
-  schemas <- c("empty_tf_gene_edges", "empty_region_gene_edges", "empty_shared_accounting", "empty_region_gene_accounting")
+  schemas <- c(
+    "empty_tf_gene_edges",
+    "empty_region_gene_edges",
+    "empty_shared_accounting",
+    "empty_region_gene_accounting"
+  )
   for (schema in schemas) {
     empty <- get(schema, envir = asNamespace("multiCSN"))
     part <- empty()[rep(NA_integer_, 3L), , drop = FALSE]
     for (name in names(part)) {
-      part[[name]] <- switch(typeof(empty()[[name]]),
+      part[[name]] <- switch(
+        typeof(empty()[[name]]),
         character = c("x", "y", NA_character_),
         integer = c(2L, 0L, NA_integer_),
         double = c(1.5, Inf, NA_real_)
@@ -400,7 +487,13 @@ test_that("sparse gathering does not touch the random state and checks overflow"
   column_compressed_block(x, c(4L, 2L))
   expect_identical(.Random.seed, seed)
   expect_error(
-    gather_sparse_block(c(0L, .Machine$integer.max), integer(), numeric(), c(1L, 1L), 1L),
+    gather_sparse_block(
+      c(0L, .Machine$integer.max),
+      integer(),
+      numeric(),
+      c(1L, 1L),
+      1L
+    ),
     "compressed matrix index limit"
   )
 })
@@ -425,11 +518,22 @@ test_that("native candidate unions preserve sparse value and ordering semantics"
     for (row in seq_len(nrow(domain))) {
       links <- mapping[row_compressed_nonzero(d, row)]
       links <- links[!is.na(links)]
-      expected <- sort(unique(unlist(lapply(links, function(i) {
-        row_compressed_positive(g, i)
-      }), use.names = FALSE)))
+      expected <- sort(unique(unlist(
+        lapply(links, function(i) {
+          row_compressed_positive(g, i)
+        }),
+        use.names = FALSE
+      )))
       actual <- sparse_candidate_union(
-        d@p, d@j, d@x, g@p, g@j, g@x, mapping, row, ncol(g)
+        d@p,
+        d@j,
+        d@x,
+        g@p,
+        g@j,
+        g@x,
+        mapping,
+        row,
+        ncol(g)
       )
       expect_identical(actual, as.integer(expected))
     }
@@ -465,18 +569,30 @@ test_that("checkpoint identity detects package code changes without version chan
   layered_prepare_checkpoint(root, inputs, settings)
   expect_silent(layered_prepare_checkpoint(root, inputs, settings))
   writeBin(as.raw(9:1), binary)
-  expect_error(layered_prepare_checkpoint(root, inputs, settings), "different input")
+  expect_error(
+    layered_prepare_checkpoint(root, inputs, settings),
+    "different input"
+  )
   writeBin(as.raw(1:9), binary)
   expect_silent(layered_prepare_checkpoint(root, inputs, settings))
   added <- file.path(package_root, "libs", "extra.dll")
   writeBin(as.raw(1:3), added)
-  expect_error(layered_prepare_checkpoint(root, inputs, settings), "different input")
+  expect_error(
+    layered_prepare_checkpoint(root, inputs, settings),
+    "different input"
+  )
   unlink(added)
   unlink(binary)
-  expect_error(layered_prepare_checkpoint(root, inputs, settings), "different input")
+  expect_error(
+    layered_prepare_checkpoint(root, inputs, settings),
+    "different input"
+  )
   writeBin(as.raw(1:9), binary)
   writeBin(as.raw(5:1), file.path(package_root, "R", "multiCSN.rdb"))
-  expect_error(layered_prepare_checkpoint(root, inputs, settings), "different input")
+  expect_error(
+    layered_prepare_checkpoint(root, inputs, settings),
+    "different input"
+  )
 })
 
 test_that("shared Gram reuse preserves complete shared-design output", {
@@ -485,15 +601,28 @@ test_that("shared Gram reuse preserves complete shared-design output", {
   colnames(design) <- paste0("r", seq_len(10))
   response <- Matrix::Matrix(matrix(rnorm(240), 30, 8), sparse = TRUE)
   settings <- list(
-    response_chunk = 3L, cores = 1L, exclude_response_alias = TRUE,
-    max_support_size = NULL, min_improvement = 1e-10
+    response_chunk = 3L,
+    cores = 1L,
+    exclude_response_alias = TRUE,
+    max_support_size = NULL,
+    min_improvement = 1e-10
   )
   candidates <- function(i) seq_len(ncol(design))
   reference <- fit_layered_shared_design(
-    design, response, paste0("g", seq_len(8)), candidates, "TF-gene", settings
+    design,
+    response,
+    paste0("g", seq_len(8)),
+    candidates,
+    "TF-gene",
+    settings
   )
   reused <- fit_layered_shared_design(
-    design, response, paste0("g", seq_len(8)), candidates, "TF-gene", settings,
+    design,
+    response,
+    paste0("g", seq_len(8)),
+    candidates,
+    "TF-gene",
+    settings,
     gram = crossprod(design)
   )
   expect_identical(reused, reference)
@@ -506,16 +635,27 @@ test_that("TF-region fitting preserves output with compatible and fallback kerne
   colnames(design) <- paste0("tf", seq_len(ncol(design)))
   responses <- x[, 3, drop = FALSE] + matrix(rnorm(32), ncol = 1)
   responses[seq(2L, 32L, by = 2L), 1L] <- 0
-  response <- Matrix::Matrix(cbind(x[, 1], 0, responses, 1, x[, 5]), sparse = TRUE)
+  response <- Matrix::Matrix(
+    cbind(x[, 1], 0, responses, 1, x[, 5]),
+    sparse = TRUE
+  )
   peaks <- paste0("peak", seq_len(ncol(response)))
   candidates <- list(c(1L, 3L), 2L, c(7L, 3L, 2L), integer(), c(6L, 2L))
   settings <- list(
-    response_chunk = 2L, cores = 1L, exclude_response_alias = TRUE,
-    max_support_size = NULL, min_improvement = 1e-10
+    response_chunk = 2L,
+    cores = 1L,
+    exclude_response_alias = TRUE,
+    max_support_size = NULL,
+    min_improvement = 1e-10
   )
   fit <- function(endpoint) {
     fit_layered_shared_design(
-      design, response, peaks, function(i) candidates[[i]], endpoint, settings
+      design,
+      response,
+      peaks,
+      function(i) candidates[[i]],
+      endpoint,
+      settings
     )
   }
   reference <- fit("TF-gene")
@@ -562,7 +702,14 @@ test_that("candidate cross-products match Matrix with compatible arithmetic", {
   scales <- c(0.75, 0, 1.0, 1.5)
   variable <- c(TRUE, FALSE, TRUE, TRUE)
   actual <- sparse_candidate_crossprod(
-    design, response@p, response@i, response@x, columns, candidates, scales, variable
+    design,
+    response@p,
+    response@i,
+    response@x,
+    columns,
+    candidates,
+    scales,
+    variable
   )
   raw <- as.matrix(Matrix::crossprod(design, response[, columns, drop = FALSE]))
   expected <- matrix(0, nrow = ncol(design), ncol = length(columns))

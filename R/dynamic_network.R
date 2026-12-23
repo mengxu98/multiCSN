@@ -36,13 +36,13 @@ define_states <- function(
     path_dyn <- dynamic_object[[path]]
     path_dyn$cells$state <- NA
 
-
     if (method == "pseudotime") {
       if (is.null(pseudotime_cuts)) {
         pseudotime_cuts <- seq(
           min(path_dyn$cells$pseudotime),
           max(path_dyn$cells$pseudotime),
-          (max(path_dyn$cells$pseudotime) - min(path_dyn$cells$pseudotime)) / num_states
+          (max(path_dyn$cells$pseudotime) - min(path_dyn$cells$pseudotime)) /
+            num_states
         )
         pseudotime_cuts <- pseudotime_cuts[-length(pseudotime_cuts)]
         pseudotime_cuts <- pseudotime_cuts[-1]
@@ -50,7 +50,6 @@ define_states <- function(
 
       path_dyn <- split_states_by_pseudotime(path_dyn, pseudotime_cuts)
     }
-
 
     if (method == "cell_order") {
       t1 <- path_dyn$cells$pseudotime
@@ -62,27 +61,36 @@ define_states <- function(
         if (i == num_states) {
           cells_in_state <- names(t1)[(1 + ((i - 1) * chunk_size)):length(t1)]
         } else {
-          cells_in_state <- names(t1)[(1 + ((i - 1) * chunk_size)):(i * chunk_size)]
+          cells_in_state <- names(t1)[
+            (1 + ((i - 1) * chunk_size)):(i * chunk_size)
+          ]
         }
-        path_dyn$cells$state[path_dyn$cells$cell_name %in% cells_in_state] <- paste0("state_", i)
+        path_dyn$cells$state[
+          path_dyn$cells$cell_name %in% cells_in_state
+        ] <- paste0("state_", i)
       }
     }
 
-
     if (method == "group") {
       if (is.null(group_assignments)) {
-        log_message("Must provide group_assignments for group method", message_type = "error")
+        log_message(
+          "Must provide group_assignments for group method",
+          message_type = "error"
+        )
       }
 
       path_dyn <- split_states_by_group(path_dyn, group_assignments)
     }
 
-
     if (method == "con_similarity") {
-      cuts <- find_cuts_by_similarity(matrix[[path]], path_dyn, winSize = winSize, p_value = p_value)
+      cuts <- find_cuts_by_similarity(
+        matrix[[path]],
+        path_dyn,
+        winSize = winSize,
+        p_value = p_value
+      )
       path_dyn <- split_states_by_pseudotime(path_dyn, cuts)
     }
-
 
     if (method == "kmeans") {
       cuts <- find_cuts_by_clustering(
@@ -95,12 +103,16 @@ define_states <- function(
       path_dyn <- split_states_by_pseudotime(path_dyn, cuts)
     }
 
-
     if (method == "hierarchical") {
-      cuts <- find_cuts_by_clustering(matrix[[path]], path_dyn, num_states = num_states, method = "hierarchical", p_value = p_value)
+      cuts <- find_cuts_by_clustering(
+        matrix[[path]],
+        path_dyn,
+        num_states = num_states,
+        method = "hierarchical",
+        p_value = p_value
+      )
       path_dyn <- split_states_by_pseudotime(path_dyn, cuts)
     }
-
 
     new_dynRes[[path]] <- path_dyn
   }
@@ -122,7 +134,11 @@ define_states <- function(
 #'
 #' @return updated dynamic_object with state column included in dynamic_object$cells
 #' @export
-split_states_by_pseudotime <- function(dynamic_object, cuts, state_names = NULL) {
+split_states_by_pseudotime <- function(
+  dynamic_object,
+  cuts,
+  state_names = NULL
+) {
   dynamic_object <- normalize_state_data(dynamic_object)
   state_names <- normalize_state_labels(state_names)
   sampTab <- dynamic_object$cells
@@ -132,7 +148,10 @@ split_states_by_pseudotime <- function(dynamic_object, cuts, state_names = NULL)
   }
 
   if (!is.null(state_names) & (length(state_names) != length(cuts) + 1)) {
-    log_message("Length of state_names must be equal to 1+length(cuts)", message_type = "error")
+    log_message(
+      "Length of state_names must be equal to 1+length(cuts)",
+      message_type = "error"
+    )
   }
 
   if (is.null(state_names)) {
@@ -142,7 +161,9 @@ split_states_by_pseudotime <- function(dynamic_object, cuts, state_names = NULL)
   cuts <- c(-0.1, cuts, max(sampTab$pseudotime))
   sampTab$state <- NA
   for (i in 2:length(cuts)) {
-    sampTab$state[(cuts[i - 1] < sampTab$pseudotime) & (sampTab$pseudotime <= cuts[i])] <- state_names[i - 1]
+    sampTab$state[
+      (cuts[i - 1] < sampTab$pseudotime) & (sampTab$pseudotime <= cuts[i])
+    ] <- state_names[i - 1]
   }
 
   dynamic_object$cells <- sampTab
@@ -194,13 +215,14 @@ find_cuts_by_similarity <- function(
   limit_to = NULL,
   p_value = 0.05
 ) {
-  matrix <- matrix[names(dynamic_object$genes[dynamic_object$genes < p_value]), ]
+  matrix <- matrix[
+    names(dynamic_object$genes[dynamic_object$genes < p_value]),
+  ]
 
   if (!is.null(limit_to)) {
     limit_to <- intersect(limit_to, rownames(matrix))
     matrix <- matrix[limit_to, ]
   }
-
 
   xcorr <- stats::cor(matrix[, rownames(dynamic_object$cells)])
   pShift <- rep(0, nrow(xcorr) - 1)
@@ -209,16 +231,17 @@ find_cuts_by_similarity <- function(
   for (i in 2:end - 1) {
     past <- seq(i - 1:max(1, i - winSize))
     pastandfuture <- seq(i + 1:min(end, i + winSize))
-    closer_to <- which.max(c(mean(xcorr[i, past]), mean(xcorr[i, pastandfuture])))
+    closer_to <- which.max(c(
+      mean(xcorr[i, past]),
+      mean(xcorr[i, pastandfuture])
+    ))
     pShift[i] <- c(0, 1)[closer_to]
   }
 
   consecutive_diffs <- diff(pShift)
   cuts_index <- which(consecutive_diffs == 1)
 
-
   cat("Cut points: ", dynamic_object$cells[cuts_index, ]$pseudotime, "\n")
-
 
   dynamic_object$cells[cuts_index, ]$pseudotime
 }
@@ -246,8 +269,9 @@ find_cuts_by_clustering <- function(
   method = "kmeans",
   p_value = 0.05
 ) {
-  matrix <- matrix[names(dynamic_object$genes[dynamic_object$genes < p_value]), ]
-
+  matrix <- matrix[
+    names(dynamic_object$genes[dynamic_object$genes < p_value]),
+  ]
 
   if (!is.null(limit_to)) {
     limit_to <- intersect(limit_to, rownames(matrix))
@@ -260,7 +284,12 @@ find_cuts_by_clustering <- function(
     cuts <- c()
     for (cluster in unique(clustering)) {
       cells <- names(clustering)[clustering == cluster]
-      cuts <- c(cuts, max(dynamic_object$cells$pseudotime[rownames(dynamic_object$cells) %in% cells]))
+      cuts <- c(
+        cuts,
+        max(dynamic_object$cells$pseudotime[
+          rownames(dynamic_object$cells) %in% cells
+        ])
+      )
     }
     cuts <- sort(cuts)
     cuts <- cuts[1:length(cuts) - 1]
@@ -270,12 +299,20 @@ find_cuts_by_clustering <- function(
     cuts <- c()
     for (cluster in unique(clusterCut)) {
       cells <- names(clusterCut)[clusterCut == cluster]
-      cuts <- c(cuts, max(dynamic_object$cells$pseudotime[rownames(dynamic_object$cells) %in% cells]))
+      cuts <- c(
+        cuts,
+        max(dynamic_object$cells$pseudotime[
+          rownames(dynamic_object$cells) %in% cells
+        ])
+      )
     }
     cuts <- sort(cuts)
     cuts <- cuts[1:length(cuts) - 1]
   } else {
-    log_message("method must be either 'kmeans' or 'hierarchical'", message_type = "error")
+    log_message(
+      "method must be either 'kmeans' or 'hierarchical'",
+      message_type = "error"
+    )
   }
 
   cat("Cut points: ", cuts, "\n")
@@ -311,9 +348,13 @@ assign_genes_to_states <- function(
     log_message("active_thresh must be between 0 and 1", message_type = "error")
   }
 
-
   exp <- Matrix::as.matrix(
-    matrix[intersect(rownames(matrix), names(dynamic_object$genes[dynamic_object$genes < p_value])), ]
+    matrix[
+      intersect(
+        rownames(matrix),
+        names(dynamic_object$genes[dynamic_object$genes < p_value])
+      ),
+    ]
   )
 
   if (toScale) {
@@ -324,13 +365,11 @@ assign_genes_to_states <- function(
     }
   }
 
-
   state_names <- unique(dynamic_object$cells$state)
   states <- vector("list", length(state_names))
   names(states) <- state_names
 
   navg <- ceiling(ncol(exp) * 0.05)
-
 
   thresholds <- data.frame(
     gene = rownames(exp),
@@ -353,7 +392,10 @@ assign_genes_to_states <- function(
   )
   if (method == "active_expression") {
     for (state in names(states)) {
-      chunk_cells <- dynamic_object$cells[dynamic_object$cells$state == state, "cells"]
+      chunk_cells <- dynamic_object$cells[
+        dynamic_object$cells$state == state,
+        "cells"
+      ]
       chunk <- exp[, chunk_cells]
 
       chunk_df <- data.frame(means = rowMeans(chunk))
@@ -373,15 +415,26 @@ assign_genes_to_states <- function(
     }
   } else {
     for (state in names(states)) {
-      chunk_cells <- dynamic_object$cells[dynamic_object$cells$state == state, "cells"]
+      chunk_cells <- dynamic_object$cells[
+        dynamic_object$cells$state == state,
+        "cells"
+      ]
       chunk <- exp[, chunk_cells]
 
       background <- exp[, !(colnames(exp) %in% chunk_cells)]
 
-      diffres <- data.frame(gene = character(), mean_diff = double(), pval = double())
+      diffres <- data.frame(
+        gene = character(),
+        mean_diff = double(),
+        pval = double()
+      )
       for (gene in rownames(exp)) {
         t <- stats::t.test(chunk[gene, ], background[gene, ])
-        ans <- data.frame(gene = gene, mean_diff = (t$coefficient[1] - t$coefficient[2]), pval = t$p.value)
+        ans <- data.frame(
+          gene = gene,
+          mean_diff = (t$coefficient[1] - t$coefficient[2]),
+          pval = t$p.value
+        )
         diffres <- rbind(diffres, ans)
       }
 
@@ -390,12 +443,14 @@ assign_genes_to_states <- function(
 
       states[[state]] <- diffres$gene[diffres$padj < pThresh_DE]
 
-
       chunk_df <- data.frame(means = rowMeans(chunk))
       chunk_df <- cbind(chunk_df, thresholds)
       chunk_df$active <- (chunk_df$means >= chunk_df$thresh)
 
-      states[[state]] <- intersect(states[[state]], rownames(chunk_df[chunk_df$active, ]))
+      states[[state]] <- intersect(
+        states[[state]],
+        rownames(chunk_df[chunk_df$active, ])
+      )
 
       mean_expression <- rbind(
         mean_expression,
@@ -407,7 +462,6 @@ assign_genes_to_states <- function(
       )
     }
   }
-
 
   if (forceGenes) {
     assignedGenes <- unique(unlist(states))
@@ -445,26 +499,41 @@ split_network_by_states <- function(
   states$mean_expression <- NULL
   labels <- names(states)
   if (!length(labels) || anyNA(labels) || any(!nzchar(labels))) {
-    log_message("Supply named gene sets in {.arg states}", message_type = "error")
+    log_message(
+      "Supply named gene sets in {.arg states}",
+      message_type = "error"
+    )
   }
   if (is.null(state_network)) {
-    transitions <- data.frame(from = utils::head(labels, -1L), to = utils::tail(labels, -1L))
+    transitions <- data.frame(
+      from = utils::head(labels, -1L),
+      to = utils::tail(labels, -1L)
+    )
   } else {
     if (!all(c("from", "to") %in% names(state_network))) {
-      log_message("Supply {.arg from} and {.arg to} columns in {.arg state_network}", message_type = "error")
+      log_message(
+        "Supply {.arg from} and {.arg to} columns in {.arg state_network}",
+        message_type = "error"
+      )
     }
     transitions <- data.frame(
       from = normalize_state_labels(as.character(state_network$from)),
       to = normalize_state_labels(as.character(state_network$to))
     )
     if (!all(c(transitions$from, transitions$to) %in% labels)) {
-      log_message("Unknown state in {.arg state_network}", message_type = "error")
+      log_message(
+        "Unknown state in {.arg state_network}",
+        message_type = "error"
+      )
     }
   }
   pairs <- unique(rbind(transitions, data.frame(from = labels, to = labels)))
   target <- if ("target" %in% names(grnDF)) grnDF$target else grnDF$TG
   if (is.null(target) || is.null(grnDF$regulator)) {
-    log_message("Expected regulator and target (or TG) columns", message_type = "error")
+    log_message(
+      "Expected regulator and target (or TG) columns",
+      message_type = "error"
+    )
   }
   networks <- lapply(seq_len(nrow(pairs)), function(i) {
     from <- pairs$from[i]
@@ -475,22 +544,33 @@ split_network_by_states <- function(
     }
     grnDF[keep, , drop = FALSE]
   })
-  names(networks) <- paste(encode_state_label(pairs$from), encode_state_label(pairs$to), sep = "..")
+  names(networks) <- paste(
+    encode_state_label(pairs$from),
+    encode_state_label(pairs$to),
+    sep = ".."
+  )
   networks
 }
 
 encode_state_label <- function(x) {
   escaped <- gsub("%", "%25", x, fixed = TRUE)
-  special <- startsWith(x, ".") | endsWith(x, ".") | grepl("..", x, fixed = TRUE)
+  special <- startsWith(x, ".") |
+    endsWith(x, ".") |
+    grepl("..", x, fixed = TRUE)
   escaped[special] <- gsub(".", "%2E", escaped[special], fixed = TRUE)
   escaped
 }
 
 state_endpoints <- function(key) {
   parts <- strsplit(key, "..", fixed = TRUE)[[1L]]
-  if (length(parts) == 1L) return(rep(key, 2L))
+  if (length(parts) == 1L) {
+    return(rep(key, 2L))
+  }
   if (length(parts) != 2L || any(!nzchar(parts))) {
-    log_message("Ambiguous state transition {.val {key}}", message_type = "error")
+    log_message(
+      "Ambiguous state transition {.val {key}}",
+      message_type = "error"
+    )
   }
   gsub("%25", "%", gsub("%2E", ".", parts, fixed = TRUE), fixed = TRUE)
 }

@@ -121,7 +121,12 @@ plot_network_heatmap <- function(
   row_title = "Regulators",
   heatmap_title_color = NULL
 ) {
-  check_r(c("ComplexHeatmap", "circlize", "patchwork", "thisplot"), install = FALSE, strict = TRUE, verbose = FALSE)
+  check_r(
+    c("ComplexHeatmap", "circlize", "patchwork", "thisplot"),
+    install = FALSE,
+    strict = TRUE,
+    verbose = FALSE
+  )
   show_names_position <- match.arg(show_names_position)
   if (is.null(heatmap_palcolor)) {
     heatmap_palcolor <- heatmap_color
@@ -130,8 +135,10 @@ plot_network_heatmap <- function(
     !is.data.frame(network_table) &&
     !is.matrix(network_table)
   n_heatmaps <- if (is_network_list) length(network_table) else 1L
-  if (!is.null(heatmap_title_color) &&
-    length(heatmap_title_color) != n_heatmaps) {
+  if (
+    !is.null(heatmap_title_color) &&
+      length(heatmap_title_color) != n_heatmaps
+  ) {
     log_message(
       "heatmap_title_color must contain one color per input network ({n_heatmaps}), including ground truth if present",
       message_type = "error"
@@ -212,13 +219,16 @@ plot_network_heatmap <- function(
           targets = targets,
           switch_matrix = switch_matrix
         )
-        truth_border_summaries <- lapply(seq_along(weight_matrices), function(i) {
-          network_heatmap_truth_cell_summary(
-            weight_matrices[[i]],
-            truth_matrix = truth_border_matrix,
-            skip = !is.na(ground_truth_index) && i == ground_truth_index
-          )
-        })
+        truth_border_summaries <- lapply(
+          seq_along(weight_matrices),
+          function(i) {
+            network_heatmap_truth_cell_summary(
+              weight_matrices[[i]],
+              truth_matrix = truth_border_matrix,
+              skip = !is.na(ground_truth_index) && i == ground_truth_index
+            )
+          }
+        )
       }
     }
     name_visibility <- network_heatmap_name_visibility(
@@ -310,7 +320,10 @@ plot_network_heatmap <- function(
           i == ground_truth_index &&
           !is.null(truth_border_summaries)
       ) {
-        non_truth <- setdiff(seq_along(truth_border_summaries), ground_truth_index)
+        non_truth <- setdiff(
+          seq_along(truth_border_summaries),
+          ground_truth_index
+        )
         non_empty <- non_truth[vapply(
           truth_border_summaries[non_truth],
           function(x) sum(x) > 0,
@@ -464,7 +477,10 @@ network_to_heatmap_matrix <- function(
       valid_network_heatmap_name(network_table$col)
     network_table <- network_table[valid_edges, , drop = FALSE]
     if (!nrow(network_table)) {
-      log_message("network_table contains no valid regulator-target pairs", message_type = "error")
+      log_message(
+        "network_table contains no valid regulator-target pairs",
+        message_type = "error"
+      )
     }
     if (!is.numeric(network_table$value)) {
       value <- as.character(network_table$value)
@@ -527,7 +543,10 @@ network_to_aligned_heatmap_matrix <- function(
   regulators <- valid_network_heatmap_names(regulators)
   targets <- valid_network_heatmap_names(targets)
   if (!length(regulators) || !length(targets)) {
-    log_message("network_table contains no valid regulator-target pairs", message_type = "error")
+    log_message(
+      "network_table contains no valid regulator-target pairs",
+      message_type = "error"
+    )
   }
   aligned_matrix <- matrix(
     0,
@@ -596,7 +615,10 @@ network_heatmap_performance_title_labels <- function(
     return(labels)
   }
   if (is.null(ground_truth)) {
-    log_message("performance_ground_truth must be provided", message_type = "error")
+    log_message(
+      "performance_ground_truth must be provided",
+      message_type = "error"
+    )
   }
   for (i in seq_along(network_tables)) {
     if (i %in% skip) {
@@ -876,7 +898,10 @@ network_heatmap_grid_layout <- function(n, ncol = NULL, nrow = NULL) {
     nrow <- ceiling(n / ncol)
   }
   if (ncol * nrow < n) {
-    log_message("ncol * nrow must be at least the number of heatmaps", message_type = "error")
+    log_message(
+      "ncol * nrow must be at least the number of heatmaps",
+      message_type = "error"
+    )
   }
 
   list(ncol = ncol, nrow = nrow)
@@ -1064,10 +1089,26 @@ network_heatmap_truth_cell_legend <- function(
 heatmap_table_matrix <- function(data, row, column, value) {
   row_values <- data[[row]]
   column_values <- data[[column]]
-  rows <- if (is.factor(row_values)) rev(levels(droplevels(row_values))) else rev(unique(as.character(row_values)))
-  columns <- if (is.factor(column_values)) levels(droplevels(column_values)) else unique(as.character(column_values))
-  mat <- matrix(NA_real_, length(rows), length(columns), dimnames = list(rows, columns))
-  index <- cbind(match(as.character(row_values), rows), match(as.character(column_values), columns))
+  rows <- if (is.factor(row_values)) {
+    rev(levels(droplevels(row_values)))
+  } else {
+    rev(unique(as.character(row_values)))
+  }
+  columns <- if (is.factor(column_values)) {
+    levels(droplevels(column_values))
+  } else {
+    unique(as.character(column_values))
+  }
+  mat <- matrix(
+    NA_real_,
+    length(rows),
+    length(columns),
+    dimnames = list(rows, columns)
+  )
+  index <- cbind(
+    match(as.character(row_values), rows),
+    match(as.character(column_values), columns)
+  )
   valid <- !is.na(index[, 1L]) & !is.na(index[, 2L])
   mat[index[valid, , drop = FALSE]] <- data[[value]][valid]
   mat
@@ -1076,27 +1117,61 @@ heatmap_table_matrix <- function(data, row, column, value) {
 square_heatmap_cells <- function(ht, cell_size = NULL) {
   gaps <- lapply(c("row", "column"), function(axis) {
     split <- ht@matrix_param[[paste0(axis, "_split")]]
-    slices <- if (is.null(split)) 1L else if (is.data.frame(split)) nrow(unique(split)) else split
+    slices <- if (is.null(split)) {
+      1L
+    } else if (is.data.frame(split)) {
+      nrow(unique(split))
+    } else {
+      split
+    }
     gap <- ht@matrix_param[[paste0(axis, "_gap")]]
-    if (slices <= 1L) grid::unit(0, "mm") else sum(rep(gap, length.out = slices - 1L))
+    if (slices <= 1L) {
+      grid::unit(0, "mm")
+    } else {
+      sum(rep(gap, length.out = slices - 1L))
+    }
   })
   if (is.null(cell_size)) {
     bounds <- numeric()
     for (i in seq_along(gaps)) {
       dimension <- ht@matrix_param[[c("height", "width")[[i]]]]
-      if (grid::unitType(dimension) %in% c("mm", "cm", "inches", "points", "bigpts")) {
-        bounds <- c(bounds, grid::convertUnit(dimension - gaps[[i]], "mm", valueOnly = TRUE) / dim(ht@matrix)[[i]])
+      if (
+        grid::unitType(dimension) %in%
+          c("mm", "cm", "inches", "points", "bigpts")
+      ) {
+        bounds <- c(
+          bounds,
+          grid::convertUnit(dimension - gaps[[i]], "mm", valueOnly = TRUE) /
+            dim(ht@matrix)[[i]]
+        )
       }
     }
-    cell_size <- if (length(bounds)) min(bounds) else min(8, 80 / max(dim(ht@matrix)))
+    cell_size <- if (length(bounds)) {
+      min(bounds)
+    } else {
+      min(8, 80 / max(dim(ht@matrix)))
+    }
   }
-  if (!grid::is.unit(cell_size)) cell_size <- grid::unit(cell_size, "mm")
-  if (!all(grid::unitType(cell_size) %in% c("mm", "cm", "inches", "points", "bigpts", "picas", "dida", "cicero"))) {
-    log_message("cell_size must use absolute physical units", message_type = "error")
+  if (!grid::is.unit(cell_size)) {
+    cell_size <- grid::unit(cell_size, "mm")
+  }
+  if (
+    !all(
+      grid::unitType(cell_size) %in%
+        c("mm", "cm", "inches", "points", "bigpts", "picas", "dida", "cicero")
+    )
+  ) {
+    log_message(
+      "cell_size must use absolute physical units",
+      message_type = "error"
+    )
   }
   edge <- grid::convertUnit(cell_size, "mm", valueOnly = TRUE)
   if (length(edge) != 1L || !is.finite(edge) || edge <= 0) {
-    log_message("cell_size must be a positive physical length", message_type = "error")
+    log_message(
+      "cell_size must be a positive physical length",
+      message_type = "error"
+    )
   }
   cell_size <- grid::unit(edge, "mm")
   ht@matrix_param$height <- nrow(ht@matrix) * cell_size + gaps[[1L]]
@@ -1104,41 +1179,68 @@ square_heatmap_cells <- function(ht, cell_size = NULL) {
   ht
 }
 
-heatmap_panel <- function(mat, name, col = c("white", "#B2182B"),
-                          limits = NULL, title = NULL, row_title = NULL,
-                          column_title = NULL, cell_labels = NULL, ...) {
+heatmap_panel <- function(
+  mat,
+  name,
+  col = c("white", "#B2182B"),
+  limits = NULL,
+  title = NULL,
+  row_title = NULL,
+  column_title = NULL,
+  cell_labels = NULL,
+  ...
+) {
   if (is.numeric(mat) && !is.function(col)) {
     if (is.null(limits)) {
       values <- mat[is.finite(mat)]
       limits <- if (length(values)) range(values) else c(0, 1)
-      if (length(col) == 3L) limits <- c(-1, 1) * max(1, abs(limits))
+      if (length(col) == 3L) {
+        limits <- c(-1, 1) * max(1, abs(limits))
+      }
       if (diff(limits) == 0) limits <- limits + c(-0.5, 0.5)
     }
-    col <- circlize::colorRamp2(seq(limits[1], limits[2], length.out = length(col)), col)
+    col <- circlize::colorRamp2(
+      seq(limits[1], limits[2], length.out = length(col)),
+      col
+    )
   }
   cell_fun <- if (is.null(cell_labels)) {
     NULL
   } else {
     function(j, i, x, y, width, height, fill) {
       label <- cell_labels[i, j]
-      if (!is.na(label)) grid::grid.text(label, x, y, gp = grid::gpar(fontsize = 9))
+      if (!is.na(label)) {
+        grid::grid.text(label, x, y, gp = grid::gpar(fontsize = 9))
+      }
     }
   }
   ht <- ComplexHeatmap::Heatmap(
     mat,
-    name = name, col = col, na_col = "grey95",
-    cluster_rows = FALSE, cluster_columns = FALSE,
-    row_names_side = "left", column_names_rot = 45,
+    name = name,
+    col = col,
+    na_col = "grey95",
+    cluster_rows = FALSE,
+    cluster_columns = FALSE,
+    row_names_side = "left",
+    column_names_rot = 45,
     row_names_gp = grid::gpar(fontsize = 10),
     column_names_gp = grid::gpar(fontsize = 10),
     rect_gp = grid::gpar(col = "grey90", lwd = 0.6),
-    row_title = row_title, column_title = column_title,
-    column_title_side = "bottom", cell_fun = cell_fun, ...
+    row_title = row_title,
+    column_title = column_title,
+    column_title_side = "bottom",
+    cell_fun = cell_fun,
+    ...
   )
   ht <- square_heatmap_cells(ht)
-  grob <- grid::grid.grabExpr(ComplexHeatmap::draw(ht, newpage = FALSE), wrap = TRUE)
+  grob <- grid::grid.grabExpr(
+    ComplexHeatmap::draw(ht, newpage = FALSE),
+    wrap = TRUE
+  )
   plot <- patchwork::wrap_elements(plot = grob)
-  if (!is.null(title)) plot <- plot + ggplot2::ggtitle(title)
+  if (!is.null(title)) {
+    plot <- plot + ggplot2::ggtitle(title)
+  }
   attr(plot, "Heatmap") <- ht
   attr(plot, "grob") <- grob
   plot
@@ -1172,11 +1274,16 @@ print.network_heatmap_grid <- function(x, ...) {
   invisible(x)
 }
 
-register_network_heatmap_grid_draw_method <- function(where = topenv(parent.frame())) {
+register_network_heatmap_grid_draw_method <- function(
+  where = topenv(parent.frame())
+) {
   if (!isTRUE(thisutils::check_pkg_status("ComplexHeatmap"))) {
     return(invisible(FALSE))
   }
-  methods::setOldClass(c("network_heatmap_grid", "gTree", "grob", "gDesc"), where = where)
+  methods::setOldClass(
+    c("network_heatmap_grid", "gTree", "grob", "gDesc"),
+    where = where
+  )
   draw_generic <- thisutils::get_namespace_fun("ComplexHeatmap", "draw")
   methods::setMethod(
     draw_generic,
@@ -1287,7 +1394,8 @@ build_network_heatmap <- function(
       type = "discrete"
     )
     row_anno_type <- match.arg(row_anno_type)
-    row_anno <- switch(row_anno_type,
+    row_anno <- switch(
+      row_anno_type,
       "boxplot" = ComplexHeatmap::rowAnnotation(
         " " = ComplexHeatmap::anno_boxplot(
           weight_matrix,
@@ -1356,7 +1464,8 @@ build_network_heatmap <- function(
       type = "discrete"
     )
     column_anno_type <- match.arg(column_anno_type)
-    column_anno <- switch(column_anno_type,
+    column_anno <- switch(
+      column_anno_type,
       "boxplot" = ComplexHeatmap::columnAnnotation(
         " " = ComplexHeatmap::anno_boxplot(
           weight_matrix,

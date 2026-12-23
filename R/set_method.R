@@ -30,10 +30,12 @@ setMethod(
 setMethod(
   f = "GetNetwork",
   signature = "Seurat",
-  definition = function(object,
-                        network = DefaultNetwork(object),
-                        celltypes = NULL,
-                        ...) {
+  definition = function(
+    object,
+    network = DefaultNetwork(object),
+    celltypes = NULL,
+    ...
+  ) {
     network <- csn_resolve_network(
       object,
       network = network,
@@ -61,10 +63,12 @@ setMethod(
 setMethod(
   f = "GetNetwork",
   signature = "CSNObject",
-  definition = function(object,
-                        network = DefaultNetwork(object),
-                        celltypes = NULL,
-                        ...) {
+  definition = function(
+    object,
+    network = DefaultNetwork(object),
+    celltypes = NULL,
+    ...
+  ) {
     if (!is.null(celltypes)) {
       return(
         lapply(
@@ -123,10 +127,12 @@ setMethod(
 setMethod(
   f = "NetworkModules",
   signature = "Seurat",
-  definition = function(object,
-                        network = DefaultNetwork(object),
-                        celltypes = NULL,
-                        ...) {
+  definition = function(
+    object,
+    network = DefaultNetwork(object),
+    celltypes = NULL,
+    ...
+  ) {
     networks <- GetNetwork(
       object,
       network = network,
@@ -142,10 +148,12 @@ setMethod(
 setMethod(
   f = "NetworkModules",
   signature = "CSNObject",
-  definition = function(object,
-                        network = DefaultNetwork(object),
-                        celltypes = NULL,
-                        ...) {
+  definition = function(
+    object,
+    network = DefaultNetwork(object),
+    celltypes = NULL,
+    ...
+  ) {
     networks <- GetNetwork(
       object,
       network = network,
@@ -196,10 +204,12 @@ setMethod(
 setMethod(
   f = "NetworkParams",
   signature = "Seurat",
-  definition = function(object,
-                        network = DefaultNetwork(object),
-                        celltypes = NULL,
-                        ...) {
+  definition = function(
+    object,
+    network = DefaultNetwork(object),
+    celltypes = NULL,
+    ...
+  ) {
     networks <- GetNetwork(
       object,
       network = network,
@@ -215,10 +225,12 @@ setMethod(
 setMethod(
   f = "NetworkParams",
   signature = "CSNObject",
-  definition = function(object,
-                        network = DefaultNetwork(object),
-                        celltypes = NULL,
-                        ...) {
+  definition = function(
+    object,
+    network = DefaultNetwork(object),
+    celltypes = NULL,
+    ...
+  ) {
     networks <- GetNetwork(
       object,
       network = network,
@@ -234,7 +246,8 @@ setMethod(
     }
     return(
       lapply(
-        networks, function(net) NetworkParams(net)
+        networks,
+        function(net) NetworkParams(net)
       )
     )
   }
@@ -249,11 +262,13 @@ setMethod(
 setMethod(
   f = "NetworkGraph",
   signature = "Seurat",
-  definition = function(object,
-                        network = DefaultNetwork(object),
-                        graph = "module_graph",
-                        celltypes = NULL,
-                        ...) {
+  definition = function(
+    object,
+    network = DefaultNetwork(object),
+    graph = "module_graph",
+    celltypes = NULL,
+    ...
+  ) {
     networks <- GetNetwork(
       object,
       network = network,
@@ -269,11 +284,13 @@ setMethod(
 setMethod(
   f = "NetworkGraph",
   signature = "CSNObject",
-  definition = function(object,
-                        network = DefaultNetwork(object),
-                        graph = "module_graph",
-                        celltypes = NULL,
-                        ...) {
+  definition = function(
+    object,
+    network = DefaultNetwork(object),
+    graph = "module_graph",
+    celltypes = NULL,
+    ...
+  ) {
     networks <- GetNetwork(
       object,
       network = network,
@@ -301,9 +318,7 @@ setMethod(
 setMethod(
   f = "NetworkGraph",
   signature = "Network",
-  definition = function(object,
-                        graph = "module_graph",
-                        ...) {
+  definition = function(object, graph = "module_graph", ...) {
     if (!graph %in% names(object@graphs)) {
       log_message(
         "The requested graph {.val {graph}} does not exist. Try running {.fn get_network_graph} again",
@@ -322,16 +337,20 @@ setMethod(
 setMethod(
   f = "GeneRanks",
   signature = "Seurat",
-  definition = function(object,
-                        network = DefaultNetwork(object),
-                        celltypes = NULL,
-                        ...) {
+  definition = function(
+    object,
+    network = DefaultNetwork(object),
+    celltypes = NULL,
+    ...
+  ) {
     networks <- GetNetwork(object, network = network, celltypes = celltypes)
     if (is.null(networks)) {
       return(NULL)
     }
     out <- lapply(networks, function(net) GeneRanks(net, ...))
-    if (!is.null(names(networks))) names(out) <- names(networks)
+    if (!is.null(names(networks))) {
+      names(out) <- names(networks)
+    }
     out
   }
 )
@@ -339,16 +358,20 @@ setMethod(
 setMethod(
   f = "GeneRanks",
   signature = "CSNObject",
-  definition = function(object,
-                        network = DefaultNetwork(object),
-                        celltypes = NULL,
-                        ...) {
+  definition = function(
+    object,
+    network = DefaultNetwork(object),
+    celltypes = NULL,
+    ...
+  ) {
     networks <- GetNetwork(object, network = network, celltypes = celltypes)
     if (is.null(networks)) {
       return(NULL)
     }
     out <- lapply(networks, function(net) GeneRanks(net, ...))
-    if (!is.null(names(networks))) names(out) <- names(networks)
+    if (!is.null(names(networks))) {
+      names(out) <- names(networks)
+    }
     out
   }
 )
@@ -371,10 +394,12 @@ setMethod(
 setMethod(
   f = "ShortestPaths",
   signature = "Seurat",
-  definition = function(object,
-                        network = DefaultNetwork(object),
-                        celltypes = NULL,
-                        ...) {
+  definition = function(
+    object,
+    network = DefaultNetwork(object),
+    celltypes = NULL,
+    ...
+  ) {
     state <- read_csn_state(object)
     res <- state$shortest_paths %ss% NULL
     if (is.null(res) || is.null(res[[network]])) {
@@ -391,10 +416,12 @@ setMethod(
 setMethod(
   f = "ShortestPaths",
   signature = "CSNObject",
-  definition = function(object,
-                        network = DefaultNetwork(object),
-                        celltypes = NULL,
-                        ...) {
+  definition = function(
+    object,
+    network = DefaultNetwork(object),
+    celltypes = NULL,
+    ...
+  ) {
     res <- tryCatch(object@metadata$shortest_paths, error = function(e) NULL)
     if (is.null(res) || is.null(res[[network]])) {
       return(NULL)
@@ -424,9 +451,7 @@ setMethod(
 setMethod(
   f = "EdgeUniqueness",
   signature = "Seurat",
-  definition = function(object,
-                        network = DefaultNetwork(object),
-                        ...) {
+  definition = function(object, network = DefaultNetwork(object), ...) {
     state <- read_csn_state(object)
     res <- state$edge_uniqueness %ss% NULL
     if (is.null(res) || is.null(res[[network]])) {
@@ -439,9 +464,7 @@ setMethod(
 setMethod(
   f = "EdgeUniqueness",
   signature = "CSNObject",
-  definition = function(object,
-                        network = DefaultNetwork(object),
-                        ...) {
+  definition = function(object, network = DefaultNetwork(object), ...) {
     res <- tryCatch(object@metadata$edge_uniqueness, error = function(e) NULL)
     if (is.null(res) || is.null(res[[network]])) {
       return(NULL)
@@ -458,9 +481,7 @@ setMethod(
 setMethod(
   f = "ExtractGenesTransition",
   signature = "Seurat",
-  definition = function(object,
-                        network = DefaultNetwork(object),
-                        ...) {
+  definition = function(object, network = DefaultNetwork(object), ...) {
     state <- read_csn_state(object)
     res <- state$extract_genes_transition %ss% NULL
     if (is.null(res) || is.null(res[[network]])) {
@@ -473,10 +494,11 @@ setMethod(
 setMethod(
   f = "ExtractGenesTransition",
   signature = "CSNObject",
-  definition = function(object,
-                        network = DefaultNetwork(object),
-                        ...) {
-    res <- tryCatch(object@metadata$extract_genes_transition, error = function(e) NULL)
+  definition = function(object, network = DefaultNetwork(object), ...) {
+    res <- tryCatch(
+      object@metadata$extract_genes_transition,
+      error = function(e) NULL
+    )
     if (is.null(res) || is.null(res[[network]])) {
       return(NULL)
     }
@@ -545,11 +567,7 @@ setReplaceMethod(
 setMethod(
   f = "GetAssaySummary",
   signature = "Seurat",
-  definition = function(object,
-                        group_name,
-                        assay = NULL,
-                        verbose = TRUE,
-                        ...) {
+  definition = function(object, group_name, assay = NULL, verbose = TRUE, ...) {
     if (is.null(assay)) {
       assay <- object@active.assay
     }
@@ -558,12 +576,16 @@ setMethod(
     )$summary[[group_name]]
     if (is.null(smry)) {
       thisutils::log_message(
-        "summary of '", group_name, "' does not yet exist",
+        "summary of '",
+        group_name,
+        "' does not yet exist",
         verbose = verbose,
         message_type = "warning"
       )
       thisutils::log_message(
-        "Summarizing information for '", group_name, "'",
+        "Summarizing information for '",
+        group_name,
+        "'",
         verbose = verbose
       )
       object <- aggregate_assay(
@@ -587,11 +609,7 @@ setMethod(
 setMethod(
   f = "GetAssaySummary",
   signature = "CSNObject",
-  definition = function(object,
-                        group_name,
-                        assay = NULL,
-                        verbose = TRUE,
-                        ...) {
+  definition = function(object, group_name, assay = NULL, verbose = TRUE, ...) {
     return(
       GetAssaySummary(
         object@data,
@@ -637,7 +655,8 @@ coef.CSNObject <- function(
   if (is.null(celltypes)) {
     return(
       lapply(
-        networks, function(net) {
+        networks,
+        function(net) {
           net@coefficients
         }
       )
@@ -654,10 +673,12 @@ coef.CSNObject <- function(
 setMethod(
   f = "metrics",
   signature = "Seurat",
-  definition = function(object,
-                        network = DefaultNetwork(object),
-                        celltypes = NULL,
-                        ...) {
+  definition = function(
+    object,
+    network = DefaultNetwork(object),
+    celltypes = NULL,
+    ...
+  ) {
     celltypes_all <- get_attribute(
       object,
       attribute = "celltypes"
@@ -690,10 +711,12 @@ setMethod(
 setMethod(
   f = "metrics",
   signature = "CSNObject",
-  definition = function(object,
-                        network = DefaultNetwork(object),
-                        celltypes = NULL,
-                        ...) {
+  definition = function(
+    object,
+    network = DefaultNetwork(object),
+    celltypes = NULL,
+    ...
+  ) {
     celltypes_all <- get_attribute(
       object,
       attribute = "celltypes"
@@ -752,8 +775,12 @@ print.Network <- function(x, ...) {
     n_tfs <- length(unique(modules_meta$tf))
   }
   cat(paste0(
-    "A Network object\n", "with ", n_tfs, " TFs and ",
-    n_genes, " targets"
+    "A Network object\n",
+    "with ",
+    n_tfs,
+    " TFs and ",
+    n_genes,
+    " targets"
   ))
   invisible(x)
 }
@@ -772,7 +799,9 @@ setMethod(
 print.Modules <- function(x, ...) {
   n_mods <- length(x@features$genes_pos)
   cat(paste0(
-    "A Modules object with ", n_mods, " TF modules"
+    "A Modules object with ",
+    n_mods,
+    " TF modules"
   ))
   invisible(x)
 }
@@ -792,8 +821,13 @@ print.Regions <- function(x, ...) {
   n_regs <- length(x@ranges)
   n_peaks <- length(unique(x@peaks))
   cat(paste0(
-    "A Regions object\n", "with ", n_regs, " candidate genomic regions ",
-    "in ", n_peaks, " peaks"
+    "A Regions object\n",
+    "with ",
+    n_regs,
+    " candidate genomic regions ",
+    "in ",
+    n_peaks,
+    " peaks"
   ))
   invisible(x)
 }
@@ -832,13 +866,18 @@ setMethod(
     if (!is.null(md) && !is.null(names(md)) && name %in% names(md)) {
       return(md[[name]])
     }
-    if (!is.null(x@data) &&
-      methods::is(x@data, "Seurat") &&
-      !is.null(x@data@meta.data) &&
-      name %in% colnames(x@data@meta.data)) {
+    if (
+      !is.null(x@data) &&
+        methods::is(x@data, "Seurat") &&
+        !is.null(x@data@meta.data) &&
+        name %in% colnames(x@data@meta.data)
+    ) {
       return(x@data@meta.data[[name]])
     }
-    log_message("Unknown metadata field '{name}' for CSNObject", message_type = "error")
+    log_message(
+      "Unknown metadata field '{name}' for CSNObject",
+      message_type = "error"
+    )
   }
 )
 
@@ -848,9 +887,13 @@ setMethod(
 print.CSNObject <- function(x, ...) {
   seurat <- x@data
   assays <- tryCatch(names(seurat@assays), error = function(e) character(0))
-  active_assay <- tryCatch(seurat@active.assay, error = function(e) NA_character_)
+  active_assay <- tryCatch(seurat@active.assay, error = function(e) {
+    NA_character_
+  })
   n_cells <- tryCatch(ncol(seurat), error = function(e) NA_integer_)
-  n_features <- tryCatch(nrow(seurat[[active_assay]]), error = function(e) NA_integer_)
+  n_features <- tryCatch(nrow(seurat[[active_assay]]), error = function(e) {
+    NA_integer_
+  })
   celltypes <- csn_celltypes(x)
 
   active_network <- DefaultNetwork(x)
@@ -939,7 +982,8 @@ print.CSNObject <- function(x, ...) {
             "%-*s: %*d edges (%*d regulators -> %*d targets)",
             ct_width,
             ct,
-            w_edges, n_edges_vec[i],
+            w_edges,
+            n_edges_vec[i],
             w_out_reg,
             out_reg_vec[i],
             w_out_tar,
@@ -1045,7 +1089,12 @@ process_csn <- function(
         r_squared_threshold = r_squared_threshold
       )
       if (methods::is(object, "Seurat")) {
-        object <- csn_set_network_entry(object, active_network, celltype, network)
+        object <- csn_set_network_entry(
+          object,
+          active_network,
+          celltype,
+          network
+        )
       } else {
         object@networks[[active_network]][[celltype]] <- network
       }
@@ -1065,11 +1114,13 @@ process_csn <- function(
 setMethod(
   "export_csn",
   signature = "Seurat",
-  function(object,
-           active_network = NULL,
-           celltypes = NULL,
-           weight_cutoff = NULL,
-           ...) {
+  function(
+    object,
+    active_network = NULL,
+    celltypes = NULL,
+    weight_cutoff = NULL,
+    ...
+  ) {
     active_network <- active_network %ss% DefaultNetwork(object)
     net_all <- GetNetwork(object, network = active_network)
     if (is.null(net_all)) {
@@ -1098,11 +1149,13 @@ setMethod(
 setMethod(
   "export_csn",
   signature = "CSNObject",
-  function(object,
-           active_network = NULL,
-           celltypes = NULL,
-           weight_cutoff = NULL,
-           ...) {
+  function(
+    object,
+    active_network = NULL,
+    celltypes = NULL,
+    weight_cutoff = NULL,
+    ...
+  ) {
     active_network <- active_network %ss% DefaultNetwork(object)
     net_all <- object@networks[[active_network]]
 
@@ -1130,9 +1183,7 @@ setMethod(
 setMethod(
   "export_csn",
   signature = "Network",
-  function(object,
-           weight_cutoff = NULL,
-           ...) {
+  function(object, weight_cutoff = NULL, ...) {
     network <- methods::slot(object, "network")
 
     if (is.null(network)) {

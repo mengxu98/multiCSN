@@ -12,7 +12,8 @@ extract_genes <- function(
 ) {
   if (common_regulators) {
     regulators_list <- map_list(
-      network_list, function(x) {
+      network_list,
+      function(x) {
         regulators <- x$regulator
         regulators[!duplicated(regulators)]
       }
@@ -25,22 +26,28 @@ extract_genes <- function(
 
   if (is.list(network_list)) {
     genes_list <- map_list(
-      network_list, function(x) {
+      network_list,
+      function(x) {
         regulators_list <- x$regulator
         regulators_list <- regulators_list[!duplicated(regulators_list)]
 
         if (common_regulators) {
           if (is.null(regulators)) {
-            regulators <- regulators_common[1:min(top_regulators_num, length(regulators_common))]
+            regulators <- regulators_common[
+              1:min(top_regulators_num, length(regulators_common))
+            ]
           }
         } else {
           if (is.null(regulators)) {
-            regulators <- regulators_list[1:min(top_regulators_num, length(regulators_list))]
+            regulators <- regulators_list[
+              1:min(top_regulators_num, length(regulators_list))
+            ]
           }
         }
 
         targets_list <- map_dfr_list(
-          regulators, function(g) {
+          regulators,
+          function(g) {
             x_g <- inferCSN::network_format(
               x,
               regulators = g,
@@ -111,7 +118,8 @@ extract_genes_transition_list <- function(
       )
       if (common_regulators && common_targets) {
         targets_list <- map_list(
-          transition_networks_list_sub, function(x) {
+          transition_networks_list_sub,
+          function(x) {
             targets <- x$target
             targets[!duplicated(targets)]
           }
@@ -182,14 +190,16 @@ setGeneric(
 setMethod(
   "extract_genes_transition",
   signature(object = "list"),
-  function(object,
-           regulators = NULL,
-           targets = NULL,
-           transition_networks = NULL,
-           top_regulators_num = 5,
-           top_targets_num = 5,
-           common_regulators = TRUE,
-           common_targets = TRUE) {
+  function(
+    object,
+    regulators = NULL,
+    targets = NULL,
+    transition_networks = NULL,
+    top_regulators_num = 5,
+    top_targets_num = 5,
+    common_regulators = TRUE,
+    common_targets = TRUE
+  ) {
     extract_genes_transition_list(
       object,
       regulators,
@@ -212,17 +222,19 @@ setMethod(
 setMethod(
   "extract_genes_transition",
   signature(object = "Seurat"),
-  function(object,
-           network = NULL,
-           celltypes = NULL,
-           weight_cutoff = NULL,
-           regulators = NULL,
-           targets = NULL,
-           transition_networks = NULL,
-           top_regulators_num = 5,
-           top_targets_num = 5,
-           common_regulators = TRUE,
-           common_targets = TRUE) {
+  function(
+    object,
+    network = NULL,
+    celltypes = NULL,
+    weight_cutoff = NULL,
+    regulators = NULL,
+    targets = NULL,
+    transition_networks = NULL,
+    top_regulators_num = 5,
+    top_targets_num = 5,
+    common_regulators = TRUE,
+    common_targets = TRUE
+  ) {
     network <- csn_resolve_network(
       object,
       network = network,
@@ -233,9 +245,14 @@ setMethod(
     )
     nets <- GetNetwork(object, network = network)
     if (is.null(nets) || !is.list(nets) || length(nets) == 0) {
-      log_message("No networks found for the specified network", message_type = "error")
+      log_message(
+        "No networks found for the specified network",
+        message_type = "error"
+      )
     }
-    if (is.null(celltypes)) celltypes <- names(nets)
+    if (is.null(celltypes)) {
+      celltypes <- names(nets)
+    }
     celltypes <- intersect(celltypes, names(nets))
     network_list <- lapply(celltypes, function(sid) {
       df <- export_csn(nets[[sid]], weight_cutoff = weight_cutoff)

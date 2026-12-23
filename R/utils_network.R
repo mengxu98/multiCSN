@@ -13,7 +13,8 @@ compute_pagerank <- function(
   targets = NULL
 ) {
   ranked_networks <- sapply(
-    names(networks_list), function(x) NULL
+    names(networks_list),
+    function(x) NULL
   )
   for (net in names(networks_list)) {
     ranked_networks[[net]] <- calculate_gene_rank(
@@ -89,11 +90,16 @@ compute_betweenness_degree <- function(
 add_interaction_type <- function(network) {
   if (is.data.frame(network)) {
     if (!("weight" %in% names(network))) {
-      log_message("Missing 'weight' information. Run {.arg inferCSN} first", message_type = "error")
+      log_message(
+        "Missing 'weight' information. Run {.arg inferCSN} first",
+        message_type = "error"
+      )
     } else {
       network_add <- network
       network_add$interaction <- ifelse(
-        network_add$weight < 0, "Repression", "Activation"
+        network_add$weight < 0,
+        "Repression",
+        "Activation"
       )
     }
   } else if (is.list(network)) {
@@ -190,12 +196,16 @@ pre_pseudotime_matrix <- function(
   pt_matrix <- matrix
 
   pt_matrix <- t(apply(
-    pt_matrix, 1, function(x) {
+    pt_matrix,
+    1,
+    function(x) {
       stats::smooth.spline(x, df = 3)$y
     }
   ))
   pt_matrix <- t(apply(
-    pt_matrix, 1, function(x) {
+    pt_matrix,
+    1,
+    function(x) {
       (x - mean(x)) / stats::sd(x)
     }
   ))
@@ -245,7 +255,8 @@ find_communities <- function(
   } else if (is.list(network_table)) {
     if (use_weights) {
       graphs <- lapply(
-        network_table, function(x) {
+        network_table,
+        function(x) {
           igraph::graph_from_data_frame(
             x[, c("regulator", "target", "weight")],
             directed = directed
@@ -253,7 +264,8 @@ find_communities <- function(
         }
       )
       communities <- lapply(
-        graphs, function(x) {
+        graphs,
+        function(x) {
           weights <- igraph::edge_attr(x, "weight")
           c <- as.data.frame(
             as.table(
@@ -268,7 +280,8 @@ find_communities <- function(
       )
     } else {
       graphs <- lapply(
-        network_table, function(x) {
+        network_table,
+        function(x) {
           igraph::graph_from_data_frame(x, directed = FALSE)
         }
       )

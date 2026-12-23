@@ -1,19 +1,31 @@
 test_that("asymmetric confusion counts retain their row and column meaning", {
   pred_data <- list(predictor_binary = c(1, 0, 0), true_label = c(1, 1, 0))
-  expect_equal(binary_counts_from_pred_data(pred_data), c(TN = 1, FP = 0, FN = 1, TP = 1))
+  expect_equal(
+    binary_counts_from_pred_data(pred_data),
+    c(TN = 1, FP = 0, FN = 1, TP = 1)
+  )
   truth <- data.frame(regulator = c("a", "b"), target = c("b", "c"))
-  pred <- data.frame(regulator = c("a", "a"), target = c("b", "c"), weight = c(3, 2))
+  pred <- data.frame(
+    regulator = c("a", "a"),
+    target = c("b", "c"),
+    weight = c(3, 2)
+  )
   expect_equal(calculate_precision(pred, truth)$metrics$Value, 1)
   expect_equal(calculate_recall(pred, truth)$metrics$Value, 0.5)
 })
 
 test_that("EPR uses a fixed candidate pool and actual tie-expanded predictions", {
   truth <- data.frame(regulator = c("a", "b", "c"), target = c("b", "c", "a"))
-  short <- data.frame(regulator = c("x", "a"), target = c("y", "b"), weight = c(100, -5))
+  short <- data.frame(
+    regulator = c("x", "a"),
+    target = c("y", "b"),
+    weight = c(100, -5)
+  )
   expect_equal(calculate_epr(short, truth)$metrics$Value, 2)
   tied <- data.frame(
     regulator = c("a", "b", "a", "c"),
-    target = c("b", "c", "c", "b"), weight = c(5, 4, 4, 4)
+    target = c("b", "c", "c", "b"),
+    weight = c(5, 4, 4, 4)
   )
   expect_equal(calculate_epr(tied, truth)$metrics$Value, 1)
   expect_equal(calculate_epr(tied[c(4, 3, 2, 1), ], truth)$metrics$Value, 1)
@@ -43,16 +55,25 @@ test_that("feedback motif counts use the actual cycle list", {
 })
 
 test_that("Youden ties select the highest threshold deterministically", {
-  expect_equal(select_best_binary_threshold(10:1, rep(c(1, 0), 5))$threshold, 10)
+  expect_equal(
+    select_best_binary_threshold(10:1, rep(c(1, 0), 5))$threshold,
+    10
+  )
 })
 
 test_that("single-class candidate pools do not turn empty predictions positive", {
-  empty <- data.frame(regulator = character(), target = character(), weight = numeric())
+  empty <- data.frame(
+    regulator = character(),
+    target = character(),
+    weight = numeric()
+  )
   truth <- data.frame(regulator = "A", target = "B")
   zero <- transform(truth, weight = 0)
   binary_metrics <- c("Precision", "Recall", "F1", "Accuracy", "JI", "SI")
   for (pred in list(empty, zero)) {
-    metrics <- suppressWarnings(calculate_metrics(pred, truth, tf_edges = TRUE)$metrics)
+    metrics <- suppressWarnings(
+      calculate_metrics(pred, truth, tf_edges = TRUE)$metrics
+    )
     expect_equal(metrics$Value[metrics$Metric %in% binary_metrics], rep(0, 6))
     expect_equal(metrics$Value[metrics$Metric == "EPR"], 0)
     expect_true(is.na(metrics$Value[metrics$Metric == "AUROC"]))
@@ -60,9 +81,16 @@ test_that("single-class candidate pools do not turn empty predictions positive",
     metrics <- suppressWarnings(calculate_metrics(pred, both)$metrics)
     expect_equal(metrics$Value[metrics$Metric %in% binary_metrics], rep(0, 6))
   }
-  expect_false(any(select_best_binary_threshold(c(2, 1), c(0, 0))$predicted_positive))
-  expect_false(any(select_best_binary_threshold(c(2, 1), c(1, 1))$predicted_positive))
-  expect_length(select_best_binary_threshold(numeric(), integer())$predicted_positive, 0)
+  expect_false(any(
+    select_best_binary_threshold(c(2, 1), c(0, 0))$predicted_positive
+  ))
+  expect_false(any(
+    select_best_binary_threshold(c(2, 1), c(1, 1))$predicted_positive
+  ))
+  expect_length(
+    select_best_binary_threshold(numeric(), integer())$predicted_positive,
+    0
+  )
 })
 
 test_that("control characters in endpoints do not collide in R edge matching", {
@@ -113,10 +141,15 @@ test_that("path statistics retain original endpoints containing control characte
 
 test_that("signed EPR distinguishes missing truth from empty predictions", {
   truth <- data.frame(
-    regulator = c("a", "b", "c"), target = c("b", "c", "a"),
+    regulator = c("a", "b", "c"),
+    target = c("b", "c", "a"),
     type = c("+", "-", "-")
   )
-  pred <- data.frame(regulator = character(), target = character(), weight = numeric())
+  pred <- data.frame(
+    regulator = character(),
+    target = character(),
+    weight = numeric()
+  )
   expect_equal(calculate_signed_epr(pred, truth)$metrics$Value, c(0, 0))
   truth$type <- "+"
   expect_true(is.na(calculate_signed_epr(pred, truth)$metrics$Value[2]))

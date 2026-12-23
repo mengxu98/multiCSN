@@ -98,7 +98,9 @@ get_celltype_specific_genes <- function(
     mean_expr_ct_all <- Matrix::rowMeans(expr_ct)
     mean_expr_ct_sel <- mean_expr_ct_all[genes_prop_keep_idx]
 
-    genes_mean_keep_idx <- genes_prop_keep_idx[mean_expr_ct_sel >= min_mean_expr]
+    genes_mean_keep_idx <- genes_prop_keep_idx[
+      mean_expr_ct_sel >= min_mean_expr
+    ]
 
     if (length(genes_mean_keep_idx) == 0) {
       log_message(
@@ -123,7 +125,6 @@ get_celltype_specific_genes <- function(
       )
       next
     }
-
 
     expr_ct_all <- expr_data[, cells_ct_idx, drop = FALSE]
     mu_ct_all <- Matrix::rowMeans(expr_ct_all)

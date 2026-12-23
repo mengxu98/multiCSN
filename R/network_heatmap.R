@@ -17,7 +17,12 @@ plot_dynamic_network <- function(
   network_order = NULL,
   weight_threshold = NULL
 ) {
-  check_r(c("ggnetwork", "gridExtra", "igraph"), install = FALSE, strict = TRUE, verbose = FALSE)
+  check_r(
+    c("ggnetwork", "gridExtra", "igraph"),
+    install = FALSE,
+    strict = TRUE,
+    verbose = FALSE
+  )
   network <- normalize_state_data(network)
   plot_list <- list()
 
@@ -34,7 +39,9 @@ plot_dynamic_network <- function(
       network_table <- network_table[network_table$regulator %in% regulators, ]
     }
     if (!is.null(weight_threshold)) {
-      network_table <- network_table[abs(network_table$weight) > weight_threshold, ]
+      network_table <- network_table[
+        abs(network_table$weight) > weight_threshold,
+      ]
     }
     network_table$interaction <- "Activation"
     network_table$interaction[network_table$weight < 0] <- "Repression"
@@ -46,8 +53,14 @@ plot_dynamic_network <- function(
     layout <- igraph::layout_with_fr(net)
     rownames(layout) <- igraph::V(net)$name
     layout_ordered <- layout[igraph::V(net)$name, ]
-    network_plot_data <- ggnetwork::ggnetwork(net, layout = layout_ordered, cell.jitter = 0)
-    network_plot_data$is_regulator <- as.character(network_plot_data$name %in% regulators)
+    network_plot_data <- ggnetwork::ggnetwork(
+      net,
+      layout = layout_ordered,
+      cell.jitter = 0
+    )
+    network_plot_data$is_regulator <- as.character(
+      network_plot_data$name %in% regulators
+    )
 
     cols <- c("Activation" = "blue", "Repression" = "red")
     plot_list[[i]] <- ggplot() +
@@ -122,7 +135,12 @@ plot_detail_network <- function(
   communities = NULL,
   compute_betweenness = TRUE
 ) {
-  check_r(c("RColorBrewer", "ggnetwork", "gridExtra", "igraph"), install = FALSE, strict = TRUE, verbose = FALSE)
+  check_r(
+    c("RColorBrewer", "ggnetwork", "gridExtra", "igraph"),
+    install = FALSE,
+    strict = TRUE,
+    verbose = FALSE
+  )
   network <- normalize_state_data(network)
   communities <- normalize_state_data(communities)
   plot_list <- list()
@@ -141,9 +159,14 @@ plot_detail_network <- function(
     }
   }
 
-  if (any(sapply(network, function(x) {
-    ("interaction" %in% names(x))
-  }) == FALSE)) {
+  if (
+    any(
+      sapply(network, function(x) {
+        ("interaction" %in% names(x))
+      }) ==
+        FALSE
+    )
+  ) {
     network <- add_interaction_type(network)
   }
 
@@ -163,7 +186,12 @@ plot_detail_network <- function(
       next
     }
 
-    network_table <- network_table[, c("regulator", "target", "weight", "interaction")]
+    network_table <- network_table[, c(
+      "regulator",
+      "target",
+      "weight",
+      "interaction"
+    )]
     network_table$weight <- abs(network_table$weight)
 
     net <- igraph::graph_from_data_frame(
@@ -219,7 +247,10 @@ plot_detail_network <- function(
       network_plot_data$name %in% regulators
     )
     if (compute_betweenness) {
-      network_plot_data$betweenness <- vtx_features$betweenness[match(network_plot_data$name, vtx_features$gene)]
+      network_plot_data$betweenness <- vtx_features$betweenness[match(
+        network_plot_data$name,
+        vtx_features$gene
+      )]
     }
     network_plot_data$communities <- as.factor(
       vtx_features$communities[match(network_plot_data$name, vtx_features$gene)]
@@ -300,10 +331,22 @@ plot_detail_network <- function(
 }
 
 ranked_network_genes <- function(ranks, column = "page_rank") {
-  genes <- if ("gene" %in% names(ranks)) as.character(ranks$gene) else rownames(ranks)
-  if (is.null(genes) || anyNA(genes) || anyDuplicated(genes) ||
-      !is.numeric(ranks[[column]]) || any(!is.finite(ranks[[column]]))) {
-    log_message("Supply unique genes and finite {.val {column}} scores in {.arg gene_ranks}", message_type = "error")
+  genes <- if ("gene" %in% names(ranks)) {
+    as.character(ranks$gene)
+  } else {
+    rownames(ranks)
+  }
+  if (
+    is.null(genes) ||
+      anyNA(genes) ||
+      anyDuplicated(genes) ||
+      !is.numeric(ranks[[column]]) ||
+      any(!is.finite(ranks[[column]]))
+  ) {
+    log_message(
+      "Supply unique genes and finite {.val {column}} scores in {.arg gene_ranks}",
+      message_type = "error"
+    )
   }
   genes[order(ranks[[column]], decreasing = TRUE)]
 }
@@ -335,10 +378,21 @@ plot_top_features <- function(
   network_order = NULL,
   method = "weight"
 ) {
-  check_r(c("ggnetwork", "igraph", "patchwork"), install = FALSE, strict = TRUE, verbose = FALSE)
-  if (is.null(names(network_list))) names(network_list) <- as.character(seq_along(network_list))
-  if (is.data.frame(gene_ranks) && length(network_list) == 1L) gene_ranks <- list(gene_ranks)
-  if (!is.null(gene_ranks) && is.null(names(gene_ranks))) names(gene_ranks) <- names(network_list)
+  check_r(
+    c("ggnetwork", "igraph", "patchwork"),
+    install = FALSE,
+    strict = TRUE,
+    verbose = FALSE
+  )
+  if (is.null(names(network_list))) {
+    names(network_list) <- as.character(seq_along(network_list))
+  }
+  if (is.data.frame(gene_ranks) && length(network_list) == 1L) {
+    gene_ranks <- list(gene_ranks)
+  }
+  if (!is.null(gene_ranks) && is.null(names(gene_ranks))) {
+    names(gene_ranks) <- names(network_list)
+  }
   network_list <- normalize_state_data(network_list)
   gene_ranks <- normalize_state_data(gene_ranks)
   plot_list <- list()
@@ -352,10 +406,16 @@ plot_top_features <- function(
   common_legend <- NULL
   for (state in names(network_list)) {
     network_table <- network_list[[state]]
-    if (is.null(network_table) || !nrow(network_table)) next
+    if (is.null(network_table) || !nrow(network_table)) {
+      next
+    }
     log_message("Plotting network {.val {state}}")
     if (method == "page_rank") {
-      ranks <- if (is.null(gene_ranks)) calculate_gene_rank(network_table) else gene_ranks[[state]]
+      ranks <- if (is.null(gene_ranks)) {
+        calculate_gene_rank(network_table)
+      } else {
+        gene_ranks[[state]]
+      }
       ranked <- ranked_network_genes(ranks)
     }
     top_regulators <- if (!is.null(regulators)) {
@@ -365,8 +425,12 @@ plot_top_features <- function(
     } else {
       unique(network_table$regulator)
     }
-    if (!is.null(regulators_num)) top_regulators <- utils::head(top_regulators, regulators_num)
-    if (!length(top_regulators)) next
+    if (!is.null(regulators_num)) {
+      top_regulators <- utils::head(top_regulators, regulators_num)
+    }
+    if (!length(top_regulators)) {
+      next
+    }
     network_table_plot <- map_dfr_list(top_regulators, function(x) {
       edges <- network_table[network_table$regulator == x, , drop = FALSE]
       selected <- if (!is.null(targets)) {
@@ -376,10 +440,14 @@ plot_top_features <- function(
       } else {
         unique(edges$target)
       }
-      if (!is.null(targets_num)) selected <- utils::head(selected, targets_num)
+      if (!is.null(targets_num)) {
+        selected <- utils::head(selected, targets_num)
+      }
       edges[edges$target %in% selected, , drop = FALSE]
     })
-    if (!nrow(network_table_plot)) next
+    if (!nrow(network_table_plot)) {
+      next
+    }
     i <- length(plot_list) + 1L
     network_table_plot <- add_interaction_type(network_table_plot)
     network_table_plot$weight <- abs(network_table_plot$weight)
@@ -391,9 +459,15 @@ plot_top_features <- function(
     layout <- igraph::layout_with_fr(net)
     rownames(layout) <- igraph::V(net)$name
     layout_ordered <- layout[igraph::V(net)$name, ]
-    network_plot_data <- ggnetwork::ggnetwork(net, layout = layout_ordered, cell.jitter = 0)
+    network_plot_data <- ggnetwork::ggnetwork(
+      net,
+      layout = layout_ordered,
+      cell.jitter = 0
+    )
 
-    network_plot_data$is_regulator <- as.character(network_plot_data$name %in% top_regulators)
+    network_plot_data$is_regulator <- as.character(
+      network_plot_data$name %in% top_regulators
+    )
 
     cols <- c("Activation" = "#3366cc", "Repression" = "#ff0066")
 
@@ -401,8 +475,10 @@ plot_top_features <- function(
       ggnetwork::geom_edges(
         data = network_plot_data,
         aes(
-          x = x, y = y,
-          xend = xend, yend = yend,
+          x = x,
+          y = y,
+          xend = xend,
+          yend = yend,
           color = interaction
         ),
         linewidth = 0.75,
@@ -439,35 +515,58 @@ plot_top_features <- function(
       ggnetwork::theme_blank() +
       ggtitle(state)
 
-    if (is.null(common_legend) | length(unique(network_table_plot$interaction)) == 2) {
+    if (
+      is.null(common_legend) |
+        length(unique(network_table_plot$interaction)) == 2
+    ) {
       common_legend <- get_legend(plot_list[[i]])
     }
 
     plot_list[[i]] <- plot_list[[i]] + theme(legend.position = "none")
   }
   if (!length(plot_list)) {
-    log_message("No edges match the selected regulators and targets", message_type = "error")
+    log_message(
+      "No edges match the selected regulators and targets",
+      message_type = "error"
+    )
   }
   plot_list$legend <- common_legend
 
   patchwork::wrap_plots(plot_list)
 }
 
-select_target_networks <- function(network, targets, gene_ranks, weight_column, regulators_num) {
+select_target_networks <- function(
+  network,
+  targets,
+  gene_ranks,
+  weight_column,
+  regulators_num
+) {
   ktgraph <- list()
   for (state in names(network)) {
     network_table <- network[[state]]
     tgs <- intersect(targets, network_table$target)
-    if (!length(tgs)) next
+    if (!length(tgs)) {
+      next
+    }
     ranks <- gene_ranks[[state]]
-    if (is.null(ranks) && weight_column == "page_rank") ranks <- calculate_gene_rank(network_table)
+    if (is.null(ranks) && weight_column == "page_rank") {
+      ranks <- calculate_gene_rank(network_table)
+    }
     by_gene <- weight_column %in% names(ranks)
     if (by_gene) {
       ranked <- ranked_network_genes(ranks, weight_column)
     } else if (!weight_column %in% names(network_table)) {
-      log_message("Unknown {.arg weight_column} {.val {weight_column}}", message_type = "error")
+      log_message(
+        "Unknown {.arg weight_column} {.val {weight_column}}",
+        message_type = "error"
+      )
     }
-    network_table$interaction <- ifelse(network_table$weight < 0, "Repression", "Activation")
+    network_table$interaction <- ifelse(
+      network_table$weight < 0,
+      "Repression",
+      "Activation"
+    )
     ktgraph[[state]] <- map_dfr_list(tgs, function(target) {
       edges <- network_table[network_table$target == target, , drop = FALSE]
       if (by_gene) {
@@ -475,18 +574,30 @@ select_target_networks <- function(network, targets, gene_ranks, weight_column, 
       } else {
         rows <- order(edges[[weight_column]], decreasing = TRUE)
       }
-      edges[utils::head(rows, regulators_num), c("regulator", "target", "interaction"), drop = FALSE]
+      edges[
+        utils::head(rows, regulators_num),
+        c("regulator", "target", "interaction"),
+        drop = FALSE
+      ]
     })
   }
   ktgraph <- Filter(function(edges) nrow(edges) > 0L, ktgraph)
-  if (!length(ktgraph)) log_message("No matching target edges", message_type = "error")
+  if (!length(ktgraph)) {
+    log_message("No matching target edges", message_type = "error")
+  }
   ktgraph
 }
 
 state_expression <- function(states, state, index) {
-  if (is.null(states)) return(NULL)
-  if (is.data.frame(states$mean_expression)) return(states$mean_expression)
-  if (!is.null(names(states))) return(states[[state]]$mean_expression)
+  if (is.null(states)) {
+    return(NULL)
+  }
+  if (is.data.frame(states$mean_expression)) {
+    return(states$mean_expression)
+  }
+  if (!is.null(names(states))) {
+    return(states[[state]]$mean_expression)
+  }
   if (!is.na(index) && index <= length(states)) states[[index]]$mean_expression
 }
 
@@ -519,7 +630,12 @@ plot_targets_with_top_regulators_detail <- function(
   layout_alg = "fr",
   declutter = TRUE
 ) {
-  check_r(c("ggnetwork", "gridExtra", "igraph"), install = FALSE, strict = TRUE, verbose = FALSE)
+  check_r(
+    c("ggnetwork", "gridExtra", "igraph"),
+    install = FALSE,
+    strict = TRUE,
+    verbose = FALSE
+  )
   network <- normalize_state_data(network)
   original_order <- names(network)
   states_list <- normalize_state_data(states_list)
@@ -531,17 +647,23 @@ plot_targets_with_top_regulators_detail <- function(
     network <- network[network_order]
   }
 
-
-  ktgraph <- select_target_networks(network, targets, gene_ranks, weight_column, regulators_num)
+  ktgraph <- select_target_networks(
+    network,
+    targets,
+    gene_ranks,
+    weight_column,
+    regulators_num
+  )
   network <- network[names(ktgraph)]
-
 
   if (fixed_layout) {
     agg <- dplyr::bind_rows(ktgraph)[, c("regulator", "target", "interaction")]
     agg <- agg[!duplicated(agg), ]
     agg <- igraph::graph_from_data_frame(agg, directed = FALSE)
-    agg <- igraph::delete_vertices(agg, v = igraph::V(agg)$name[is.na(igraph::V(agg)$name)])
-
+    agg <- igraph::delete_vertices(
+      agg,
+      v = igraph::V(agg)$name[is.na(igraph::V(agg)$name)]
+    )
 
     if (layout_alg == "sugiyama") {
       layout <- igraph::layout_with_sugiyama(agg)
@@ -560,7 +682,10 @@ plot_targets_with_top_regulators_detail <- function(
       rownames(agg_vtcs) <- agg_vtcs$name
       agg_vtcs$avg_state <- NA
       for (row in rownames(agg_vtcs)) {
-        agg_vtcs[row, "avg_state"] <- mean(which(sapply(temp_splits, FUN = function(x) row %in% x)))
+        agg_vtcs[row, "avg_state"] <- mean(which(sapply(
+          temp_splits,
+          FUN = function(x) row %in% x
+        )))
       }
 
       layout[, 1] <- jitter(agg_vtcs$avg_state, factor = 5)
@@ -571,78 +696,144 @@ plot_targets_with_top_regulators_detail <- function(
     rownames(layout) <- igraph::V(agg)$name
   }
 
-
   for (i in seq_along(network)) {
     state <- names(network)[i]
     edges_to_keep <- ktgraph[[state]]
-    mean_expression <- state_expression(states_list, state, match(state, original_order))
+    mean_expression <- state_expression(
+      states_list,
+      state,
+      match(state, original_order)
+    )
     if (is.null(mean_expression)) {
-      log_message("Missing expression data for {.val {state}}", message_type = "error")
+      log_message(
+        "Missing expression data for {.val {state}}",
+        message_type = "error"
+      )
     }
-
 
     if (fixed_layout) {
-      net <- igraph::graph_from_data_frame(edges_to_keep[, c("regulator", "target", "interaction")], directed = FALSE)
+      net <- igraph::graph_from_data_frame(
+        edges_to_keep[, c("regulator", "target", "interaction")],
+        directed = FALSE
+      )
 
-      addvtcs <- igraph::V(agg)$name[!(igraph::V(agg)$name %in% igraph::V(net)$name)]
-      net <- igraph::add_vertices(net, length(addvtcs), attr = list(name = addvtcs))
+      addvtcs <- igraph::V(agg)$name[
+        !(igraph::V(agg)$name %in% igraph::V(net)$name)
+      ]
+      net <- igraph::add_vertices(
+        net,
+        length(addvtcs),
+        attr = list(name = addvtcs)
+      )
     } else {
-      net <- igraph::graph_from_data_frame(edges_to_keep[, c("regulator", "target", "interaction")], directed = FALSE)
+      net <- igraph::graph_from_data_frame(
+        edges_to_keep[, c("regulator", "target", "interaction")],
+        directed = FALSE
+      )
     }
 
-
-    net <- igraph::delete_vertices(net, v = igraph::V(net)$name[is.na(igraph::V(net)$name)])
-    net <- igraph::delete_vertices(net, v = igraph::V(net)$name[igraph::V(net)$name == "NA"])
-
+    net <- igraph::delete_vertices(
+      net,
+      v = igraph::V(net)$name[is.na(igraph::V(net)$name)]
+    )
+    net <- igraph::delete_vertices(
+      net,
+      v = igraph::V(net)$name[igraph::V(net)$name == "NA"]
+    )
 
     endpoints <- state_endpoints(state)
     expression_from <- mean_expression[mean_expression$state == endpoints[1L], ]
     expression_to <- mean_expression[mean_expression$state == endpoints[2L], ]
     if (endpoints[1L] == endpoints[2L]) {
-      igraph::V(net)$expression <- expression_from$mean_expression[match(igraph::V(net)$name, expression_from$gene)]
+      igraph::V(net)$expression <- expression_from$mean_expression[match(
+        igraph::V(net)$name,
+        expression_from$gene
+      )]
     } else {
-      igraph::V(net)$expression <- ifelse(igraph::V(net)$name %in% edges_to_keep$regulator, expression_from$mean_expression[match(igraph::V(net)$name, expression_from$gene)], expression_to$mean_expression[match(igraph::V(net)$name, expression_to$gene)])
+      igraph::V(net)$expression <- ifelse(
+        igraph::V(net)$name %in% edges_to_keep$regulator,
+        expression_from$mean_expression[match(
+          igraph::V(net)$name,
+          expression_from$gene
+        )],
+        expression_to$mean_expression[match(
+          igraph::V(net)$name,
+          expression_to$gene
+        )]
+      )
     }
-
 
     if (fixed_layout) {
       layout_ordered <- layout[igraph::V(net)$name, ]
-      network_plot_data <- ggnetwork::ggnetwork(net, layout = layout_ordered, cell.jitter = 0)
+      network_plot_data <- ggnetwork::ggnetwork(
+        net,
+        layout = layout_ordered,
+        cell.jitter = 0
+      )
     } else {
       layout <- igraph::layout_with_fr(net)
       rownames(layout) <- igraph::V(net)$name
       layout_ordered <- layout[igraph::V(net)$name, ]
-      network_plot_data <- ggnetwork::ggnetwork(net, layout = layout_ordered, cell.jitter = 0)
+      network_plot_data <- ggnetwork::ggnetwork(
+        net,
+        layout = layout_ordered,
+        cell.jitter = 0
+      )
     }
 
-
     network_plot_data$type <- "regulator"
-    network_plot_data$type[network_plot_data$name %in% targets] <- "known target"
-    network_plot_data$type <- factor(network_plot_data$type, levels = c("regulator", "known target"))
+    network_plot_data$type[
+      network_plot_data$name %in% targets
+    ] <- "known target"
+    network_plot_data$type <- factor(
+      network_plot_data$type,
+      levels = c("regulator", "known target")
+    )
 
     network_plot_data <- network_plot_data[!(is.na(network_plot_data$name)), ]
 
     cols <- c("Activation" = "blue", "Repression" = "red")
 
     plot_list[[i]] <- ggplot() +
-      ggnetwork::geom_edges(data = network_plot_data, aes(x = x, y = y, xend = xend, yend = yend, color = interaction), linewidth = 0.75, curvature = 0.1, alpha = .6) +
-      ggnetwork::geom_nodes(data = network_plot_data, aes(x = x, y = y, shape = type, size = expression, alpha = expression), color = "black") +
+      ggnetwork::geom_edges(
+        data = network_plot_data,
+        aes(x = x, y = y, xend = xend, yend = yend, color = interaction),
+        linewidth = 0.75,
+        curvature = 0.1,
+        alpha = .6
+      ) +
+      ggnetwork::geom_nodes(
+        data = network_plot_data,
+        aes(x = x, y = y, shape = type, size = expression, alpha = expression),
+        color = "black"
+      ) +
       scale_color_manual(values = cols) +
       ggnetwork::theme_blank() +
       ggtitle(names(network)[i])
 
     if (declutter) {
       keep <- union(edges_to_keep$regulator, edges_to_keep$target)
-      plot_list[[i]] <- plot_list[[i]] + ggnetwork::geom_nodelabel_repel(data = network_plot_data[network_plot_data$name %in% keep, ], aes(x = x, y = y, label = name), size = 2.5, color = "#4994C4")
+      plot_list[[i]] <- plot_list[[i]] +
+        ggnetwork::geom_nodelabel_repel(
+          data = network_plot_data[network_plot_data$name %in% keep, ],
+          aes(x = x, y = y, label = name),
+          size = 2.5,
+          color = "#4994C4"
+        )
     } else {
-      plot_list[[i]] <- plot_list[[i]] + ggnetwork::geom_nodelabel_repel(data = network_plot_data, aes(x = x, y = y, label = name), size = 2.5, color = "#4994C4")
+      plot_list[[i]] <- plot_list[[i]] +
+        ggnetwork::geom_nodelabel_repel(
+          data = network_plot_data,
+          aes(x = x, y = y, label = name),
+          size = 2.5,
+          color = "#4994C4"
+        )
     }
 
     common_legend <- get_legend(plot_list[[i]])
 
     plot_list[[i]] <- plot_list[[i]] + theme(legend.position = "none")
   }
-
 
   plot_list[sapply(plot_list, is.null)] <- NULL
 
@@ -689,7 +880,12 @@ plot_targets_and_regulators <- function(
   title_size = 10,
   legend_size = 8
 ) {
-  check_r(c("ggnetwork", "gridExtra", "igraph"), install = FALSE, strict = TRUE, verbose = FALSE)
+  check_r(
+    c("ggnetwork", "gridExtra", "igraph"),
+    install = FALSE,
+    strict = TRUE,
+    verbose = FALSE
+  )
   network <- normalize_state_data(network)
   original_order <- names(network)
   states <- normalize_state_data(states)
@@ -697,81 +893,130 @@ plot_targets_and_regulators <- function(
   gene_ranks <- normalize_state_data(gene_ranks)
   plot_list <- list()
 
-
   network_order <- normalize_state_labels(network_order)
   if (!is.null(network_order)) {
     network <- network[network_order]
   }
 
-
-  ktgraph <- select_target_networks(network, targets, gene_ranks, weight_column, regulators_num)
+  ktgraph <- select_target_networks(
+    network,
+    targets,
+    gene_ranks,
+    weight_column,
+    regulators_num
+  )
   network <- network[names(ktgraph)]
-
 
   agg <- dplyr::bind_rows(ktgraph)[, c("regulator", "target", "interaction")]
   agg <- agg[!duplicated(agg), ]
   agg_net <- igraph::graph_from_data_frame(agg, directed = FALSE)
-  agg_net <- igraph::delete_vertices(agg_net, v = igraph::V(agg_net)$name[is.na(igraph::V(agg_net)$name)])
+  agg_net <- igraph::delete_vertices(
+    agg_net,
+    v = igraph::V(agg_net)$name[is.na(igraph::V(agg_net)$name)]
+  )
 
   if (fixed_layout) {
     layout <- igraph::layout_with_fr(agg_net)
     rownames(layout) <- igraph::V(agg_net)$name
   }
 
-
   for (i in seq_along(network)) {
     state <- names(network)[i]
     edges_to_keep <- ktgraph[[state]]
-    mean_expression <- state_expression(states, state, match(state, original_order))
+    mean_expression <- state_expression(
+      states,
+      state,
+      match(state, original_order)
+    )
     show_expression <- use_expression && !is.null(mean_expression)
-
 
     keys <- c("regulator", "target")
     to_add <- dplyr::anti_join(agg, edges_to_keep, by = keys)
     to_add <- dplyr::semi_join(to_add, network[[state]], by = keys)
     edges_to_keep <- rbind(edges_to_keep, to_add)
 
-
     if (fixed_layout) {
-      net <- igraph::graph_from_data_frame(edges_to_keep[, c("regulator", "target", "interaction")], directed = FALSE)
+      net <- igraph::graph_from_data_frame(
+        edges_to_keep[, c("regulator", "target", "interaction")],
+        directed = FALSE
+      )
 
-      addvtcs <- igraph::V(agg_net)$name[!(igraph::V(agg_net)$name %in% igraph::V(net)$name)]
-      net <- igraph::add_vertices(net, length(addvtcs), attr = list(name = addvtcs))
+      addvtcs <- igraph::V(agg_net)$name[
+        !(igraph::V(agg_net)$name %in% igraph::V(net)$name)
+      ]
+      net <- igraph::add_vertices(
+        net,
+        length(addvtcs),
+        attr = list(name = addvtcs)
+      )
     } else {
-      net <- igraph::graph_from_data_frame(edges_to_keep[, c("regulator", "target", "interaction")], directed = FALSE)
+      net <- igraph::graph_from_data_frame(
+        edges_to_keep[, c("regulator", "target", "interaction")],
+        directed = FALSE
+      )
     }
 
-
-    net <- igraph::delete_vertices(net, v = igraph::V(net)$name[is.na(igraph::V(net)$name)])
-    net <- igraph::delete_vertices(net, v = igraph::V(net)$name[igraph::V(net)$name == "NA"])
-
+    net <- igraph::delete_vertices(
+      net,
+      v = igraph::V(net)$name[is.na(igraph::V(net)$name)]
+    )
+    net <- igraph::delete_vertices(
+      net,
+      v = igraph::V(net)$name[igraph::V(net)$name == "NA"]
+    )
 
     if (show_expression) {
       endpoints <- state_endpoints(state)
-      expression_from <- mean_expression[mean_expression$state == endpoints[1L], ]
+      expression_from <- mean_expression[
+        mean_expression$state == endpoints[1L],
+      ]
       expression_to <- mean_expression[mean_expression$state == endpoints[2L], ]
       if (endpoints[1L] == endpoints[2L]) {
-        igraph::V(net)$expression <- expression_from$mean_expression[match(igraph::V(net)$name, expression_from$gene)]
+        igraph::V(net)$expression <- expression_from$mean_expression[match(
+          igraph::V(net)$name,
+          expression_from$gene
+        )]
       } else {
-        igraph::V(net)$expression <- ifelse(igraph::V(net)$name %in% edges_to_keep$regulator, expression_from$mean_expression[match(igraph::V(net)$name, expression_from$gene)], expression_to$mean_expression[match(igraph::V(net)$name, expression_to$gene)])
+        igraph::V(net)$expression <- ifelse(
+          igraph::V(net)$name %in% edges_to_keep$regulator,
+          expression_from$mean_expression[match(
+            igraph::V(net)$name,
+            expression_from$gene
+          )],
+          expression_to$mean_expression[match(
+            igraph::V(net)$name,
+            expression_to$gene
+          )]
+        )
       }
     }
 
-
     if (fixed_layout) {
       layout_ordered <- layout[igraph::V(net)$name, ]
-      network_plot_data <- ggnetwork::ggnetwork(net, layout = layout_ordered, cell.jitter = 0)
+      network_plot_data <- ggnetwork::ggnetwork(
+        net,
+        layout = layout_ordered,
+        cell.jitter = 0
+      )
     } else {
       layout <- igraph::layout_with_fr(net)
       rownames(layout) <- igraph::V(net)$name
       layout_ordered <- layout[igraph::V(net)$name, ]
-      network_plot_data <- ggnetwork::ggnetwork(net, layout = layout_ordered, cell.jitter = 0)
+      network_plot_data <- ggnetwork::ggnetwork(
+        net,
+        layout = layout_ordered,
+        cell.jitter = 0
+      )
     }
 
-
     network_plot_data$type <- "regulator"
-    network_plot_data$type[network_plot_data$name %in% targets] <- "known target"
-    network_plot_data$type <- factor(network_plot_data$type, levels = c("regulator", "known target"))
+    network_plot_data$type[
+      network_plot_data$name %in% targets
+    ] <- "known target"
+    network_plot_data$type <- factor(
+      network_plot_data$type,
+      levels = c("regulator", "known target")
+    )
 
     network_plot_data <- network_plot_data[!(is.na(network_plot_data$name)), ]
 
@@ -790,7 +1035,13 @@ plot_targets_and_regulators <- function(
       plot_list[[i]] <- plot_list[[i]] +
         ggnetwork::geom_nodes(
           data = network_plot_data,
-          aes(x = x, y = y, shape = type, size = expression, alpha = expression),
+          aes(
+            x = x,
+            y = y,
+            shape = type,
+            size = expression,
+            alpha = expression
+          ),
           color = "black"
         )
     } else {
@@ -835,13 +1086,19 @@ plot_targets_and_regulators <- function(
         )
     }
 
-    plot_list[[i]] <- plot_list[[i]] + theme(legend.key.size = unit(legend_size / 8, "lines"), legend.key.width = unit(legend_size / 8, "lines"), legend.title = element_text(size = legend_size), legend.text = element_text(size = legend_size), plot.title = element_text(size = title_size))
+    plot_list[[i]] <- plot_list[[i]] +
+      theme(
+        legend.key.size = unit(legend_size / 8, "lines"),
+        legend.key.width = unit(legend_size / 8, "lines"),
+        legend.title = element_text(size = legend_size),
+        legend.text = element_text(size = legend_size),
+        plot.title = element_text(size = title_size)
+      )
 
     common_legend <- get_legend(plot_list[[i]])
 
     plot_list[[i]] <- plot_list[[i]] + theme(legend.position = "none")
   }
-
 
   plot_list[sapply(plot_list, is.null)] <- NULL
 
@@ -877,7 +1134,12 @@ hm_dyn_clust <- function(
   toScale = FALSE,
   fontsize_row = 4
 ) {
-  check_r(c("ComplexHeatmap", "RColorBrewer"), install = FALSE, strict = TRUE, verbose = FALSE)
+  check_r(
+    c("ComplexHeatmap", "RColorBrewer"),
+    install = FALSE,
+    strict = TRUE,
+    verbose = FALSE
+  )
   dynRes <- normalize_state_data(dynRes)
   geneAnn <- normalize_state_data(geneAnn)
   meta_data <- dynRes$cells
@@ -892,7 +1154,6 @@ hm_dyn_clust <- function(
   grps <- grps[names(ord1)]
 
   genes <- rownames(geneAnn)
-
 
   missingGenes <- setdiff(genes, rownames(matrix))
   if (length(missingGenes) > 0) {
@@ -913,7 +1174,10 @@ hm_dyn_clust <- function(
   groupNames <- unique(grps)
   cells <- names(grps)
 
-  xcol <- grDevices::colorRampPalette(rev(RColorBrewer::brewer.pal(n = 11, name = "Paired")))(length(groupNames))
+  xcol <- grDevices::colorRampPalette(rev(RColorBrewer::brewer.pal(
+    n = 11,
+    name = "Paired"
+  )))(length(groupNames))
   names(xcol) <- groupNames
   names(row_cols) <- unique(as.vector(geneAnn$state))
   anno_colors <- list(group = xcol, state = row_cols)
@@ -924,13 +1188,19 @@ hm_dyn_clust <- function(
   rownames(geneX) <- rownames(geneAnn)
   colnames(geneX) <- "state"
 
-  val_col <- grDevices::colorRampPalette(rev(RColorBrewer::brewer.pal(n = 11, name = "Spectral")))(25)
+  val_col <- grDevices::colorRampPalette(rev(RColorBrewer::brewer.pal(
+    n = 11,
+    name = "Spectral"
+  )))(25)
 
   square_heatmap_cells(ComplexHeatmap::pheatmap(
     value,
     name = if (toScale) "z-score" else "Expression",
-    cluster_cols = FALSE, cluster_rows = FALSE, color = val_col,
-    show_colnames = FALSE, annotation_row = geneX,
+    cluster_cols = FALSE,
+    cluster_rows = FALSE,
+    color = val_col,
+    show_colnames = FALSE,
+    annotation_row = geneX,
     annotation_col = xx,
     annotation_names_col = FALSE,
     annotation_names_row = FALSE,
@@ -978,7 +1248,12 @@ hm_dyn <- function(
   width = NA,
   height = NA
 ) {
-  check_r(c("ComplexHeatmap", "RColorBrewer", "viridis"), install = FALSE, strict = TRUE, verbose = FALSE)
+  check_r(
+    c("ComplexHeatmap", "RColorBrewer", "viridis"),
+    install = FALSE,
+    strict = TRUE,
+    verbose = FALSE
+  )
   dynRes <- normalize_state_data(dynRes)
   geneAnn <- normalize_state_data(geneAnn)
   anno_colors <- normalize_state_data(anno_colors)
@@ -1000,13 +1275,11 @@ hm_dyn <- function(
 
   genes <- dynRes$genes[1:topX]
 
-
   missingGenes <- setdiff(genes, rownames(matrix))
   if (length(missingGenes) > 0) {
     cat("Missing genes: ", paste0(missingGenes, collapse = ","), "\n")
     genes <- intersect(genes, rownames(matrix))
   }
-
 
   peakTime <- apply(matrix[genes, ], 1, which.max)
   genes_ordered <- names(sort(peakTime))
@@ -1048,16 +1321,22 @@ hm_dyn <- function(
   ht <- square_heatmap_cells(ComplexHeatmap::pheatmap(
     value,
     name = if (toScale) "z-score" else "Expression",
-    cluster_rows = cRow, cluster_cols = cCol,
-    color = val_col, show_colnames = FALSE, show_rownames = show_rownames,
+    cluster_rows = cRow,
+    cluster_cols = cCol,
+    color = val_col,
+    show_colnames = FALSE,
+    show_rownames = show_rownames,
     annotation_row = if (is.data.frame(geneAnn)) geneAnn else NA,
     annotation_names_row = is.data.frame(geneAnn),
-    annotation_col = xx, annotation_names_col = FALSE,
-    annotation_colors = colors %ss% anno_colors, fontsize_row = fontsize_row,
+    annotation_col = xx,
+    annotation_names_col = FALSE,
+    annotation_colors = colors %ss% anno_colors,
+    fontsize_row = fontsize_row,
     border_color = if (is.data.frame(geneAnn)) "grey60" else NA
   ))
   if (!is.na(filename)) {
-    device <- switch(tolower(sub("^.*[.]", "", filename)),
+    device <- switch(
+      tolower(sub("^.*[.]", "", filename)),
       pdf = grDevices::pdf,
       png = grDevices::png,
       jpeg = grDevices::jpeg,
@@ -1070,7 +1349,8 @@ hm_dyn <- function(
         message_type = "error"
       )
     )
-    device_args <- list(filename,
+    device_args <- list(
+      filename,
       width = if (is.na(width)) 7 else width,
       height = if (is.na(height)) 7 else height
     )
@@ -1107,7 +1387,12 @@ hm_dyn_state <- function(
   toScale = FALSE,
   fontsize_row = 4
 ) {
-  check_r(c("ComplexHeatmap", "RColorBrewer"), install = FALSE, strict = TRUE, verbose = FALSE)
+  check_r(
+    c("ComplexHeatmap", "RColorBrewer"),
+    install = FALSE,
+    strict = TRUE,
+    verbose = FALSE
+  )
   state_result <- normalize_state_data(state_result)
   meta_data <- state_result$cells
   t1 <- meta_data$pseudotime
@@ -1118,17 +1403,14 @@ hm_dyn_state <- function(
   matrix <- matrix[, names(ord1)]
   grps <- grps[names(ord1)]
 
-
   geneTab <- state_result$genes
   genes <- rownames(geneTab)
-
 
   missingGenes <- setdiff(genes, rownames(matrix))
   if (length(missingGenes) > 0) {
     cat("Missing genes: ", paste0(missingGenes, collapse = ","), "\n")
     genes <- intersect(genes, rownames(matrix))
   }
-
 
   genes_ordered <- rownames(geneTab)[order(geneTab$peakTime)]
   value <- matrix[genes_ordered, ]
@@ -1145,7 +1427,10 @@ hm_dyn_state <- function(
   groupNames <- unique(grps)
   cells <- names(grps)
 
-  xcol <- grDevices::colorRampPalette(rev(RColorBrewer::brewer.pal(n = 11, name = "Paired")))(length(groupNames))
+  xcol <- grDevices::colorRampPalette(rev(RColorBrewer::brewer.pal(
+    n = 11,
+    name = "Paired"
+  )))(length(groupNames))
   names(xcol) <- groupNames
 
   names(row_cols) <- unique(as.vector(geneTab$state))
@@ -1157,7 +1442,10 @@ hm_dyn_state <- function(
   rownames(geneX) <- rownames(geneTab)
   colnames(geneX) <- "state"
 
-  val_col <- grDevices::colorRampPalette(rev(RColorBrewer::brewer.pal(n = 11, name = "Spectral")))(25)
+  val_col <- grDevices::colorRampPalette(rev(RColorBrewer::brewer.pal(
+    n = 11,
+    name = "Spectral"
+  )))(25)
 
   n_states <- length(unique(meta_data$state))
 
@@ -1178,12 +1466,16 @@ hm_dyn_state <- function(
   square_heatmap_cells(ComplexHeatmap::pheatmap(
     value,
     name = if (toScale) "z-score" else "Expression",
-    cluster_cols = FALSE, cluster_rows = FALSE, color = val_col,
-    show_colnames = FALSE, annotation_row = geneX,
+    cluster_cols = FALSE,
+    cluster_rows = FALSE,
+    color = val_col,
+    show_colnames = FALSE,
+    annotation_row = geneX,
     annotation_col = xx,
     annotation_names_col = FALSE,
     annotation_names_row = FALSE,
     annotation_colors = anno_colors,
-    fontsize_row = fontsize_row, gaps_row = g_gaps
+    fontsize_row = fontsize_row,
+    gaps_row = g_gaps
   ))
 }

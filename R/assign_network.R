@@ -44,13 +44,11 @@ assign_network <- function(
     }
   }
 
-
   state_names <- unique(dynamic_object$cells$group)
   states <- vector("list", length(state_names))
   names(states) <- state_names
 
   navg <- ceiling(ncol(exp) * 0.05)
-
 
   thresholds <- data.frame(
     gene = rownames(exp),
@@ -73,7 +71,10 @@ assign_network <- function(
   )
   if (method == "active_expression") {
     for (state in names(states)) {
-      chunk_cells <- dynamic_object$cells[dynamic_object$cells$group == state, "cells"]
+      chunk_cells <- dynamic_object$cells[
+        dynamic_object$cells$group == state,
+        "cells"
+      ]
 
       chunk <- exp[, chunk_cells]
 
@@ -94,15 +95,26 @@ assign_network <- function(
     }
   } else {
     for (state in names(states)) {
-      chunk_cells <- dynamic_object$cells[dynamic_object$cells$state == state, "cells"]
+      chunk_cells <- dynamic_object$cells[
+        dynamic_object$cells$state == state,
+        "cells"
+      ]
       chunk <- exp[, chunk_cells]
 
       background <- exp[, !(colnames(exp) %in% chunk_cells)]
 
-      diffres <- data.frame(gene = character(), mean_diff = double(), pval = double())
+      diffres <- data.frame(
+        gene = character(),
+        mean_diff = double(),
+        pval = double()
+      )
       for (gene in rownames(exp)) {
         t <- stats::t.test(chunk[gene, ], background[gene, ])
-        res <- data.frame(gene = gene, mean_diff = (t$coefficient[1] - t$coefficient[2]), pval = t$p.value)
+        res <- data.frame(
+          gene = gene,
+          mean_diff = (t$coefficient[1] - t$coefficient[2]),
+          pval = t$p.value
+        )
         diffres <- rbind(diffres, res)
       }
 
@@ -111,12 +123,14 @@ assign_network <- function(
 
       states[[state]] <- diffres$gene[diffres$padj < pThresh_DE]
 
-
       chunk_df <- data.frame(means = rowMeans(chunk))
       chunk_df <- cbind(chunk_df, thresholds)
       chunk_df$active <- (chunk_df$means >= chunk_df$thresh)
 
-      states[[state]] <- intersect(states[[state]], rownames(chunk_df[chunk_df$active, ]))
+      states[[state]] <- intersect(
+        states[[state]],
+        rownames(chunk_df[chunk_df$active, ])
+      )
 
       mean_expression <- rbind(
         mean_expression,
@@ -128,7 +142,6 @@ assign_network <- function(
       )
     }
   }
-
 
   if (forceGenes) {
     assignedGenes <- unique(unlist(states))

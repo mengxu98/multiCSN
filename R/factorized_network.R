@@ -17,10 +17,19 @@ network_ordinal_weight <- function(coefficient, deletion_delta_bic) {
 empty_factorized_chain_table <-
   function() {
     data.frame(
-      regulator = character(), target = character(), region = character(), tf_region_beta = numeric(),
-      tf_region_delta_bic = numeric(), region_gene_beta = numeric(), region_gene_delta_bic = numeric(),
-      chain_delta_bic = numeric(), chain_direction = numeric(), weight = numeric(), backbone_selected = logical(),
-      backbone_sign_concordant = logical(), stringsAsFactors = FALSE
+      regulator = character(),
+      target = character(),
+      region = character(),
+      tf_region_beta = numeric(),
+      tf_region_delta_bic = numeric(),
+      region_gene_beta = numeric(),
+      region_gene_delta_bic = numeric(),
+      chain_delta_bic = numeric(),
+      chain_direction = numeric(),
+      weight = numeric(),
+      backbone_selected = logical(),
+      backbone_sign_concordant = logical(),
+      stringsAsFactors = FALSE
     )
   }
 
@@ -28,8 +37,14 @@ signed_ordinal_from_evidence <-
   function(direction, evidence) {
     direction <- sign(as.numeric(direction))
     evidence <- as.numeric(evidence)
-    if (length(direction) != length(evidence) || any(!is.finite(direction) | direction == 0) || any(!is.finite(evidence) |
-      evidence < 0)) {
+    if (
+      length(direction) != length(evidence) ||
+        any(!is.finite(direction) | direction == 0) ||
+        any(
+          !is.finite(evidence) |
+            evidence < 0
+        )
+    ) {
       log_message(
         "Invalid direction or evidence supplied to the ordinal transform",
         message_type = "error"
@@ -42,7 +57,13 @@ signed_ordinal_from_evidence <-
   }
 
 validate_factorized_endpoint <-
-  function(x, keys, beta_column = "standardized_beta", evidence_column = "deletion_delta_bic", label = "endpoint") {
+  function(
+    x,
+    keys,
+    beta_column = "standardized_beta",
+    evidence_column = "deletion_delta_bic",
+    label = "endpoint"
+  ) {
     required <- c(keys, beta_column, evidence_column)
     if (!is.data.frame(x) || !all(required %in% names(x))) {
       log_message(
@@ -51,11 +72,17 @@ validate_factorized_endpoint <-
       )
     }
     if (anyDuplicated(as.data.frame(x)[, keys, drop = FALSE])) {
-      log_message("{label} contains duplicated endpoint keys", message_type = "error")
+      log_message(
+        "{label} contains duplicated endpoint keys",
+        message_type = "error"
+      )
     }
     beta <- as.numeric(x[[beta_column]])
     evidence <- as.numeric(x[[evidence_column]])
-    if (any(!is.finite(beta) | beta == 0) || any(!is.finite(evidence) | evidence < 0)) {
+    if (
+      any(!is.finite(beta) | beta == 0) ||
+        any(!is.finite(evidence) | evidence < 0)
+    ) {
       log_message(
         "{label} contains invalid coefficients or deletion evidence",
         message_type = "error"
@@ -73,39 +100,79 @@ validate_factorized_endpoint <-
 #' @export
 factorized_chain_support <-
   function(tf_region, region_gene, tf_gene = NULL) {
-    validate_factorized_endpoint(tf_region, c("regulator", "region"), label = "TF-region endpoint")
-    validate_factorized_endpoint(region_gene, c("region", "target"), label = "region-gene endpoint")
+    validate_factorized_endpoint(
+      tf_region,
+      c("regulator", "region"),
+      label = "TF-region endpoint"
+    )
+    validate_factorized_endpoint(
+      region_gene,
+      c("region", "target"),
+      label = "region-gene endpoint"
+    )
     tf_region <- data.frame(
-      regulator = as.character(tf_region$regulator), region = as.character(tf_region$region),
-      tf_region_beta = as.numeric(tf_region$standardized_beta), tf_region_delta_bic = as.numeric(tf_region$deletion_delta_bic),
+      regulator = as.character(tf_region$regulator),
+      region = as.character(tf_region$region),
+      tf_region_beta = as.numeric(tf_region$standardized_beta),
+      tf_region_delta_bic = as.numeric(tf_region$deletion_delta_bic),
       stringsAsFactors = FALSE
     )
     region_gene <- data.frame(
-      region = as.character(region_gene$region), target = as.character(region_gene$target),
-      region_gene_beta = as.numeric(region_gene$standardized_beta), region_gene_delta_bic = as.numeric(region_gene$deletion_delta_bic),
+      region = as.character(region_gene$region),
+      target = as.character(region_gene$target),
+      region_gene_beta = as.numeric(region_gene$standardized_beta),
+      region_gene_delta_bic = as.numeric(region_gene$deletion_delta_bic),
       stringsAsFactors = FALSE
     )
     chains <- merge(tf_region, region_gene, by = "region", sort = FALSE)
     if (!nrow(chains)) {
       return(empty_factorized_chain_table())
     }
-    chains$chain_delta_bic <- pmin(chains$tf_region_delta_bic, chains$region_gene_delta_bic)
-    chains$chain_direction <- sign(chains$tf_region_beta * chains$region_gene_beta)
-    chains$weight <- signed_ordinal_from_evidence(chains$chain_direction, chains$chain_delta_bic)
+    chains$chain_delta_bic <- pmin(
+      chains$tf_region_delta_bic,
+      chains$region_gene_delta_bic
+    )
+    chains$chain_direction <- sign(
+      chains$tf_region_beta * chains$region_gene_beta
+    )
+    chains$weight <- signed_ordinal_from_evidence(
+      chains$chain_direction,
+      chains$chain_delta_bic
+    )
     chains$backbone_selected <- FALSE
     chains$backbone_sign_concordant <- FALSE
     if (!is.null(tf_gene)) {
-      validate_factorized_endpoint(tf_gene, c("regulator", "target"), label = "TF-gene endpoint")
-      backbone <- data.frame(
-        regulator = as.character(tf_gene$regulator), target = as.character(tf_gene$target),
-        backbone_direction = sign(as.numeric(tf_gene$standardized_beta)), stringsAsFactors = FALSE
+      validate_factorized_endpoint(
+        tf_gene,
+        c("regulator", "target"),
+        label = "TF-gene endpoint"
       )
-      chains <- merge(chains, backbone, by = c("regulator", "target"), all.x = TRUE, sort = FALSE)
+      backbone <- data.frame(
+        regulator = as.character(tf_gene$regulator),
+        target = as.character(tf_gene$target),
+        backbone_direction = sign(as.numeric(tf_gene$standardized_beta)),
+        stringsAsFactors = FALSE
+      )
+      chains <- merge(
+        chains,
+        backbone,
+        by = c("regulator", "target"),
+        all.x = TRUE,
+        sort = FALSE
+      )
       chains$backbone_selected <- is.finite(chains$backbone_direction)
-      chains$backbone_sign_concordant <- chains$backbone_selected & chains$backbone_direction == chains$chain_direction
+      chains$backbone_sign_concordant <- chains$backbone_selected &
+        chains$backbone_direction == chains$chain_direction
       chains$backbone_direction <- NULL
     }
-    chains <- chains[order(-abs(chains$weight), chains$regulator, chains$region, chains$target), names(empty_factorized_chain_table()),
+    chains <- chains[
+      order(
+        -abs(chains$weight),
+        chains$regulator,
+        chains$region,
+        chains$target
+      ),
+      names(empty_factorized_chain_table()),
       drop = FALSE
     ]
     rownames(chains) <- NULL
@@ -132,16 +199,25 @@ strongest_mediated_projection <-
   function(chains) {
     required <- c("regulator", "region", "target", "chain_delta_bic", "weight")
     keys <- c("regulator", "region", "target")
-    if (!is.data.frame(chains) || !all(required %in% names(chains)) || anyDuplicated(as.data.frame(chains)[,
-      keys,
-      drop = FALSE
-    ])) {
+    if (
+      !is.data.frame(chains) ||
+        !all(required %in% names(chains)) ||
+        anyDuplicated(as.data.frame(chains)[,
+          keys,
+          drop = FALSE
+        ])
+    ) {
       log_message("Invalid factorized chain table", message_type = "error")
     }
     if (!nrow(chains)) {
       return(data.frame(
-        regulator = character(), target = character(), region = character(), chain_delta_bic = numeric(),
-        strongest_path_ties = integer(), strongest_path_sign_consistent = logical(), weight = numeric(),
+        regulator = character(),
+        target = character(),
+        region = character(),
+        chain_delta_bic = numeric(),
+        strongest_path_ties = integer(),
+        strongest_path_sign_consistent = logical(),
+        weight = numeric(),
         stringsAsFactors = FALSE
       ))
     }
@@ -152,12 +228,16 @@ strongest_mediated_projection <-
     ]
     rownames(table_chains) <- NULL
     group_key <- paste(table_chains$regulator, table_chains$target, sep = "\r")
-    best <- as.numeric(tapply(table_chains$chain_delta_bic, group_key, max)[group_key])
+    best <- as.numeric(tapply(table_chains$chain_delta_bic, group_key, max)[
+      group_key
+    ])
     tied <- abs(table_chains$chain_delta_bic - best) <= 1e-12 * (1 + abs(best))
     tied_chains <- table_chains[tied, , drop = FALSE]
     tied_key <- group_key[tied]
     keep <- !duplicated(tied_key)
-    tied_variants <- tapply(sign(tied_chains$weight), tied_key, function(x) length(unique(x)))
+    tied_variants <- tapply(sign(tied_chains$weight), tied_key, function(x) {
+      length(unique(x))
+    })
     tied_counts <- table(tied_key)
     projection <- data.frame(
       regulator = tied_chains$regulator[keep],
@@ -166,22 +246,44 @@ strongest_mediated_projection <-
       chain_delta_bic = best[tied][keep],
       chain_direction = ifelse(
         as.numeric(tied_variants[tied_key[keep]]) == 1L,
-        sign(tied_chains$weight[keep]), NA_real_
+        sign(tied_chains$weight[keep]),
+        NA_real_
       ),
       strongest_path_ties = as.integer(tied_counts[tied_key[keep]]),
-      strongest_path_sign_consistent = as.numeric(tied_variants[tied_key[keep]]) == 1L,
+      strongest_path_sign_consistent = as.numeric(tied_variants[tied_key[
+        keep
+      ]]) ==
+        1L,
       stringsAsFactors = FALSE
     )
-    projection <- projection[projection$strongest_path_sign_consistent, , drop = FALSE]
-    projection$weight <- signed_ordinal_from_evidence(projection$chain_direction, projection$chain_delta_bic)
+    projection <- projection[
+      projection$strongest_path_sign_consistent,
+      ,
+      drop = FALSE
+    ]
+    projection$weight <- signed_ordinal_from_evidence(
+      projection$chain_direction,
+      projection$chain_delta_bic
+    )
     projection$chain_direction <- NULL
-    projection <- projection[order(
-      -abs(projection$weight), projection$regulator, projection$target,
-      projection$region
-    ), c(
-      "regulator", "target", "region", "chain_delta_bic", "strongest_path_ties",
-      "strongest_path_sign_consistent", "weight"
-    ), drop = FALSE]
+    projection <- projection[
+      order(
+        -abs(projection$weight),
+        projection$regulator,
+        projection$target,
+        projection$region
+      ),
+      c(
+        "regulator",
+        "target",
+        "region",
+        "chain_delta_bic",
+        "strongest_path_ties",
+        "strongest_path_sign_consistent",
+        "weight"
+      ),
+      drop = FALSE
+    ]
     rownames(projection) <- NULL
     projection
   }

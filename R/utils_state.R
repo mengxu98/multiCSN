@@ -9,16 +9,30 @@ normalize_state_labels <- function(labels) {
   if (!is.character(labels)) {
     return(labels)
   }
-  gsub("(^|[.][.])epoch_?([0-9]+)(?=$|[.][.])", "\\1state_\\2", labels, perl = TRUE)
+  gsub(
+    "(^|[.][.])epoch_?([0-9]+)(?=$|[.][.])",
+    "\\1state_\\2",
+    labels,
+    perl = TRUE
+  )
 }
 
 normalize_state_data <- function(data) {
   if (is.data.frame(data)) {
     if ("epoch" %in% names(data)) {
       old <- normalize_state_labels(data[["epoch"]])
-      if ("state" %in% names(data) &&
-        !identical(as.character(normalize_state_labels(data$state)), as.character(old))) {
-        log_message("Legacy and current state assignments disagree", message_type = "error")
+      if (
+        "state" %in%
+          names(data) &&
+          !identical(
+            as.character(normalize_state_labels(data$state)),
+            as.character(old)
+          )
+      ) {
+        log_message(
+          "Legacy and current state assignments disagree",
+          message_type = "error"
+        )
       }
       if ("state" %in% names(data)) {
         data$state <- old
@@ -28,24 +42,37 @@ normalize_state_data <- function(data) {
         data$state <- old
       }
     }
-    if ("state" %in% names(data)) data$state <- normalize_state_labels(data$state)
+    if ("state" %in% names(data)) {
+      data$state <- normalize_state_labels(data$state)
+    }
     return(data)
   }
   if (!is.list(data)) {
     return(data)
   }
   legacy_genes <- is.data.frame(data$genes) && "epoch" %in% names(data$genes)
-  for (i in seq_along(data)) data[i] <- list(normalize_state_data(data[[i]]))
-  names(data) <- normalize_state_labels(names(data))
-  if (!is.null(names(data))) names(data)[names(data) == "epoch"] <- "state"
-  if (anyDuplicated(names(data))) {
-    log_message("Saved and current state identifiers collide", message_type = "error")
+  for (i in seq_along(data)) {
+    data[i] <- list(normalize_state_data(data[[i]]))
   }
-  if (legacy_genes && is.data.frame(data$cells) && "state" %in% names(data$cells)) {
+  names(data) <- normalize_state_labels(names(data))
+  if (!is.null(names(data))) {
+    names(data)[names(data) == "epoch"] <- "state"
+  }
+  if (anyDuplicated(names(data))) {
+    log_message(
+      "Saved and current state identifiers collide",
+      message_type = "error"
+    )
+  }
+  if (
+    legacy_genes && is.data.frame(data$cells) && "state" %in% names(data$cells)
+  ) {
     cell_states <- unique(as.character(data$cells$state))
     gene_states <- as.character(data$genes$state)
     ids <- sub("^state_", "", cell_states)
-    if (all(grepl("^state_[0-9]+$", cell_states)) && all(gene_states %in% ids)) {
+    if (
+      all(grepl("^state_[0-9]+$", cell_states)) && all(gene_states %in% ids)
+    ) {
       data$genes$state <- paste0("state_", gene_states)
     }
   }
@@ -147,7 +174,10 @@ read_csn_state <- function(object, init = FALSE) {
 
 write_csn_state <- function(object, state) {
   if (!methods::is(object, "Seurat")) {
-    log_message("CSNObject state can only be written to Seurat objects", message_type = "error")
+    log_message(
+      "CSNObject state can only be written to Seurat objects",
+      message_type = "error"
+    )
   }
 
   normalized_state <- normalize_csn_state(state)
@@ -156,7 +186,13 @@ write_csn_state <- function(object, state) {
       Seurat::Misc(object, .MULTICSN_STATE_SLOT) <- normalized_state
     },
     warning = function(w) {
-      if (grepl("Overwriting miscellanous data for CSNObject", conditionMessage(w), fixed = TRUE)) {
+      if (
+        grepl(
+          "Overwriting miscellanous data for CSNObject",
+          conditionMessage(w),
+          fixed = TRUE
+        )
+      ) {
         invokeRestart("muffleWarning")
       }
     }
@@ -252,9 +288,14 @@ csn_get_celltypes <- function(object, active_network = NULL) {
 
   if (is.list(nets_active) && length(nets_active) > 0) {
     first_net <- nets_active[[1]]
-    if (!is.null(first_net) &&
-      methods::is(first_net, "Network") &&
-      identical(tryCatch(first_net@params$network_type, error = function(e) NULL), "dynamic")) {
+    if (
+      !is.null(first_net) &&
+        methods::is(first_net, "Network") &&
+        identical(
+          tryCatch(first_net@params$network_type, error = function(e) NULL),
+          "dynamic"
+        )
+    ) {
       is_dynamic_network <- TRUE
     }
   }
@@ -295,7 +336,10 @@ csn_palette_colors <- function(values, palette = "Chinese", fallback = NULL) {
   }
 
   cols <- if (isTRUE(thisutils::check_pkg_status("thisplot"))) {
-    palette_colors_fn <- thisutils::get_namespace_fun("thisplot", "palette_colors")
+    palette_colors_fn <- thisutils::get_namespace_fun(
+      "thisplot",
+      "palette_colors"
+    )
     tryCatch(
       palette_colors_fn(vals_unique, palette = palette),
       error = function(e) NULL
@@ -303,15 +347,28 @@ csn_palette_colors <- function(values, palette = "Chinese", fallback = NULL) {
   }
   if (!is.null(cols) && length(cols) > 0) {
     if (is.null(names(cols)) || any(!nzchar(names(cols)))) {
-      names(cols) <- vals_unique[seq_len(min(length(cols), length(vals_unique)))]
+      names(cols) <- vals_unique[seq_len(min(
+        length(cols),
+        length(vals_unique)
+      ))]
     }
     return(cols)
   }
 
   if (is.null(fallback)) {
     fallback <- c(
-      "#0066ff", "#0099ff", "#66cc33", "#66ff33", "#ccff00", "#ffff99",
-      "#ffff33", "#ffcc33", "#ff9933", "#ff6633", "#cc3300", "#ff3333"
+      "#0066ff",
+      "#0099ff",
+      "#66cc33",
+      "#66ff33",
+      "#ccff00",
+      "#ffff99",
+      "#ffff33",
+      "#ffcc33",
+      "#ff9933",
+      "#ff6633",
+      "#cc3300",
+      "#ff3333"
     )
   }
   cols <- rep(fallback, length.out = length(vals_unique))
@@ -323,9 +380,14 @@ csn_network_type <- function(nets) {
     return("unknown")
   }
   first_net <- nets[[1]]
-  if (!is.null(first_net) &&
-    methods::is(first_net, "Network") &&
-    identical(tryCatch(first_net@params$network_type, error = function(e) NULL), "dynamic")) {
+  if (
+    !is.null(first_net) &&
+      methods::is(first_net, "Network") &&
+      identical(
+        tryCatch(first_net@params$network_type, error = function(e) NULL),
+        "dynamic"
+      )
+  ) {
     return("dynamic")
   }
   "static"
@@ -348,13 +410,18 @@ csn_resolve_network <- function(
   }
 
   if (length(net_names) == 0) {
-    log_message("No networks found in Seurat::Misc(object, 'CSNObject')", message_type = "error")
+    log_message(
+      "No networks found in Seurat::Misc(object, 'CSNObject')",
+      message_type = "error"
+    )
   }
 
   if (!is.null(celltypes) && length(celltypes) > 0) {
     candidates <- net_names[vapply(
       net_names,
-      function(nm) all(celltypes %in% (names(nets_all[[nm]]) %ss% character(0))),
+      function(nm) {
+        all(celltypes %in% (names(nets_all[[nm]]) %ss% character(0)))
+      },
       logical(1)
     )]
     if (length(candidates) == 1) {
@@ -368,21 +435,31 @@ csn_resolve_network <- function(
 
   typed <- split(
     net_names,
-    vapply(net_names, function(nm) csn_network_type(nets_all[[nm]]), character(1))
+    vapply(
+      net_names,
+      function(nm) csn_network_type(nets_all[[nm]]),
+      character(1)
+    )
   )
   active <- csn_get_active_network(object)
 
   choose_first <- function(x) x[[1]] %ss% NULL
 
-  chosen <- switch(preferred,
+  chosen <- switch(
+    preferred,
     active = if (nzchar(active)) active else choose_first(net_names),
-    static = choose_first(typed$static) %ss% if (nzchar(active)) active else choose_first(net_names),
-    dynamic = choose_first(typed$dynamic) %ss% if (nzchar(active)) active else choose_first(net_names),
+    static = choose_first(typed$static) %ss%
+      if (nzchar(active)) active else choose_first(net_names),
+    dynamic = choose_first(typed$dynamic) %ss%
+      if (nzchar(active)) active else choose_first(net_names),
     any = if (nzchar(active)) active else choose_first(net_names)
   )
 
   if (is.null(chosen) || !nzchar(chosen)) {
-    log_message("Unable to resolve a network automatically", message_type = "error")
+    log_message(
+      "Unable to resolve a network automatically",
+      message_type = "error"
+    )
   }
 
   thisutils::log_message(
@@ -393,7 +470,10 @@ csn_resolve_network <- function(
 }
 
 stop_csnobject_runtime <- function() {
-  log_message("CSNObject runtime is unsupported; use a Seurat object", message_type = "error")
+  log_message(
+    "CSNObject runtime is unsupported; use a Seurat object",
+    message_type = "error"
+  )
 }
 
 #' Show a compact summary of CSNObject state stored in a Seurat object
@@ -411,9 +491,13 @@ CSNObject <- function(object, ...) {
   object <- get_csn_seurat(object, require_state = TRUE)
   state <- read_csn_state(object)
   assays <- tryCatch(names(object@assays), error = function(e) character(0))
-  active_assay <- tryCatch(object@active.assay, error = function(e) NA_character_)
+  active_assay <- tryCatch(object@active.assay, error = function(e) {
+    NA_character_
+  })
   n_cells <- tryCatch(ncol(object), error = function(e) NA_integer_)
-  n_features <- tryCatch(nrow(object[[active_assay]]), error = function(e) NA_integer_)
+  n_features <- tryCatch(nrow(object[[active_assay]]), error = function(e) {
+    NA_integer_
+  })
   celltypes <- csn_get_celltypes(object)
 
   active_network <- csn_get_active_network(object)
@@ -442,7 +526,11 @@ CSNObject <- function(object, ...) {
   cli::cli_h3("Networks")
   cli::cli_ul(c(
     "active network: {if (nzchar(active_network)) active_network else '<none>'}",
-    if (length(network_names) > 0) "available networks: {network_names}" else "available networks: <none>"
+    if (length(network_names) > 0) {
+      "available networks: {network_names}"
+    } else {
+      "available networks: <none>"
+    }
   ))
 
   if (nzchar(active_network) && active_network %in% network_names) {

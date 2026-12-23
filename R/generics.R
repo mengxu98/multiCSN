@@ -12,7 +12,9 @@ setGeneric("plot_gof", function(object, ...) standardGeneric("plot_gof"))
 #' @param ... Additional parameters to other functions.
 #' @rdname plot_module_metrics
 #' @export
-setGeneric("plot_module_metrics", function(object, ...) standardGeneric("plot_module_metrics"))
+setGeneric("plot_module_metrics", function(object, ...) {
+  standardGeneric("plot_module_metrics")
+})
 
 #' @title Get network graph
 #' @md
@@ -20,7 +22,9 @@ setGeneric("plot_module_metrics", function(object, ...) standardGeneric("plot_mo
 #' @param ... Additional parameters to other functions.
 #' @rdname get_network_graph
 #' @export
-setGeneric("get_network_graph", function(object, ...) standardGeneric("get_network_graph"))
+setGeneric("get_network_graph", function(object, ...) {
+  standardGeneric("get_network_graph")
+})
 
 #' @title Plot network graph
 #' @md
@@ -28,7 +32,9 @@ setGeneric("get_network_graph", function(object, ...) standardGeneric("get_netwo
 #' @param ... Additional parameters to other functions.
 #' @rdname plot_network_graph
 #' @export
-setGeneric("plot_network_graph", function(object, ...) standardGeneric("plot_network_graph"))
+setGeneric("plot_network_graph", function(object, ...) {
+  standardGeneric("plot_network_graph")
+})
 
 #' @title Get TF network
 #' @md
@@ -36,7 +42,9 @@ setGeneric("plot_network_graph", function(object, ...) standardGeneric("plot_net
 #' @param ... Additional parameters to other functions.
 #' @rdname get_tf_network
 #' @export
-setGeneric("get_tf_network", function(object, ...) standardGeneric("get_tf_network"))
+setGeneric("get_tf_network", function(object, ...) {
+  standardGeneric("get_tf_network")
+})
 
 #' @title Plot TF network
 #' @md
@@ -44,4 +52,6 @@ setGeneric("get_tf_network", function(object, ...) standardGeneric("get_tf_netwo
 #' @param ... Additional parameters to other functions.
 #' @rdname plot_tf_network
 #' @export
-setGeneric("plot_tf_network", function(object, ...) standardGeneric("plot_tf_network"))
+setGeneric("plot_tf_network", function(object, ...) {
+  standardGeneric("plot_tf_network")
+})

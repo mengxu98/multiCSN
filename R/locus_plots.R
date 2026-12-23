@@ -26,17 +26,26 @@ normalize_chromatin_assay <- function(
   sep = c("-", "-")
 ) {
   if (!methods::is(object, "Seurat")) {
-    log_message("normalize_chromatin_assay: object must be a Seurat object", message_type = "error")
+    log_message(
+      "normalize_chromatin_assay: object must be a Seurat object",
+      message_type = "error"
+    )
   }
 
-  peak_assay <- peak_assay %ss% (tryCatch(Params(object)$peak_assay, error = function(e) NULL) %ss% if ("ATAC" %in% names(object@assays)) "ATAC" else NULL)
+  peak_assay <- peak_assay %ss%
+    (tryCatch(Params(object)$peak_assay, error = function(e) NULL) %ss%
+      if ("ATAC" %in% names(object@assays)) "ATAC" else NULL)
   if (is.null(peak_assay) || !peak_assay %in% names(object@assays)) {
-    log_message("normalize_chromatin_assay: unable to identify peak assay", message_type = "error")
+    log_message(
+      "normalize_chromatin_assay: unable to identify peak assay",
+      message_type = "error"
+    )
   }
   new_assay <- new_assay %ss% peak_assay
 
   assay_obj <- object[[peak_assay]]
-  annotation <- annotation %ss% tryCatch(Signac::Annotation(assay_obj), error = function(e) NULL)
+  annotation <- annotation %ss%
+    tryCatch(Signac::Annotation(assay_obj), error = function(e) NULL)
 
   if (inherits(assay_obj, "ChromatinAssay")) {
     if (!is.null(annotation)) {
@@ -100,20 +109,39 @@ normalize_chromatin_assay <- function(
 
 resolve_peak_assay_for_locus <- function(object, peak_assay = NULL) {
   assay_names <- names(object@assays)
-  chromatin_assays <- assay_names[vapply(object@assays, function(x) inherits(x, "ChromatinAssay"), logical(1))]
-  peak_assay <- peak_assay %ss% if ("ATAC" %in% chromatin_assays) {
-    "ATAC"
-  } else {
-    NULL
+  chromatin_assays <- assay_names[vapply(
+    object@assays,
+    function(x) inherits(x, "ChromatinAssay"),
+    logical(1)
+  )]
+  peak_assay <- peak_assay %ss%
+    if ("ATAC" %in% chromatin_assays) {
+      "ATAC"
+    } else {
+      NULL
+    }
+  peak_assay <- peak_assay %ss%
+    (tryCatch(Params(object)$peak_assay, error = function(e) NULL))
+  if (
+    !is.null(peak_assay) &&
+      peak_assay %in% assay_names &&
+      !inherits(object[[peak_assay]], "ChromatinAssay") &&
+      length(chromatin_assays) > 0
+  ) {
+    peak_assay <- if ("ATAC" %in% chromatin_assays) {
+      "ATAC"
+    } else {
+      chromatin_assays[[1]]
+    }
   }
-  peak_assay <- peak_assay %ss% (tryCatch(Params(object)$peak_assay, error = function(e) NULL))
-  if (!is.null(peak_assay) && peak_assay %in% assay_names && !inherits(object[[peak_assay]], "ChromatinAssay") && length(chromatin_assays) > 0) {
-    peak_assay <- if ("ATAC" %in% chromatin_assays) "ATAC" else chromatin_assays[[1]]
-  }
-  peak_assay <- peak_assay %ss% if (length(chromatin_assays) > 0) chromatin_assays[[1]] else NULL
+  peak_assay <- peak_assay %ss%
+    if (length(chromatin_assays) > 0) chromatin_assays[[1]] else NULL
   peak_assay <- peak_assay %ss% if ("ATAC" %in% assay_names) "ATAC" else NULL
   if (is.null(peak_assay) || !peak_assay %in% names(object@assays)) {
-    log_message("Unable to find a peak assay for locus plotting", message_type = "error")
+    log_message(
+      "Unable to find a peak assay for locus plotting",
+      message_type = "error"
+    )
   }
   peak_assay
 }
@@ -135,7 +163,10 @@ build_gene_peak_map_local <- function(
 
   gene_annot <- Signac::Annotation(object[[peak_assay]])
   if (is.null(gene_annot)) {
-    log_message("Peak assay is missing genomic annotations", message_type = "error")
+    log_message(
+      "Peak assay is missing genomic annotations",
+      message_type = "error"
+    )
   }
   gene_annot <- gene_annot[gene_annot$gene_name %in% genes]
   gene_annot <- gene_annot[!duplicated(gene_annot$gene_name)]
@@ -175,11 +206,18 @@ plot_tf_peak_overlap_scenic_style <- function(
   peak_assay = NULL,
   top_targets_per_tf = 6
 ) {
-  check_r(c("ComplexHeatmap", "circlize", "patchwork", "thisplot"), install = FALSE, strict = TRUE, verbose = FALSE)
+  check_r(
+    c("ComplexHeatmap", "circlize", "patchwork", "thisplot"),
+    install = FALSE,
+    strict = TRUE,
+    verbose = FALSE
+  )
   peak_assay <- resolve_peak_assay_for_locus(object, peak_assay)
   tfs <- unique(as.character(tfs))
   tfs <- tfs[!is.na(tfs) & nzchar(tfs)]
-  if (length(tfs) == 0 || is.null(key_target_tbl) || nrow(key_target_tbl) == 0) {
+  if (
+    length(tfs) == 0 || is.null(key_target_tbl) || nrow(key_target_tbl) == 0
+  ) {
     log_message(
       "plot_tf_peak_overlap_scenic_style: tfs and key_target_tbl are required",
       message_type = "error"
@@ -193,10 +231,13 @@ plot_tf_peak_overlap_scenic_style <- function(
       message_type = "error"
     )
   }
-  target_tbl <- do.call(rbind, lapply(split(target_tbl, target_tbl$tf), function(df) {
-    df <- df[order(df$target_score, decreasing = TRUE), , drop = FALSE]
-    df[seq_len(min(top_targets_per_tf, nrow(df))), , drop = FALSE]
-  }))
+  target_tbl <- do.call(
+    rbind,
+    lapply(split(target_tbl, target_tbl$tf), function(df) {
+      df <- df[order(df$target_score, decreasing = TRUE), , drop = FALSE]
+      df[seq_len(min(top_targets_per_tf, nrow(df))), , drop = FALSE]
+    })
+  )
   rownames(target_tbl) <- NULL
 
   gene_peak_map <- build_gene_peak_map_local(
@@ -236,12 +277,20 @@ plot_tf_peak_overlap_scenic_style <- function(
     )
   }
 
-  state_levels <- get_ordered_state_levels(unique(as.character(key_target_tbl$anchor_state)))
+  state_levels <- get_ordered_state_levels(unique(as.character(
+    key_target_tbl$anchor_state
+  )))
   group_sets <- list()
   tf_names <- names(tf_peak_sets)
   for (tf in tf_names) {
-    other_peaks <- unique(unlist(tf_peak_sets[setdiff(tf_names, tf)], use.names = FALSE))
-    group_sets[[paste0(tf, " only")]] <- setdiff(tf_peak_sets[[tf]], other_peaks)
+    other_peaks <- unique(unlist(
+      tf_peak_sets[setdiff(tf_names, tf)],
+      use.names = FALSE
+    ))
+    group_sets[[paste0(tf, " only")]] <- setdiff(
+      tf_peak_sets[[tf]],
+      other_peaks
+    )
   }
   if (length(tf_names) >= 2) {
     pair_idx <- utils::combn(tf_names, 2, simplify = FALSE)
@@ -260,25 +309,31 @@ plot_tf_peak_overlap_scenic_style <- function(
     )
   }
 
-  heat_df <- do.call(rbind, lapply(names(group_sets), function(group_name) {
-    peaks_use <- group_sets[[group_name]]
-    do.call(rbind, lapply(state_levels, function(sid) {
-      acc <- compute_state_peak_accessibility(
-        object,
-        state_id = sid,
-        peaks = peaks_use,
-        pseudotime_column = pseudotime_column,
-        peak_assay = peak_assay
+  heat_df <- do.call(
+    rbind,
+    lapply(names(group_sets), function(group_name) {
+      peaks_use <- group_sets[[group_name]]
+      do.call(
+        rbind,
+        lapply(state_levels, function(sid) {
+          acc <- compute_state_peak_accessibility(
+            object,
+            state_id = sid,
+            peaks = peaks_use,
+            pseudotime_column = pseudotime_column,
+            peak_assay = peak_assay
+          )
+          data.frame(
+            group = group_name,
+            state_id = sid,
+            mean_accessibility = mean(acc, na.rm = TRUE),
+            n_peaks = length(peaks_use),
+            stringsAsFactors = FALSE
+          )
+        })
       )
-      data.frame(
-        group = group_name,
-        state_id = sid,
-        mean_accessibility = mean(acc, na.rm = TRUE),
-        n_peaks = length(peaks_use),
-        stringsAsFactors = FALSE
-      )
-    }))
-  }))
+    })
+  )
 
   heat_df$group <- factor(heat_df$group, levels = rev(names(group_sets)))
   heat_df$state_id <- factor(heat_df$state_id, levels = state_levels)
@@ -318,7 +373,9 @@ ensure_state_group_column <- function(
     object@meta.data[idx, column_name] <- as.character(
       state_df$state_id[match(colnames(object)[idx], state_df$cell)]
     )
-    state_levels <- get_ordered_state_levels(unique(as.character(state_df$state_id)))
+    state_levels <- get_ordered_state_levels(unique(as.character(
+      state_df$state_id
+    )))
     object[[column_name]][, 1] <- factor(
       object[[column_name]][, 1],
       levels = c(state_levels, "unassigned")
@@ -344,16 +401,25 @@ build_signac_links_for_target <- function(
 ) {
   peak_assay <- resolve_peak_assay_for_locus(object, peak_assay)
   target_gene <- as.character(target_gene[[1]])
-  target_tbl <- key_target_tbl[key_target_tbl$target == target_gene, , drop = FALSE]
+  target_tbl <- key_target_tbl[
+    key_target_tbl$target == target_gene,
+    ,
+    drop = FALSE
+  ]
   if (!is.null(tfs)) {
     target_tbl <- target_tbl[target_tbl$tf %in% tfs, , drop = FALSE]
   }
   if (nrow(target_tbl) == 0) {
-    log_message("No target records found for {target_gene}", message_type = "error")
+    log_message(
+      "No target records found for {target_gene}",
+      message_type = "error"
+    )
   }
 
   tfs_use <- unique(target_tbl$tf)
-  state_levels <- get_ordered_state_levels(unique(as.character(target_tbl$anchor_state)))
+  state_levels <- get_ordered_state_levels(unique(as.character(
+    target_tbl$anchor_state
+  )))
   gene_peak_map <- build_gene_peak_map_local(
     object,
     genes = target_gene,
@@ -361,7 +427,10 @@ build_signac_links_for_target <- function(
   )
   peak_tf <- build_peak_tf_incidence(object, tfs = tfs_use)
   if (is.null(gene_peak_map) || is.null(peak_tf)) {
-    log_message("Unable to construct peak-to-gene or peak-to-TF mappings", message_type = "error")
+    log_message(
+      "Unable to construct peak-to-gene or peak-to-TF mappings",
+      message_type = "error"
+    )
   }
 
   common_peaks <- intersect(rownames(gene_peak_map), rownames(peak_tf))
@@ -369,53 +438,77 @@ build_signac_links_for_target <- function(
   peak_tf <- peak_tf[common_peaks, tfs_use, drop = FALSE]
   peak_keep <- rownames(gene_peak_map)[Matrix::rowSums(gene_peak_map != 0) > 0]
   if (length(peak_keep) == 0) {
-    log_message("No linked peaks found for {target_gene}", message_type = "error")
+    log_message(
+      "No linked peaks found for {target_gene}",
+      message_type = "error"
+    )
   }
 
   gene_annot <- Signac::Annotation(object[[peak_assay]])
   gene_gr <- gene_annot[gene_annot$gene_name == target_gene]
   gene_gr <- gene_gr[1]
-  gene_mid <- floor((GenomicRanges::start(gene_gr) + GenomicRanges::end(gene_gr)) / 2)
+  gene_mid <- floor(
+    (GenomicRanges::start(gene_gr) + GenomicRanges::end(gene_gr)) / 2
+  )
 
-  link_df <- do.call(rbind, lapply(seq_len(nrow(target_tbl)), function(i) {
-    tf <- target_tbl$tf[[i]]
-    tf_score <- as.numeric(target_tbl$target_score[[i]] %ss% 0)
-    tf_peak_support <- as.numeric(target_tbl$peak_support[[i]] %ss% 0)
-    peaks_tf <- rownames(peak_tf)[as.vector(peak_tf[, tf, drop = FALSE]) > 0]
-    peaks_tf <- intersect(peaks_tf, peak_keep)
-    if (length(peaks_tf) == 0) {
-      return(NULL)
-    }
+  link_df <- do.call(
+    rbind,
+    lapply(seq_len(nrow(target_tbl)), function(i) {
+      tf <- target_tbl$tf[[i]]
+      tf_score <- as.numeric(target_tbl$target_score[[i]] %ss% 0)
+      tf_peak_support <- as.numeric(target_tbl$peak_support[[i]] %ss% 0)
+      peaks_tf <- rownames(peak_tf)[as.vector(peak_tf[, tf, drop = FALSE]) > 0]
+      peaks_tf <- intersect(peaks_tf, peak_keep)
+      if (length(peaks_tf) == 0) {
+        return(NULL)
+      }
 
-    do.call(rbind, lapply(peaks_tf, function(pk) {
-      acc_by_state <- vapply(state_levels, function(sid) {
-        acc <- compute_state_peak_accessibility(
-          object,
-          state_id = sid,
-          peaks = pk,
-          pseudotime_column = pseudotime_column,
-          peak_assay = peak_assay
-        )
-        as.numeric(acc[[1]] %ss% 0)
-      }, numeric(1))
-      peak_ranges <- string_to_ranges(pk)
-      peak_mid <- floor((GenomicRanges::start(peak_ranges) + GenomicRanges::end(peak_ranges)) / 2)
-      data.frame(
-        peak = pk,
-        tf = tf,
-        chr = as.character(GenomicRanges::seqnames(peak_ranges)),
-        peak_start = GenomicRanges::start(peak_ranges),
-        peak_end = GenomicRanges::end(peak_ranges),
-        peak_mid = peak_mid,
-        gene = target_gene,
-        gene_mid = gene_mid,
-        score = tf_score + 0.25 * tf_peak_support + max(acc_by_state, na.rm = TRUE),
-        stringsAsFactors = FALSE
+      do.call(
+        rbind,
+        lapply(peaks_tf, function(pk) {
+          acc_by_state <- vapply(
+            state_levels,
+            function(sid) {
+              acc <- compute_state_peak_accessibility(
+                object,
+                state_id = sid,
+                peaks = pk,
+                pseudotime_column = pseudotime_column,
+                peak_assay = peak_assay
+              )
+              as.numeric(acc[[1]] %ss% 0)
+            },
+            numeric(1)
+          )
+          peak_ranges <- string_to_ranges(pk)
+          peak_mid <- floor(
+            (GenomicRanges::start(peak_ranges) +
+              GenomicRanges::end(peak_ranges)) /
+              2
+          )
+          data.frame(
+            peak = pk,
+            tf = tf,
+            chr = as.character(GenomicRanges::seqnames(peak_ranges)),
+            peak_start = GenomicRanges::start(peak_ranges),
+            peak_end = GenomicRanges::end(peak_ranges),
+            peak_mid = peak_mid,
+            gene = target_gene,
+            gene_mid = gene_mid,
+            score = tf_score +
+              0.25 * tf_peak_support +
+              max(acc_by_state, na.rm = TRUE),
+            stringsAsFactors = FALSE
+          )
+        })
       )
-    }))
-  }))
+    })
+  )
   if (is.null(link_df) || nrow(link_df) == 0) {
-    log_message("No TF-supported links found for {target_gene}", message_type = "error")
+    log_message(
+      "No TF-supported links found for {target_gene}",
+      message_type = "error"
+    )
   }
 
   link_df_raw <- link_df
@@ -434,11 +527,47 @@ build_signac_links_for_target <- function(
     data = link_df_raw,
     FUN = function(x) length(unique(as.character(x)))
   )
-  link_df <- merge(link_df, tf_map, by = c("peak", "chr", "peak_start", "peak_end", "peak_mid", "gene", "gene_mid"), all.x = TRUE, sort = FALSE)
-  link_df <- merge(link_df, tf_n, by = c("peak", "chr", "peak_start", "peak_end", "peak_mid", "gene", "gene_mid"), all.x = TRUE, sort = FALSE)
+  link_df <- merge(
+    link_df,
+    tf_map,
+    by = c(
+      "peak",
+      "chr",
+      "peak_start",
+      "peak_end",
+      "peak_mid",
+      "gene",
+      "gene_mid"
+    ),
+    all.x = TRUE,
+    sort = FALSE
+  )
+  link_df <- merge(
+    link_df,
+    tf_n,
+    by = c(
+      "peak",
+      "chr",
+      "peak_start",
+      "peak_end",
+      "peak_mid",
+      "gene",
+      "gene_mid"
+    ),
+    all.x = TRUE,
+    sort = FALSE
+  )
   colnames(link_df)[colnames(link_df) == "tf.x"] <- "tf_label"
   colnames(link_df)[colnames(link_df) == "tf.y"] <- "tf_n"
-  link_df <- link_df[order(-link_df$score, -link_df$tf_n, abs(link_df$peak_mid - link_df$gene_mid)), , drop = FALSE]
+  link_df <- link_df[
+    order(
+      -link_df$score,
+      -link_df$tf_n,
+      abs(link_df$peak_mid - link_df$gene_mid)
+    ),
+    ,
+    drop = FALSE
+  ]
 
   links_gr <- GenomicRanges::GRanges(
     seqnames = link_df$chr,
@@ -475,21 +604,33 @@ build_peak_pseudocoverage_plot <- function(
     return(
       ggplot2::ggplot() +
         ggplot2::theme_void() +
-        ggplot2::annotate("text", x = 0.5, y = 0.5, label = "No peaks in region", size = 5)
+        ggplot2::annotate(
+          "text",
+          x = 0.5,
+          y = 0.5,
+          label = "No peaks in region",
+          size = 5
+        )
     )
   }
 
   peak_idx <- unique(S4Vectors::queryHits(hits))
   peaks_use <- rownames(object[[peak_assay]])[peak_idx]
   peak_sub <- peak_ranges[peak_idx]
-  counts <- Seurat::GetAssayData(object, assay = peak_assay, layer = "counts")[peaks_use, , drop = FALSE]
+  counts <- Seurat::GetAssayData(object, assay = peak_assay, layer = "counts")[
+    peaks_use,
+    ,
+    drop = FALSE
+  ]
   groups <- as.character(object@meta.data[[group_column]])
   groups[is.na(groups) | !nzchar(groups)] <- "unassigned"
   group_levels <- unique(groups)
   region_start <- GenomicRanges::start(region_gr)
   region_end <- GenomicRanges::end(region_gr)
   bin_edges <- seq(region_start, region_end, length.out = n_bins + 1)
-  peak_mid <- floor((GenomicRanges::start(peak_sub) + GenomicRanges::end(peak_sub)) / 2)
+  peak_mid <- floor(
+    (GenomicRanges::start(peak_sub) + GenomicRanges::end(peak_sub)) / 2
+  )
   bin_id <- cut(
     peak_mid,
     breaks = bin_edges,
@@ -498,32 +639,41 @@ build_peak_pseudocoverage_plot <- function(
   )
   bin_centers <- floor((bin_edges[-1] + bin_edges[-length(bin_edges)]) / 2)
 
-  cov_df <- do.call(rbind, lapply(group_levels, function(grp) {
-    cell_idx <- which(groups == grp)
-    if (length(cell_idx) == 0) {
-      return(NULL)
-    }
-    vals <- Matrix::rowMeans(counts[, cell_idx, drop = FALSE])
-    bin_vals <- tapply(vals, bin_id, sum, na.rm = TRUE)
-    y <- numeric(length(bin_centers))
-    if (length(bin_vals) > 0) {
-      y[as.integer(names(bin_vals))] <- as.numeric(bin_vals)
-    }
-    if (isTRUE(normalize_by_group) && max(y, na.rm = TRUE) > 0) {
-      y <- y / max(y, na.rm = TRUE)
-    }
-    data.frame(
-      group = grp,
-      x = bin_centers,
-      value = y,
-      stringsAsFactors = FALSE
-    )
-  }))
+  cov_df <- do.call(
+    rbind,
+    lapply(group_levels, function(grp) {
+      cell_idx <- which(groups == grp)
+      if (length(cell_idx) == 0) {
+        return(NULL)
+      }
+      vals <- Matrix::rowMeans(counts[, cell_idx, drop = FALSE])
+      bin_vals <- tapply(vals, bin_id, sum, na.rm = TRUE)
+      y <- numeric(length(bin_centers))
+      if (length(bin_vals) > 0) {
+        y[as.integer(names(bin_vals))] <- as.numeric(bin_vals)
+      }
+      if (isTRUE(normalize_by_group) && max(y, na.rm = TRUE) > 0) {
+        y <- y / max(y, na.rm = TRUE)
+      }
+      data.frame(
+        group = grp,
+        x = bin_centers,
+        value = y,
+        stringsAsFactors = FALSE
+      )
+    })
+  )
   if (is.null(cov_df) || nrow(cov_df) == 0) {
     return(
       ggplot2::ggplot() +
         ggplot2::theme_void() +
-        ggplot2::annotate("text", x = 0.5, y = 0.5, label = "No grouped counts available", size = 5)
+        ggplot2::annotate(
+          "text",
+          x = 0.5,
+          y = 0.5,
+          label = "No grouped counts available",
+          size = 5
+        )
     )
   }
 
@@ -543,7 +693,11 @@ build_peak_pseudocoverage_plot <- function(
     ggplot2::labs(
       title = title,
       x = "Genomic position",
-      y = if (isTRUE(normalize_by_group)) "Scaled peak counts" else "Mean peak counts"
+      y = if (isTRUE(normalize_by_group)) {
+        "Scaled peak counts"
+      } else {
+        "Mean peak counts"
+      }
     )
 }
 
@@ -599,22 +753,47 @@ build_link_arc_plot <- function(
     return(
       ggplot2::ggplot() +
         ggplot2::theme_void() +
-        ggplot2::annotate("text", x = 0.5, y = 0.5, label = "No links available", size = 5)
+        ggplot2::annotate(
+          "text",
+          x = 0.5,
+          y = 0.5,
+          label = "No links available",
+          size = 5
+        )
     )
   }
 
   arc_df <- link_table
-  arc_df <- arc_df[arc_df$peak_mid >= GenomicRanges::start(region_gr) & arc_df$peak_mid <= GenomicRanges::end(region_gr), , drop = FALSE]
+  arc_df <- arc_df[
+    arc_df$peak_mid >= GenomicRanges::start(region_gr) &
+      arc_df$peak_mid <= GenomicRanges::end(region_gr),
+    ,
+    drop = FALSE
+  ]
   if (nrow(arc_df) == 0) {
     return(
       ggplot2::ggplot() +
         ggplot2::theme_void() +
-        ggplot2::annotate("text", x = 0.5, y = 0.5, label = "No links inside region", size = 5)
+        ggplot2::annotate(
+          "text",
+          x = 0.5,
+          y = 0.5,
+          label = "No links inside region",
+          size = 5
+        )
     )
   }
   arc_df <- arc_df[order(arc_df$peak_mid), , drop = FALSE]
   if (!is.null(top_n) && nrow(arc_df) > top_n) {
-    arc_df <- arc_df[order(-arc_df$score, -arc_df$tf_n, abs(arc_df$peak_mid - arc_df$gene_mid)), , drop = FALSE]
+    arc_df <- arc_df[
+      order(
+        -arc_df$score,
+        -arc_df$tf_n,
+        abs(arc_df$peak_mid - arc_df$gene_mid)
+      ),
+      ,
+      drop = FALSE
+    ]
     arc_df <- arc_df[seq_len(top_n), , drop = FALSE]
     arc_df <- arc_df[order(arc_df$peak_mid), , drop = FALSE]
   }
@@ -643,7 +822,12 @@ build_link_arc_plot <- function(
       alpha = 0.95
     ) +
     ggplot2::geom_rect(
-      ggplot2::aes(xmin = peak_start, xmax = peak_end, ymin = 0.40, ymax = 0.49),
+      ggplot2::aes(
+        xmin = peak_start,
+        xmax = peak_end,
+        ymin = 0.40,
+        ymax = 0.49
+      ),
       fill = "#A2D2E2",
       alpha = 0.85,
       color = NA
@@ -657,15 +841,16 @@ build_link_arc_plot <- function(
     ggplot2::theme_void() +
     ggplot2::labs(title = title, color = "Score")
   if (isTRUE(show_tf_labels) && !is.null(label_df) && nrow(label_df) > 0) {
-    p <- p + ggplot2::geom_text(
-      data = label_df,
-      ggplot2::aes(x = peak_mid, y = label_y, label = tf_label),
-      size = 2.5,
-      angle = 90,
-      vjust = -0.1,
-      hjust = 0,
-      color = "grey20"
-    )
+    p <- p +
+      ggplot2::geom_text(
+        data = label_df,
+        ggplot2::aes(x = peak_mid, y = label_y, label = tf_label),
+        size = 2.5,
+        angle = 90,
+        vjust = -0.1,
+        hjust = 0,
+        color = "grey20"
+      )
   }
   p
 }
@@ -709,7 +894,12 @@ plot_target_locus_signac <- function(
   show_tf_labels = TRUE,
   normalize_tracks = TRUE
 ) {
-  check_r(c("patchwork", "thisplot"), install = FALSE, strict = TRUE, verbose = FALSE)
+  check_r(
+    c("patchwork", "thisplot"),
+    install = FALSE,
+    strict = TRUE,
+    verbose = FALSE
+  )
   peak_assay <- resolve_peak_assay_for_locus(object, peak_assay)
   state_info <- ensure_state_group_column(
     object = object,
@@ -733,12 +923,14 @@ plot_target_locus_signac <- function(
       GenomicRanges::start(link_res$gene),
       link_res$link_table$peak_start,
       na.rm = TRUE
-    ) - extend_upstream
+    ) -
+      extend_upstream
     region_end <- max(
       GenomicRanges::end(link_res$gene),
       link_res$link_table$peak_end,
       na.rm = TRUE
-    ) + extend_downstream
+    ) +
+      extend_downstream
   } else {
     region_start <- GenomicRanges::start(link_res$gene) - extend_upstream
     region_end <- GenomicRanges::end(link_res$gene) + extend_downstream
@@ -752,14 +944,20 @@ plot_target_locus_signac <- function(
   )
 
   fragments_ok <- FALSE
-  fragments_obj <- tryCatch(Signac::Fragments(object[[peak_assay]]), error = function(e) NULL)
+  fragments_obj <- tryCatch(
+    Signac::Fragments(object[[peak_assay]]),
+    error = function(e) NULL
+  )
   if (!is.null(fragments_obj) && length(fragments_obj) > 0) {
     fragments_ok <- TRUE
   }
   chromatin_assay_ok <- inherits(object[[peak_assay]], "ChromatinAssay")
 
   if (isTRUE(chromatin_assay_ok)) {
-    old_links <- tryCatch(Signac::Links(object[[peak_assay]]), error = function(e) NULL)
+    old_links <- tryCatch(
+      Signac::Links(object[[peak_assay]]),
+      error = function(e) NULL
+    )
     Signac::Links(object[[peak_assay]]) <- link_res$links
     on.exit(
       {
@@ -959,12 +1157,19 @@ plot_regulatory_locus <- function(
   span <- max(hi - lo, 1)
 
   if (is.null(track_order)) {
-    track_order <- if (is.factor(cov_df$group)) levels(cov_df$group) else unique(as.character(cov_df$group))
+    track_order <- if (is.factor(cov_df$group)) {
+      levels(cov_df$group)
+    } else {
+      unique(as.character(cov_df$group))
+    }
   }
   n_tracks <- length(track_order)
   if (is.null(track_colors)) {
     pal <- c("#3769aa", "#52a080", "#7965b2", "#dd8026", "#cd0545")
-    track_colors <- stats::setNames(rep(pal, length.out = n_tracks), track_order)
+    track_colors <- stats::setNames(
+      rep(pal, length.out = n_tracks),
+      track_order
+    )
   }
 
   # Vertical track layout (bottom to top)
@@ -998,38 +1203,53 @@ plot_regulatory_locus <- function(
     y_link_base <- y_top_atac + 0.35
     y_dtss <- y_link_base + 1.95
   }
-  ylim_top <- if (isTRUE(show_delta_tss)) y_dtss + 0.65 else (if (isTRUE(show_links)) y_link_base + 1.85 else y_top_atac + 0.35)
+  ylim_top <- if (isTRUE(show_delta_tss)) {
+    y_dtss + 0.65
+  } else {
+    (if (isTRUE(show_links)) y_link_base + 1.85 else y_top_atac + 0.35)
+  }
 
   ymax <- max(cov_df$signal, na.rm = TRUE) * 1.15
-  if (!is.finite(ymax) || ymax <= 0) ymax <- 1
+  if (!is.finite(ymax) || ymax <= 0) {
+    ymax <- 1
+  }
 
   p <- ggplot2::ggplot()
 
   # Highlight candidate peak spans
   sel_pk <- pk_df[pk_df$selected, , drop = FALSE]
   if (nrow(sel_pk) > 0L) {
-    p <- p + ggplot2::geom_rect(
-      data = sel_pk,
-      ggplot2::aes(xmin = start / 1e6, xmax = end / 1e6),
-      ymin = 0, ymax = ylim_top,
-      fill = selected_color, alpha = 0.12, inherit.aes = FALSE
-    )
+    p <- p +
+      ggplot2::geom_rect(
+        data = sel_pk,
+        ggplot2::aes(xmin = start / 1e6, xmax = end / 1e6),
+        ymin = 0,
+        ymax = ylim_top,
+        fill = selected_color,
+        alpha = 0.12,
+        inherit.aes = FALSE
+      )
   }
 
   # Coverage tracks
-  cov_polys <- do.call(rbind, lapply(track_order, function(g0) {
-    sub <- cov_df[as.character(cov_df$group) == g0, , drop = FALSE]
-    if (nrow(sub) == 0L) return(NULL)
-    sub <- sub[order(sub$start), , drop = FALSE]
-    yy <- y_atac[[g0]]
-    data.frame(
-      group = factor(g0, levels = track_order),
-      x = (sub$start + sub$end) / 2e6,
-      ymin = yy,
-      ymax = yy + h_atac * sub$signal / ymax,
-      stringsAsFactors = FALSE
-    )
-  }))
+  cov_polys <- do.call(
+    rbind,
+    lapply(track_order, function(g0) {
+      sub <- cov_df[as.character(cov_df$group) == g0, , drop = FALSE]
+      if (nrow(sub) == 0L) {
+        return(NULL)
+      }
+      sub <- sub[order(sub$start), , drop = FALSE]
+      yy <- y_atac[[g0]]
+      data.frame(
+        group = factor(g0, levels = track_order),
+        x = (sub$start + sub$end) / 2e6,
+        ymin = yy,
+        ymax = yy + h_atac * sub$signal / ymax,
+        stringsAsFactors = FALSE
+      )
+    })
+  )
   base_lines <- data.frame(
     y = unname(y_atac),
     label = track_order,
@@ -1040,19 +1260,35 @@ plot_regulatory_locus <- function(
     ggplot2::geom_segment(
       data = base_lines,
       ggplot2::aes(x = lo / 1e6, xend = hi / 1e6, y = y, yend = y),
-      colour = "#D1D9E0", linewidth = 0.35, inherit.aes = FALSE
+      colour = "#D1D9E0",
+      linewidth = 0.35,
+      inherit.aes = FALSE
     ) +
     ggplot2::geom_ribbon(
       data = cov_polys,
-      ggplot2::aes(x = x, ymin = ymin, ymax = ymax, fill = group, colour = group),
-      linewidth = 0.2, alpha = 0.92, inherit.aes = FALSE
+      ggplot2::aes(
+        x = x,
+        ymin = ymin,
+        ymax = ymax,
+        fill = group,
+        colour = group
+      ),
+      linewidth = 0.2,
+      alpha = 0.92,
+      inherit.aes = FALSE
     ) +
     ggplot2::scale_fill_manual(values = track_colors, guide = "none") +
     ggplot2::scale_colour_manual(values = track_colors, guide = "none") +
     ggplot2::annotate(
-      "text", x = (hi - span * 0.008) / 1e6, y = y_top_atac,
+      "text",
+      x = (hi - span * 0.008) / 1e6,
+      y = y_top_atac,
       label = sprintf("0\u2013%.1f %s", ymax, unit_label),
-      hjust = 1, vjust = 1, size = base_size * 0.28, colour = "#354E6B", family = base_family
+      hjust = 1,
+      vjust = 1,
+      size = base_size * 0.28,
+      colour = "#354E6B",
+      family = base_family
     )
 
   # Track labels on left margin
@@ -1067,36 +1303,75 @@ plot_regulatory_locus <- function(
     b_df <- b_df[b_df$end >= lo & b_df$start <= hi, , drop = FALSE]
     p <- p +
       ggplot2::geom_segment(
-        x = lo / 1e6, xend = hi / 1e6, y = y_binding, yend = y_binding,
-        colour = "#D1D9E0", linewidth = 0.35
+        x = lo / 1e6,
+        xend = hi / 1e6,
+        y = y_binding,
+        yend = y_binding,
+        colour = "#D1D9E0",
+        linewidth = 0.35
       )
     if (nrow(b_df) > 0L) {
-      p <- p + ggplot2::geom_rect(
-        data = b_df,
-        ggplot2::aes(xmin = pmax(lo, start) / 1e6, xmax = pmin(hi, end) / 1e6),
-        ymin = y_binding - 0.26, ymax = y_binding + 0.26,
-        fill = binding_color, colour = binding_color, linewidth = 0.25, inherit.aes = FALSE
-      )
+      p <- p +
+        ggplot2::geom_rect(
+          data = b_df,
+          ggplot2::aes(
+            xmin = pmax(lo, start) / 1e6,
+            xmax = pmin(hi, end) / 1e6
+          ),
+          ymin = y_binding - 0.26,
+          ymax = y_binding + 0.26,
+          fill = binding_color,
+          colour = binding_color,
+          linewidth = 0.25,
+          inherit.aes = FALSE
+        )
     }
-    lbl_rows <- rbind(lbl_rows, data.frame(y = y_binding, text = binding_label, face = "plain", stringsAsFactors = FALSE))
+    lbl_rows <- rbind(
+      lbl_rows,
+      data.frame(
+        y = y_binding,
+        text = binding_label,
+        face = "plain",
+        stringsAsFactors = FALSE
+      )
+    )
   }
   if (has_motifs) {
-    m_df <- unique(as.data.frame(motifs, stringsAsFactors = FALSE)[, c("start", "end"), drop = FALSE])
+    m_df <- unique(as.data.frame(motifs, stringsAsFactors = FALSE)[,
+      c("start", "end"),
+      drop = FALSE
+    ])
     m_df <- m_df[m_df$end >= lo & m_df$start <= hi, , drop = FALSE]
     p <- p +
       ggplot2::geom_segment(
-        x = lo / 1e6, xend = hi / 1e6, y = y_motif, yend = y_motif,
-        colour = "#D1D9E0", linewidth = 0.35
+        x = lo / 1e6,
+        xend = hi / 1e6,
+        y = y_motif,
+        yend = y_motif,
+        colour = "#D1D9E0",
+        linewidth = 0.35
       )
     if (nrow(m_df) > 0L) {
-      p <- p + ggplot2::geom_segment(
-        data = m_df,
-        ggplot2::aes(x = (start + end) / 2e6, xend = (start + end) / 2e6),
-        y = y_motif - 0.28, yend = y_motif + 0.28,
-        colour = motif_color, linewidth = 0.65, inherit.aes = FALSE
-      )
+      p <- p +
+        ggplot2::geom_segment(
+          data = m_df,
+          ggplot2::aes(x = (start + end) / 2e6, xend = (start + end) / 2e6),
+          y = y_motif - 0.28,
+          yend = y_motif + 0.28,
+          colour = motif_color,
+          linewidth = 0.65,
+          inherit.aes = FALSE
+        )
     }
-    lbl_rows <- rbind(lbl_rows, data.frame(y = y_motif, text = motif_label, face = "plain", stringsAsFactors = FALSE))
+    lbl_rows <- rbind(
+      lbl_rows,
+      data.frame(
+        y = y_motif,
+        text = motif_label,
+        face = "plain",
+        stringsAsFactors = FALSE
+      )
+    )
   }
 
   # Gene exon model
@@ -1104,37 +1379,63 @@ plot_regulatory_locus <- function(
   g_lo <- max(lo, min(ex_df$start))
   g_hi <- min(hi, max(ex_df$end))
   p <- p +
-    ggplot2::geom_segment(x = g_lo / 1e6, xend = g_hi / 1e6, y = y_gene, yend = y_gene, colour = "#142334", linewidth = 0.6)
+    ggplot2::geom_segment(
+      x = g_lo / 1e6,
+      xend = g_hi / 1e6,
+      y = y_gene,
+      yend = y_gene,
+      colour = "#142334",
+      linewidth = 0.6
+    )
   if (g_hi > g_lo) {
     arr_x <- seq(g_lo, g_hi, length.out = 8L)[2:7] / 1e6
-    p <- p + ggplot2::annotate(
-      "point", x = arr_x, y = rep(y_gene, length(arr_x)),
-      shape = if (identical(strand, "-")) "<" else ">",
-      size = 1.8, colour = "#142334"
-    )
+    p <- p +
+      ggplot2::annotate(
+        "point",
+        x = arr_x,
+        y = rep(y_gene, length(arr_x)),
+        shape = if (identical(strand, "-")) "<" else ">",
+        size = 1.8,
+        colour = "#142334"
+      )
   }
   if (nrow(ex_vis) > 0L) {
-    p <- p + ggplot2::geom_rect(
-      data = ex_vis,
-      ggplot2::aes(xmin = pmax(lo, start) / 1e6, xmax = pmin(hi, end) / 1e6),
-      ymin = y_gene - 0.25, ymax = y_gene + 0.25,
-      fill = "#142334", colour = "#142334", linewidth = 0.25, inherit.aes = FALSE
-    )
+    p <- p +
+      ggplot2::geom_rect(
+        data = ex_vis,
+        ggplot2::aes(xmin = pmax(lo, start) / 1e6, xmax = pmin(hi, end) / 1e6),
+        ymin = y_gene - 0.25,
+        ymax = y_gene + 0.25,
+        fill = "#142334",
+        colour = "#142334",
+        linewidth = 0.25,
+        inherit.aes = FALSE
+      )
   }
 
   # Link arcs and delta TSS labels
   fmt_dist <- function(pos) {
     delta <- (pos - tss) * (if (identical(strand, "-")) -1 else 1) / 1000
-    if (abs(delta) < 0.05) return("0")
-    s <- if (abs(delta) < 2) sprintf("%+.1f", delta) else sprintf("%+.0f", delta)
+    if (abs(delta) < 0.05) {
+      return("0")
+    }
+    s <- if (abs(delta) < 2) {
+      sprintf("%+.1f", delta)
+    } else {
+      sprintf("%+.0f", delta)
+    }
     gsub("-", "\u2212", s, fixed = TRUE)
   }
 
   if (isTRUE(show_links)) {
     p <- p +
       ggplot2::geom_segment(
-        x = lo / 1e6, xend = hi / 1e6, y = y_link_base, yend = y_link_base,
-        colour = "#D1D9E0", linewidth = 0.32
+        x = lo / 1e6,
+        xend = hi / 1e6,
+        y = y_link_base,
+        yend = y_link_base,
+        colour = "#D1D9E0",
+        linewidth = 0.32
       )
     v_seq <- seq(0, 1, length.out = 60L)
     pk_ord <- pk_df[order(pk_df$selected), , drop = FALSE]
@@ -1156,18 +1457,24 @@ plot_regulatory_locus <- function(
     if (length(arc_list) > 0L) {
       arc_df <- do.call(rbind, arc_list)
       if (any(!arc_df$selected)) {
-        p <- p + ggplot2::geom_path(
-          data = arc_df[!arc_df$selected, , drop = FALSE],
-          ggplot2::aes(x = x, y = y, group = arc_id),
-          colour = "#BACCD9", linewidth = 0.50, inherit.aes = FALSE
-        )
+        p <- p +
+          ggplot2::geom_path(
+            data = arc_df[!arc_df$selected, , drop = FALSE],
+            ggplot2::aes(x = x, y = y, group = arc_id),
+            colour = "#BACCD9",
+            linewidth = 0.50,
+            inherit.aes = FALSE
+          )
       }
       if (any(arc_df$selected)) {
-        p <- p + ggplot2::geom_path(
-          data = arc_df[arc_df$selected, , drop = FALSE],
-          ggplot2::aes(x = x, y = y, group = arc_id),
-          colour = selected_color, linewidth = 0.85, inherit.aes = FALSE
-        )
+        p <- p +
+          ggplot2::geom_path(
+            data = arc_df[arc_df$selected, , drop = FALSE],
+            ggplot2::aes(x = x, y = y, group = arc_id),
+            colour = selected_color,
+            linewidth = 0.85,
+            inherit.aes = FALSE
+          )
       }
     }
     p <- p +
@@ -1175,12 +1482,38 @@ plot_regulatory_locus <- function(
         data = pk_ord,
         ggplot2::aes(x = (start + end) / 2e6, y = y_link_base),
         colour = ifelse(pk_ord$selected, selected_color, alt_color),
-        size = 1.6, inherit.aes = FALSE
+        size = 1.6,
+        inherit.aes = FALSE
       ) +
-      ggplot2::annotate("point", x = tss / 1e6, y = y_link_base, shape = 25, fill = "#142334", colour = "#142334", size = 1.8)
-    lbl_rows <- rbind(lbl_rows, data.frame(y = y_link_base + 0.65, text = "Link", face = "plain", stringsAsFactors = FALSE))
+      ggplot2::annotate(
+        "point",
+        x = tss / 1e6,
+        y = y_link_base,
+        shape = 25,
+        fill = "#142334",
+        colour = "#142334",
+        size = 1.8
+      )
+    lbl_rows <- rbind(
+      lbl_rows,
+      data.frame(
+        y = y_link_base + 0.65,
+        text = "Link",
+        face = "plain",
+        stringsAsFactors = FALSE
+      )
+    )
   } else {
-    p <- p + ggplot2::annotate("point", x = tss / 1e6, y = y_gene + 0.42, shape = 25, fill = "#142334", colour = "#142334", size = 1.6)
+    p <- p +
+      ggplot2::annotate(
+        "point",
+        x = tss / 1e6,
+        y = y_gene + 0.42,
+        shape = 25,
+        fill = "#142334",
+        colour = "#142334",
+        size = 1.6
+      )
   }
 
   if (isTRUE(show_delta_tss) && nrow(pk_df) > 0L) {
@@ -1190,19 +1523,33 @@ plot_regulatory_locus <- function(
       dist_lbl = vapply((pk_df$start + pk_df$end) / 2, fmt_dist, character(1L)),
       stringsAsFactors = FALSE
     )
-    p <- p + ggplot2::geom_text(
-      data = pk_lbl,
-      ggplot2::aes(x = x, y = y_dtss, label = dist_lbl),
-      colour = ifelse(pk_lbl$selected, selected_color, "#354E6B"),
-      fontface = ifelse(pk_lbl$selected, "bold", "plain"),
-      size = base_size * 0.30, family = base_family, inherit.aes = FALSE
+    p <- p +
+      ggplot2::geom_text(
+        data = pk_lbl,
+        ggplot2::aes(x = x, y = y_dtss, label = dist_lbl),
+        colour = ifelse(pk_lbl$selected, selected_color, "#354E6B"),
+        fontface = ifelse(pk_lbl$selected, "bold", "plain"),
+        size = base_size * 0.30,
+        family = base_family,
+        inherit.aes = FALSE
+      )
+    lbl_rows <- rbind(
+      lbl_rows,
+      data.frame(
+        y = y_dtss,
+        text = "\u0394TSS (kb)",
+        face = "plain",
+        stringsAsFactors = FALSE
+      )
     )
-    lbl_rows <- rbind(lbl_rows, data.frame(y = y_dtss, text = "\u0394TSS (kb)", face = "plain", stringsAsFactors = FALSE))
   }
 
   chrom_clean <- sub("^chr", "Chr", as.character(chrom), ignore.case = TRUE)
   p +
-    ggplot2::scale_x_continuous(limits = c(lo / 1e6, hi / 1e6), expand = c(0, 0)) +
+    ggplot2::scale_x_continuous(
+      limits = c(lo / 1e6, hi / 1e6),
+      expand = c(0, 0)
+    ) +
     ggplot2::scale_y_continuous(
       limits = c(0, ylim_top),
       breaks = lbl_rows$y,
@@ -1216,8 +1563,14 @@ plot_regulatory_locus <- function(
       axis.ticks.y = ggplot2::element_blank(),
       axis.line.x = ggplot2::element_line(linewidth = 0.4, colour = "#354E6B"),
       axis.ticks.x = ggplot2::element_line(linewidth = 0.4, colour = "#354E6B"),
-      axis.text.y = ggplot2::element_text(size = base_size * 0.92, colour = "#142334"),
-      axis.text.x = ggplot2::element_text(size = base_size * 0.92, colour = "#142334"),
+      axis.text.y = ggplot2::element_text(
+        size = base_size * 0.92,
+        colour = "#142334"
+      ),
+      axis.text.x = ggplot2::element_text(
+        size = base_size * 0.92,
+        colour = "#142334"
+      ),
       plot.margin = ggplot2::margin(2, 4, 2, 2)
     )
 }
@@ -1259,7 +1612,10 @@ plot_peak_metaprofile <- function(
   se_col = "se",
   group_col = "group",
   facet_col = NULL,
-  group_colors = c("multiCSN selected" = "#2C4D75", "Unselected motif" = "#94A3B8"),
+  group_colors = c(
+    "multiCSN selected" = "#2C4D75",
+    "Unselected motif" = "#94A3B8"
+  ),
   distance_scale = 1000,
   x_breaks = c(-2, 0, 2),
   x_label = "Distance from ATAC peak center (kb)",
@@ -1288,30 +1644,61 @@ plot_peak_metaprofile <- function(
     df$.ymax <- df$.y + ci_mult * se_v
   }
 
-  p <- ggplot2::ggplot(df, ggplot2::aes(x = .x, y = .y, colour = .grp, fill = .grp)) +
-    ggplot2::geom_vline(xintercept = 0, linetype = "dashed", colour = "#B2BFC3", linewidth = 0.35)
+  p <- ggplot2::ggplot(
+    df,
+    ggplot2::aes(x = .x, y = .y, colour = .grp, fill = .grp)
+  ) +
+    ggplot2::geom_vline(
+      xintercept = 0,
+      linetype = "dashed",
+      colour = "#B2BFC3",
+      linewidth = 0.35
+    )
   if (has_se) {
-    p <- p + ggplot2::geom_ribbon(ggplot2::aes(ymin = .ymin, ymax = .ymax), alpha = 0.20, colour = NA)
+    p <- p +
+      ggplot2::geom_ribbon(
+        ggplot2::aes(ymin = .ymin, ymax = .ymax),
+        alpha = 0.20,
+        colour = NA
+      )
   }
   p <- p + ggplot2::geom_line(linewidth = 0.72)
 
   if (!is.null(facet_col) && facet_col %in% names(df)) {
-    labeller_fn <- if (isTRUE(label_parsed)) ggplot2::label_parsed else "label_value"
-    p <- p + ggplot2::facet_wrap(
-      stats::as.formula(paste("~", facet_col)),
-      nrow = nrow,
-      scales = scales,
-      labeller = labeller_fn
-    )
+    labeller_fn <- if (isTRUE(label_parsed)) {
+      ggplot2::label_parsed
+    } else {
+      "label_value"
+    }
+    p <- p +
+      ggplot2::facet_wrap(
+        stats::as.formula(paste("~", facet_col)),
+        nrow = nrow,
+        scales = scales,
+        labeller = labeller_fn
+      )
   }
 
-  x_labels <- vapply(x_breaks, function(b) {
-    if (b < 0) paste0("\u2212", abs(b)) else if (b > 0) paste0("+", b) else "0"
-  }, character(1L))
+  x_labels <- vapply(
+    x_breaks,
+    function(b) {
+      if (b < 0) {
+        paste0("\u2212", abs(b))
+      } else if (b > 0) {
+        paste0("+", b)
+      } else {
+        "0"
+      }
+    },
+    character(1L)
+  )
 
   p <- p +
     ggplot2::scale_x_continuous(breaks = x_breaks, labels = x_labels) +
-    ggplot2::scale_y_continuous(limits = c(0, NA), expand = ggplot2::expansion(mult = c(0, 0.04))) +
+    ggplot2::scale_y_continuous(
+      limits = c(0, NA),
+      expand = ggplot2::expansion(mult = c(0, 0.04))
+    ) +
     ggplot2::labs(x = x_label, y = y_label, colour = NULL, fill = NULL)
 
   if (!is.null(group_colors)) {
@@ -1324,10 +1711,17 @@ plot_peak_metaprofile <- function(
     ggplot2::theme_classic(base_size = base_size, base_family = base_family) +
     ggplot2::theme(
       strip.background = ggplot2::element_blank(),
-      strip.text = ggplot2::element_text(size = base_size * 0.96, colour = "#142334", margin = ggplot2::margin(b = 1.8)),
+      strip.text = ggplot2::element_text(
+        size = base_size * 0.96,
+        colour = "#142334",
+        margin = ggplot2::margin(b = 1.8)
+      ),
       axis.line = ggplot2::element_line(linewidth = 0.4, colour = "#354E6B"),
       axis.ticks = ggplot2::element_line(linewidth = 0.4, colour = "#354E6B"),
-      panel.grid.major = ggplot2::element_line(colour = "#EAEEF1", linewidth = 0.3),
+      panel.grid.major = ggplot2::element_line(
+        colour = "#EAEEF1",
+        linewidth = 0.3
+      ),
       legend.position = "bottom",
       legend.direction = "horizontal",
       legend.text = ggplot2::element_text(size = base_size * 0.87),

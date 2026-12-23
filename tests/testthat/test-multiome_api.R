@@ -4,16 +4,22 @@ test_that("deletion evidence determines ordinal weights and chain projections", 
     c(0.75, -0.75, 0, 0, 0.25)
   )
   tr <- data.frame(
-    regulator = c("A", "A", "B"), region = c("r1", "r2", "r1"),
-    standardized_beta = c(1, -1, 1), deletion_delta_bic = c(6, 6, 4)
+    regulator = c("A", "A", "B"),
+    region = c("r1", "r2", "r1"),
+    standardized_beta = c(1, -1, 1),
+    deletion_delta_bic = c(6, 6, 4)
   )
   rg <- data.frame(
-    region = c("r1", "r2"), target = "T",
-    standardized_beta = 1, deletion_delta_bic = 5
+    region = c("r1", "r2"),
+    target = "T",
+    standardized_beta = 1,
+    deletion_delta_bic = 5
   )
   tg <- data.frame(
-    regulator = c("A", "B"), target = "T",
-    standardized_beta = 1, deletion_delta_bic = 3
+    regulator = c("A", "B"),
+    target = "T",
+    standardized_beta = 1,
+    deletion_delta_bic = 3
   )
   chains <- factorized_chain_support(tr, rg, tg)
   expect_equal(chains$chain_delta_bic, c(5, 5, 4))
@@ -36,11 +42,15 @@ test_that("peak adapters preserve coordinates and collapse repeated annotations"
   expect_identical(names(mapped$ranges), names(peaks))
   expect_error(parse_peak_ranges("chr1:5-2"), "coordinates")
   x <- Matrix::sparseMatrix(
-    i = c(1, 1, 2), j = 1:3, x = c(1, 2, 3),
-    dims = c(2, 3), dimnames = list(c("p1", "p2"), c("g1", "g1", "g2"))
+    i = c(1, 1, 2),
+    j = 1:3,
+    x = c(1, 2, 3),
+    dims = c(2, 3),
+    dimnames = list(c("p1", "p2"), c("g1", "g1", "g2"))
   )
   collapsed <- collapse_peak_gene_domains(x)
-  expect_equal(as.matrix(collapsed), matrix(c(3, 0, 0, 3), 2, 2,
-    dimnames = list(c("g1", "g2"), c("p1", "p2"))
-  ))
+  expect_equal(
+    as.matrix(collapsed),
+    matrix(c(3, 0, 0, 3), 2, 2, dimnames = list(c("g1", "g2"), c("p1", "p2")))
+  )
 })

@@ -46,28 +46,30 @@ setGeneric(
 setMethod(
   f = "fit_models",
   signature = signature(object = "Seurat"),
-  definition = function(object,
-                        regulators = NULL,
-                        targets = NULL,
-                        network_name = paste0(method, "_network"),
-                        peak_to_gene_method = c("Signac", "GREAT"),
-                        upstream = 100000,
-                        downstream = 0,
-                        extend = 1000000,
-                        only_tss = FALSE,
-                        peak_to_gene_domains = NULL,
-                        gene_cor_threshold = 0.1,
-                        peak_cor_threshold = 0.1,
-                        aggregate_rna_col = NULL,
-                        aggregate_peaks_col = NULL,
-                        method = "greedy_l0",
-                        interaction_term = ":",
-                        adjust_method = "fdr",
-                        scale = FALSE,
-                        verbose = TRUE,
-                        cores = 1,
-                        celltype = NULL,
-                        ...) {
+  definition = function(
+    object,
+    regulators = NULL,
+    targets = NULL,
+    network_name = paste0(method, "_network"),
+    peak_to_gene_method = c("Signac", "GREAT"),
+    upstream = 100000,
+    downstream = 0,
+    extend = 1000000,
+    only_tss = FALSE,
+    peak_to_gene_domains = NULL,
+    gene_cor_threshold = 0.1,
+    peak_cor_threshold = 0.1,
+    aggregate_rna_col = NULL,
+    aggregate_peaks_col = NULL,
+    method = "greedy_l0",
+    interaction_term = ":",
+    adjust_method = "fdr",
+    scale = FALSE,
+    verbose = TRUE,
+    cores = 1,
+    celltype = NULL,
+    ...
+  ) {
     method <- match.arg(method, "greedy_l0")
     seurat <- get_csn_seurat(object, require_state = TRUE)
     params <- Params(object)
@@ -170,7 +172,10 @@ setMethod(
           peak_data <- peak_data[, celltype_peaks]
           colnames(peak_data) <- celltype_peaks
         } else {
-          log_message("No motifs data found for celltype {celltype}", message_type = "error")
+          log_message(
+            "No motifs data found for celltype {celltype}",
+            message_type = "error"
+          )
         }
       } else {
         peaks2motif <- regions@motifs@data[celltype_peaks, , drop = FALSE]
@@ -241,7 +246,8 @@ setMethod(
       )
       names(features) <- features
       model_fits <- thisutils::parallelize_fun(
-        features, function(g) {
+        features,
+        function(g) {
           if (!g %in% rownames(peaks2gene)) {
             thisutils::log_message(
               "{.val {g}} not found in {.val EnsDb}",
@@ -277,7 +283,9 @@ setMethod(
             "generalMatrix"
           )
           peak_g_cor[is.na(peak_g_cor)] <- 0
-          peaks_use <- rownames(peak_g_cor)[abs(peak_g_cor[, 1]) > peak_cor_threshold]
+          peaks_use <- rownames(peak_g_cor)[
+            abs(peak_g_cor[, 1]) > peak_cor_threshold
+          ]
 
           if (length(peaks_use) == 0) {
             thisutils::log_message(
@@ -292,7 +300,8 @@ setMethod(
           peak_motifs <- peaks2motif[peaks_use, , drop = FALSE]
 
           gene_peak_tfs <- map_list(
-            rownames(peak_motifs), function(p) {
+            rownames(peak_motifs),
+            function(p) {
               x <- as.logical(peak_motifs[p, ])
               peak_tfs <- thisutils::col_maxs(
                 motif2tf[x, , drop = FALSE]
@@ -304,7 +313,6 @@ setMethod(
             }
           )
           names(gene_peak_tfs) <- rownames(peak_motifs)
-
 
           gene_tfs <- reduce_list(gene_peak_tfs, union)
           tf_x <- gene_data[gene_groups, gene_tfs, drop = FALSE]
@@ -325,7 +333,6 @@ setMethod(
             .name_repair = "check_unique"
           ) |>
             dplyr::rename("tf" = 1, "corr" = 2)
-
 
           frml_string <- map_list(names(gene_peak_tfs), function(p) {
             peak_tfs <- gene_peak_tfs[[p]]
@@ -354,7 +361,8 @@ setMethod(
           target <- stringr::str_replace_all(g, "-", "_")
           model_frml <- stats::as.formula(
             paste0(
-              target, " ~ ",
+              target,
+              " ~ ",
               paste0(
                 map_list(
                   frml_string,
@@ -385,7 +393,9 @@ setMethod(
             )
           }
           colnames(model_mat) <- stringr::str_replace_all(
-            colnames(model_mat), "-", "_"
+            colnames(model_mat),
+            "-",
+            "_"
           )
 
           thisutils::log_message(
@@ -419,7 +429,8 @@ setMethod(
             return(result)
           }
         },
-        verbose = verbose, cores = cores
+        verbose = verbose,
+        cores = cores
       )
     } else {
       if (is.null(regulators)) {
@@ -525,15 +536,17 @@ setMethod(
 setMethod(
   f = "fit_models",
   signature = signature(object = "matrix"),
-  definition = function(object,
-                        regulators = NULL,
-                        targets = NULL,
-                        gene_cor_threshold = 0,
-                        method = "greedy_l0",
-                        scale = FALSE,
-                        verbose = TRUE,
-                        cores = 1,
-                        ...) {
+  definition = function(
+    object,
+    regulators = NULL,
+    targets = NULL,
+    gene_cor_threshold = 0,
+    method = "greedy_l0",
+    scale = FALSE,
+    verbose = TRUE,
+    cores = 1,
+    ...
+  ) {
     method <- match.arg(method, "greedy_l0")
 
     thisutils::log_message(
@@ -575,13 +588,16 @@ setMethod(
         }
 
         colnames(model_mat) <- stringr::str_replace_all(
-          colnames(model_mat), "-", "_"
+          colnames(model_mat),
+          "-",
+          "_"
         )
 
         target <- stringr::str_replace_all(g, "-", "_")
         model_frml <- stats::as.formula(
           paste0(
-            target, " ~ ",
+            target,
+            " ~ ",
             paste(
               stringr::str_replace_all(tfs_use, "-", "_"),
               collapse = " + "

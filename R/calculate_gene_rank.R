@@ -28,17 +28,25 @@ setGeneric(
 setMethod(
   "calculate_gene_rank",
   signature(object = "Network"),
-  function(object,
-           regulators = NULL,
-           targets = NULL,
-           directed = FALSE,
-           method = c("page_rank", "degree_distribution"),
-           ...) {
+  function(
+    object,
+    regulators = NULL,
+    targets = NULL,
+    directed = FALSE,
+    method = c("page_rank", "degree_distribution"),
+    ...
+  ) {
     method <- match.arg(method)
     if (method == "page_rank") {
       ranks <- calculate_page_rank(object, regulators, targets, directed, ...)
     } else {
-      ranks <- calculate_degree_distribution(object, regulators, targets, directed, ...)
+      ranks <- calculate_degree_distribution(
+        object,
+        regulators,
+        targets,
+        directed,
+        ...
+      )
     }
     object@params$gene_rank <- list(df = ranks, method = method)
     return(object)
@@ -58,14 +66,16 @@ setMethod(
 setMethod(
   "calculate_gene_rank",
   signature(object = "Seurat"),
-  function(object,
-           network = NULL,
-           celltypes = NULL,
-           regulators = NULL,
-           targets = NULL,
-           directed = FALSE,
-           method = c("page_rank", "degree_distribution"),
-           ...) {
+  function(
+    object,
+    network = NULL,
+    celltypes = NULL,
+    regulators = NULL,
+    targets = NULL,
+    directed = FALSE,
+    method = c("page_rank", "degree_distribution"),
+    ...
+  ) {
     network <- csn_resolve_network(
       object,
       network = network,
@@ -83,11 +93,22 @@ setMethod(
       )
     }
     cell_names <- names(nets)
-    if (is.null(cell_names)) cell_names <- seq_along(nets)
+    if (is.null(cell_names)) {
+      cell_names <- seq_along(nets)
+    }
     for (i in seq_along(nets)) {
       net <- nets[[i]]
-      if (is.null(net)) next
-      net <- calculate_gene_rank(net, regulators = regulators, targets = targets, directed = directed, method = method, ...)
+      if (is.null(net)) {
+        next
+      }
+      net <- calculate_gene_rank(
+        net,
+        regulators = regulators,
+        targets = targets,
+        directed = directed,
+        method = method,
+        ...
+      )
       object <- csn_set_network_entry(object, network, cell_names[i], net)
     }
     return(object)
@@ -114,12 +135,14 @@ setMethod(
 setMethod(
   "calculate_gene_rank",
   signature(object = "data.frame"),
-  function(object,
-           regulators = NULL,
-           targets = NULL,
-           directed = FALSE,
-           method = c("page_rank", "degree_distribution"),
-           ...) {
+  function(
+    object,
+    regulators = NULL,
+    targets = NULL,
+    directed = FALSE,
+    method = c("page_rank", "degree_distribution"),
+    ...
+  ) {
     method <- match.arg(method)
     if (method == "page_rank") {
       return(
@@ -170,10 +193,7 @@ setGeneric(
 setMethod(
   "calculate_page_rank",
   signature(object = "Network"),
-  function(object,
-           regulators = NULL,
-           targets = NULL,
-           directed = FALSE) {
+  function(object, regulators = NULL, targets = NULL, directed = FALSE) {
     network_table <- as.data.frame(object@network)
     page_rank_from_network(network_table, directed)
   }
@@ -188,10 +208,7 @@ setMethod(
 setMethod(
   "calculate_page_rank",
   signature(object = "data.frame"),
-  function(object,
-           regulators = NULL,
-           targets = NULL,
-           directed = FALSE) {
+  function(object, regulators = NULL, targets = NULL, directed = FALSE) {
     network_table <- inferCSN::network_format(
       object,
       regulators,
@@ -214,13 +231,16 @@ page_rank_from_network <- function(network_table, directed) {
   colnames(page_rank_res) <- c("page_rank")
   page_rank_res$gene <- rownames(page_rank_res)
   page_rank_res <- page_rank_res[, c("gene", "page_rank")]
-  page_rank_res <- page_rank_res[order(
-    page_rank_res$page_rank,
-    decreasing = TRUE
-  ), ]
+  page_rank_res <- page_rank_res[
+    order(
+      page_rank_res$page_rank,
+      decreasing = TRUE
+    ),
+  ]
   page_rank_res$regulator <- ifelse(
     page_rank_res$gene %in% unique(network_table$regulator),
-    "TRUE", "FALSE"
+    "TRUE",
+    "FALSE"
   )
   rownames(page_rank_res) <- NULL
 
@@ -294,7 +314,8 @@ calculate_power_fit <- function(deg) {
 }
 
 degree_distribution <- function(
-  network_table, directed
+  network_table,
+  directed
 ) {
   check_r("igraph", install = FALSE, strict = TRUE, verbose = FALSE)
   network <- igraph::graph_from_data_frame(
@@ -310,7 +331,8 @@ degree_distribution <- function(
   )
 
   degree_freq <- table(total_degrees)
-  result$P_k <- degree_freq[match(result$degree, names(degree_freq))] / sum(degree_freq)
+  result$P_k <- degree_freq[match(result$degree, names(degree_freq))] /
+    sum(degree_freq)
 
   if (directed) {
     in_degrees <- igraph::degree(network, mode = "in")
@@ -323,8 +345,10 @@ degree_distribution <- function(
     result$out_degree <- out_degrees[result$gene]
     result$in_power_law_fit <- in_power_law_score
     result$out_power_law_fit <- out_power_law_score
-    result$rank_value <- (result$in_degree * in_power_law_score +
-      result$out_degree * out_power_law_score) / 2
+    result$rank_value <- (result$in_degree *
+      in_power_law_score +
+      result$out_degree * out_power_law_score) /
+      2
   } else {
     power_law_score <- calculate_power_fit(total_degrees)
     result$power_law_fit <- power_law_score
@@ -364,13 +388,20 @@ setGeneric(
 setMethod(
   "plot_gene_rank",
   signature(object = "Network"),
-  function(object,
-           method = c("page_rank", "degree_distribution"),
-           weight_cutoff = 0.1,
-           compare_random = TRUE,
-           top_n = 30,
-           ...) {
-    check_r(c("igraph", "patchwork"), install = FALSE, strict = TRUE, verbose = FALSE)
+  function(
+    object,
+    method = c("page_rank", "degree_distribution"),
+    weight_cutoff = 0.1,
+    compare_random = TRUE,
+    top_n = 30,
+    ...
+  ) {
+    check_r(
+      c("igraph", "patchwork"),
+      install = FALSE,
+      strict = TRUE,
+      verbose = FALSE
+    )
     method <- match.arg(method)
     network_table <- export_csn(object)
     if (is.null(network_table) || nrow(network_table) == 0) {
@@ -380,10 +411,20 @@ setMethod(
       )
     }
     network_table <- as.data.frame(network_table)
-    if (!"weight" %in% colnames(network_table) || !is.numeric(network_table$weight)) {
-      log_message("Network table must have numeric 'weight' column", message_type = "error")
+    if (
+      !"weight" %in% colnames(network_table) ||
+        !is.numeric(network_table$weight)
+    ) {
+      log_message(
+        "Network table must have numeric 'weight' column",
+        message_type = "error"
+      )
     }
-    network_table <- network_table[abs(network_table$weight) >= weight_cutoff, , drop = FALSE]
+    network_table <- network_table[
+      abs(network_table$weight) >= weight_cutoff,
+      ,
+      drop = FALSE
+    ]
 
     g_orig <- igraph::graph_from_data_frame(network_table, directed = TRUE)
     degrees_orig <- igraph::degree(g_orig, mode = "total")
@@ -402,7 +443,11 @@ setMethod(
         axis.title = element_text(size = 9),
         plot.title = element_text(size = 10),
         plot.margin = unit(c(0.2, 0.2, 0.2, 0.2), "cm"),
-        panel.border = element_rect(color = "black", fill = NA, linewidth = 0.3),
+        panel.border = element_rect(
+          color = "black",
+          fill = NA,
+          linewidth = 0.3
+        ),
         aspect.ratio = 1
       )
 
@@ -426,14 +471,16 @@ setMethod(
     if (nrow(df_orig) > 1) {
       model <- stats::lm(log(P_k) ~ log(k), data = df_orig)
       r2 <- summary(model)$r.squared
-      p1 <- p1 + annotate("text",
-        x = max(log(df_orig$k)) - 0.1,
-        y = max(log(df_orig$P_k)) - 0.1,
-        label = sprintf("R\u00b2 = %.2f", r2),
-        size = 3,
-        color = "#2983BB",
-        hjust = 1
-      )
+      p1 <- p1 +
+        annotate(
+          "text",
+          x = max(log(df_orig$k)) - 0.1,
+          y = max(log(df_orig$P_k)) - 0.1,
+          label = sprintf("R\u00b2 = %.2f", r2),
+          size = 3,
+          color = "#2983BB",
+          hjust = 1
+        )
     }
 
     stored <- object@params$gene_rank
@@ -468,7 +515,11 @@ setMethod(
       geom_point(color = "#2983BB", size = 2) +
       cent_theme +
       labs(
-        x = if (method == "page_rank") "PageRank centrality" else "Degree centrality",
+        x = if (method == "page_rank") {
+          "PageRank centrality"
+        } else {
+          "Degree centrality"
+        },
         y = NULL,
         tag = "c"
       )
@@ -503,7 +554,8 @@ setMethod(
         ) +
         dist_theme +
         labs(
-          x = "log k", y = "log P(k)",
+          x = "log k",
+          y = "log P(k)",
           title = "Degree distribution\nof randomized network",
           tag = "b"
         )
@@ -511,14 +563,16 @@ setMethod(
       if (nrow(df_random) > 1) {
         model_random <- stats::lm(log(P_k) ~ log(k), data = df_random)
         r2_random <- summary(model_random)$r.squared
-        p2 <- p2 + annotate("text",
-          x = max(log(df_random$k)) - 0.1,
-          y = max(log(df_random$P_k)) - 0.1,
-          label = sprintf("R\u00b2 = %.2f", r2_random),
-          size = 3,
-          color = "#2983BB",
-          hjust = 1
-        )
+        p2 <- p2 +
+          annotate(
+            "text",
+            x = max(log(df_random$k)) - 0.1,
+            y = max(log(df_random$P_k)) - 0.1,
+            label = sprintf("R\u00b2 = %.2f", r2_random),
+            size = 3,
+            color = "#2983BB",
+            hjust = 1
+          )
       }
     }
 
@@ -550,16 +604,18 @@ setMethod(
 setMethod(
   "plot_gene_rank",
   signature(object = "Seurat"),
-  function(object,
-           network = NULL,
-           celltypes = NULL,
-           method = c("page_rank", "degree_distribution"),
-           combine = TRUE,
-           top_n = 30,
-           nrow = NULL,
-           ncol = NULL,
-           byrow = TRUE,
-           ...) {
+  function(
+    object,
+    network = NULL,
+    celltypes = NULL,
+    method = c("page_rank", "degree_distribution"),
+    combine = TRUE,
+    top_n = 30,
+    nrow = NULL,
+    ncol = NULL,
+    byrow = TRUE,
+    ...
+  ) {
     check_r(c("patchwork"), install = FALSE, strict = TRUE, verbose = FALSE)
     network <- csn_resolve_network(
       object,
@@ -571,21 +627,39 @@ setMethod(
     )
     method <- match.arg(method)
     ranks_list <- GeneRanks(object, network = network, celltypes = celltypes)
-    need_compute <- is.null(ranks_list) || any(sapply(ranks_list, function(r) is.null(r) || is.null(r$df)))
+    need_compute <- is.null(ranks_list) ||
+      any(sapply(ranks_list, function(r) is.null(r) || is.null(r$df)))
     if (need_compute) {
-      object <- calculate_gene_rank(object, network = network, celltypes = celltypes, method = method, ...)
+      object <- calculate_gene_rank(
+        object,
+        network = network,
+        celltypes = celltypes,
+        method = method,
+        ...
+      )
       ranks_list <- GeneRanks(object, network = network, celltypes = celltypes)
     }
     cell_names <- names(ranks_list)
-    if (is.null(cell_names)) cell_names <- seq_along(ranks_list)
+    if (is.null(cell_names)) {
+      cell_names <- seq_along(ranks_list)
+    }
     plot_list <- list()
     for (i in seq_along(ranks_list)) {
       ranks <- ranks_list[[i]]
-      if (is.null(ranks) || is.null(ranks$df) || nrow(ranks$df) == 0) next
-      p <- plot_rank_centrality(ranks$df, ranks$method, top_n, title = cell_names[i])
+      if (is.null(ranks) || is.null(ranks$df) || nrow(ranks$df) == 0) {
+        next
+      }
+      p <- plot_rank_centrality(
+        ranks$df,
+        ranks$method,
+        top_n,
+        title = cell_names[i]
+      )
       plot_list[[cell_names[i]]] <- p
     }
-    if (length(plot_list) == 0) log_message("No gene ranks to plot", message_type = "error")
+    if (length(plot_list) == 0) {
+      log_message("No gene ranks to plot", message_type = "error")
+    }
     if (combine && length(plot_list) > 1) {
       wrap_args <- list(plot_list, nrow = nrow, ncol = ncol, byrow = byrow)
       return(do.call(patchwork::wrap_plots, wrap_args))
@@ -609,13 +683,27 @@ setMethod(
 
 plot_rank_centrality <- function(ranks_df, method, top_n = 30, title = NULL) {
   rank_col <- if (method == "page_rank") "page_rank" else "rank_value"
-  if (!rank_col %in% colnames(ranks_df)) rank_col <- colnames(ranks_df)[2]
+  if (!rank_col %in% colnames(ranks_df)) {
+    rank_col <- colnames(ranks_df)[2]
+  }
   centrality_df <- ranks_df %>%
     dplyr::arrange(dplyr::desc(.data[[rank_col]])) %>%
     head(top_n) %>%
-    dplyr::mutate(centrality = .data[[rank_col]] / max(.data[[rank_col]], na.rm = TRUE))
-  gene_col <- if ("gene" %in% colnames(centrality_df)) "gene" else colnames(centrality_df)[1]
-  p <- ggplot(centrality_df, aes(x = .data[["centrality"]], y = stats::reorder(.data[[gene_col]], .data[["centrality"]]))) +
+    dplyr::mutate(
+      centrality = .data[[rank_col]] / max(.data[[rank_col]], na.rm = TRUE)
+    )
+  gene_col <- if ("gene" %in% colnames(centrality_df)) {
+    "gene"
+  } else {
+    colnames(centrality_df)[1]
+  }
+  p <- ggplot(
+    centrality_df,
+    aes(
+      x = .data[["centrality"]],
+      y = stats::reorder(.data[[gene_col]], .data[["centrality"]])
+    )
+  ) +
     geom_point(color = "#2983BB", size = 2) +
     theme_minimal() +
     theme(
@@ -623,7 +711,11 @@ plot_rank_centrality <- function(ranks_df, method, top_n = 30, title = NULL) {
       axis.text = element_text(size = 8),
       plot.title = element_text(size = 10)
     ) +
-    labs(x = if (method == "page_rank") "PageRank" else "Degree centrality", y = NULL, title = title)
+    labs(
+      x = if (method == "page_rank") "PageRank" else "Degree centrality",
+      y = NULL,
+      title = title
+    )
   p
 }
 
@@ -632,16 +724,33 @@ plot_rank_centrality <- function(ranks_df, method, top_n = 30, title = NULL) {
 setMethod(
   "plot_gene_rank",
   signature(object = "data.frame"),
-  function(object,
-           method = c("page_rank", "degree_distribution"),
-           weight_cutoff = 0.1,
-           compare_random = TRUE,
-           top_n = 30) {
+  function(
+    object,
+    method = c("page_rank", "degree_distribution"),
+    weight_cutoff = 0.1,
+    compare_random = TRUE,
+    top_n = 30
+  ) {
     check_r(c("patchwork"), install = FALSE, strict = TRUE, verbose = FALSE)
-    if ("gene" %in% colnames(object) && ("page_rank" %in% colnames(object) || "rank_value" %in% colnames(object))) {
-      method_used <- if ("page_rank" %in% colnames(object)) "page_rank" else "degree_distribution"
+    if (
+      "gene" %in%
+        colnames(object) &&
+        ("page_rank" %in%
+          colnames(object) ||
+          "rank_value" %in% colnames(object))
+    ) {
+      method_used <- if ("page_rank" %in% colnames(object)) {
+        "page_rank"
+      } else {
+        "degree_distribution"
+      }
       plot_rank_centrality(object, method_used, top_n)
-    } else if ("regulator" %in% colnames(object) && "target" %in% colnames(object) && "weight" %in% colnames(object)) {
+    } else if (
+      "regulator" %in%
+        colnames(object) &&
+        "target" %in% colnames(object) &&
+        "weight" %in% colnames(object)
+    ) {
       network_obj <- new("Network", network = object)
       plot_gene_rank(network_obj, method, weight_cutoff, compare_random)
     } else {

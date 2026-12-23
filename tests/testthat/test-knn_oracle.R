@@ -28,12 +28,22 @@ test_that("KNN agrees with direct distances including ties and small samples", {
         valid <- which(!is.na(observed$idx[i, ]))
         expected_n <- min(k, nrow(x) - 1L)
         expect_length(valid, expected_n)
-        if (!expected_n) next
+        if (!expected_n) {
+          next
+        }
         idx <- observed$idx[i, valid]
         expect_false(i %in% idx)
         expect_length(unique(idx), expected_n)
-        expect_equal(observed$dist[i, valid], distances[i, idx], tolerance = 1e-12)
-        expect_equal(sort(observed$dist[i, valid]), sort(distances[i, ])[seq_len(expected_n)], tolerance = 1e-12)
+        expect_equal(
+          observed$dist[i, valid],
+          distances[i, idx],
+          tolerance = 1e-12
+        )
+        expect_equal(
+          sort(observed$dist[i, valid]),
+          sort(distances[i, ])[seq_len(expected_n)],
+          tolerance = 1e-12
+        )
       }
     }
   }
@@ -66,7 +76,11 @@ test_that("metacell aggregation agrees with explicit weighted group means", {
       keep <- which(groups == g)
       as.vector(x[, keep, drop = FALSE] %*% w[keep] / sum(w[keep]))
     })
-    observed <- meta_cell_ge(x, groups, weights = if (weighted) weights else NULL)
+    observed <- meta_cell_ge(
+      x,
+      groups,
+      weights = if (weighted) weights else NULL
+    )
     expect_equal(as.matrix(observed), expected)
   }
 })

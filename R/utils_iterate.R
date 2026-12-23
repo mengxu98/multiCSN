@@ -7,13 +7,21 @@ map_list <- function(.x, .f, ...) {
 
 map_typed <- function(.x, .f, type, ...) {
   .f <- as_function(.f)
-  out <- vapply(.x, function(value) {
-    result <- .f(value, ...)
-    if (length(result) != 1L) {
-      log_message("Result must be length 1, not {length(result)}", message_type = "error")
-    }
-    coerce_scalar(result, type)
-  }, type, USE.NAMES = FALSE)
+  out <- vapply(
+    .x,
+    function(value) {
+      result <- .f(value, ...)
+      if (length(result) != 1L) {
+        log_message(
+          "Result must be length 1, not {length(result)}",
+          message_type = "error"
+        )
+      }
+      coerce_scalar(result, type)
+    },
+    type,
+    USE.NAMES = FALSE
+  )
   names(out) <- names(.x)
   out
 }
@@ -28,7 +36,10 @@ coerce_scalar <- function(result, type) {
     if (is.character(result) || missing_logical) {
       return(as.character(result))
     }
-    log_message("Can't coerce a {typeof(result)} result to a character", message_type = "error")
+    log_message(
+      "Can't coerce a {typeof(result)} result to a character",
+      message_type = "error"
+    )
   }
   if (is.logical(type)) {
     if (is.logical(result)) {
@@ -37,12 +48,18 @@ coerce_scalar <- function(result, type) {
     if (is.numeric(result) && (is.na(result) || unclass(result) %in% c(0, 1))) {
       return(as.logical(unclass(result)))
     }
-    log_message("Can't coerce a {typeof(result)} result to a logical", message_type = "error")
+    log_message(
+      "Can't coerce a {typeof(result)} result to a logical",
+      message_type = "error"
+    )
   }
   if (is.numeric(result) || is.logical(result)) {
     return(as.numeric(unclass(result)))
   }
-  log_message("Can't coerce a {typeof(result)} result to a double", message_type = "error")
+  log_message(
+    "Can't coerce a {typeof(result)} result to a double",
+    message_type = "error"
+  )
 }
 
 map_chr_list <- function(.x, .f, ...) map_typed(.x, .f, character(1), ...)
@@ -90,7 +107,10 @@ pmap_dfr_list <- function(.l, .f, .id = NULL, ...) {
 
 reduce_list <- function(.x, .f) {
   if (!length(.x)) {
-    log_message("Must supply {.arg .init} when {.arg .x} is empty", message_type = "error")
+    log_message(
+      "Must supply {.arg .init} when {.arg .x} is empty",
+      message_type = "error"
+    )
   }
   Reduce(as_function(.f), .x)
 }
@@ -103,7 +123,10 @@ as_function <- function(.f) {
   if (inherits(.f, "formula")) {
     body <- .f[[length(.f)]]
     environment <- environment(.f)
-    return(eval(call("function", as.pairlist(alist(.x = , ... = )), body), environment))
+    return(eval(
+      call("function", as.pairlist(alist(.x = , ... = )), body),
+      environment
+    ))
   }
   .f
 }

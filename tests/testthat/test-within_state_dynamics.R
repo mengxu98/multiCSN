@@ -51,7 +51,11 @@ test_that("within-state conditional spline dynamics recovers varying coefficient
     block_size = 1L
   )
   expect_equal(fit_par$delta, fit$delta, tolerance = 1e-12)
-  expect_equal(fit_par$delta_bic_dynamic, fit$delta_bic_dynamic, tolerance = 1e-12)
+  expect_equal(
+    fit_par$delta_bic_dynamic,
+    fit$delta_bic_dynamic,
+    tolerance = 1e-12
+  )
 
   # Empty edges return valid typed 0-row table
   empty_fit <- fit_within_state_dynamics(
@@ -62,15 +66,36 @@ test_that("within-state conditional spline dynamics recovers varying coefficient
     grid_basis = des$grid_basis
   )
   expect_equal(nrow(empty_fit), 0L)
-  expect_true(all(c("regulator", "target", "delta_bic_dynamic", "change_time", "estimable") %in% names(empty_fit)))
+  expect_true(all(
+    c(
+      "regulator",
+      "target",
+      "delta_bic_dynamic",
+      "change_time",
+      "estimable"
+    ) %in%
+      names(empty_fit)
+  ))
 
   # Boundary checks catch dimension and grid mismatches
   expect_error(
-    fit_within_state_dynamics(pred, resp[1:100, , drop = FALSE], edges, des$basis, des$grid_basis),
+    fit_within_state_dynamics(
+      pred,
+      resp[1:100, , drop = FALSE],
+      edges,
+      des$basis,
+      des$grid_basis
+    ),
     "same number of rows"
   )
   expect_error(
-    fit_within_state_dynamics(pred, resp, edges, des$basis, des$grid_basis[1, , drop = FALSE]),
+    fit_within_state_dynamics(
+      pred,
+      resp,
+      edges,
+      des$basis,
+      des$grid_basis[1, , drop = FALSE]
+    ),
     "at least 2 rows"
   )
 
