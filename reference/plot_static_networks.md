@@ -127,9 +127,9 @@ A ggplot2 object
 ``` r
 data(example_matrix, package = "inferCSN")
 network_table <- inferCSN::inferCSN(example_matrix)
-#> ℹ [2026-12-23 08:16:55] Inferring network for <matrix/array>...
-#> ✔ [2026-12-23 08:16:55] Inferring network done
-#> ℹ [2026-12-23 08:16:55] Network information:
+#> ℹ [2026-12-28 15:04:46] Inferring network for <matrix/array>...
+#> ✔ [2026-12-28 15:04:46] Inferring network done
+#> ℹ [2026-12-28 15:04:46] Network information:
 #> ℹ                         Edges Regulators Targets
 #> ℹ                       1    12          6       6
 plot_static_networks(
